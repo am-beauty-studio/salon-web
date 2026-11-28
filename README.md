@@ -104,6 +104,9 @@ salon_web/
   reserva enlazada) mientras la cita esté programada.
 - Notificaciones: avisos compartidos de citas y alertas de stock; cada usuaria
   elige en Ajustes qué tipos quiere ver y la campana respeta su elección.
+- Mi cuenta: foto de perfil, cambio de correo y de contraseña (pidiendo siempre
+  la contraseña actual) y cierre de sesión. El correo de la cuenta
+  superadministradora se mantiene protegido.
 - Clientas: búsqueda con debounce, ficha con historial.
 - Servicios y empleadas: CRUD completo, editor de horario semanal con
   validaciones (formato 24 h, fin > inicio, sin cruces), zonas de peligro con

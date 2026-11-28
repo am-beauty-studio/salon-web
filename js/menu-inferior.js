@@ -3,7 +3,7 @@
 
 import { del, get, put } from "./api.js?v=49";
 import {
-  actualizarUsuario, cerrarSesion, esAdmin, haySesion, usuario,
+  actualizarUsuario, cerrarSesion, esAdmin, esSuperadmin, haySesion, usuario,
 } from "./auth.js?v=52";
 import { icono } from "./iconos.js?v=65";
 import { $, aviso, escapeHtml } from "./util.js?v=57";
@@ -182,7 +182,7 @@ export function abrirCuenta() {
           </div>
           <div class="cuenta-datos">
             <p class="cuenta-nombre">${escapeHtml(usuario?.nombre || "Sin sesión")}</p>
-            ${usuario?.usuario || usuario?.email ? `<p class="cuenta-email">${usuario?.usuario ? `@${escapeHtml(usuario.usuario)}` : ""}${usuario?.usuario && usuario?.email ? " · " : ""}${usuario?.email ? escapeHtml(usuario.email) : ""}</p>` : ""}
+            ${usuario?.usuario || usuario?.email ? `<p class="cuenta-email" id="cuenta-email">${usuario?.usuario ? `@${escapeHtml(usuario.usuario)}` : ""}${usuario?.usuario && usuario?.email ? " · " : ""}${usuario?.email ? escapeHtml(usuario.email) : ""}</p>` : ""}
             ${rol ? `<span class="cuenta-rol">${icono.candado(11)}${escapeHtml(rol)}</span>` : ""}
           </div>
         </div>
@@ -198,6 +198,78 @@ export function abrirCuenta() {
             </button>
           </div>
         </div>
+        <div class="cuenta-seccion">
+          <p class="cuenta-seccion-titulo">Datos de acceso</p>
+          <div class="cuenta-foto-fila">
+            <button class="cuenta-foto-btn" id="cuenta-email-abrir" type="button"
+                    ${esSuperadmin() ? ' disabled title="El correo de la cuenta superadministradora no se puede cambiar"' : ""}>
+              ${icono.correo(15)}<span>Cambiar correo</span>
+            </button>
+            <button class="cuenta-foto-btn" id="cuenta-password-abrir" type="button">
+              ${icono.candado(15)}<span>Cambiar contraseña</span>
+            </button>
+          </div>
+          ${esSuperadmin() ? `<p class="cuenta-nota">El correo de la cuenta superadministradora no se puede cambiar.</p>` : ""}
+        </div>
+        <form class="cuenta-form" id="cuenta-form-email" hidden novalidate>
+          <p class="cuenta-form-titulo">Cambiar correo</p>
+          <div class="campo">
+            <label class="etiqueta" for="cuenta-email-nuevo">Nuevo correo</label>
+            <div class="campo-ico">
+              ${icono.correo()}
+              <input class="input" id="cuenta-email-nuevo" type="email" autocapitalize="none"
+                     autocomplete="email" maxlength="254" />
+            </div>
+          </div>
+          <div class="campo">
+            <label class="etiqueta" for="cuenta-email-pass">Contraseña actual</label>
+            <div class="campo-ico">
+              ${icono.candado()}
+              <input class="input" id="cuenta-email-pass" type="password"
+                     autocomplete="current-password" maxlength="72" />
+            </div>
+          </div>
+          <p class="error-txt oculto" id="cuenta-email-error"></p>
+          <div class="fila-btns">
+            <button class="btn btn-contorno" type="button" data-cancelar>Cancelar</button>
+            <button class="btn btn-dorado" id="cuenta-email-guardar" type="submit">Guardar correo</button>
+          </div>
+        </form>
+        <form class="cuenta-form" id="cuenta-form-password" hidden novalidate>
+          <p class="cuenta-form-titulo">Cambiar contraseña</p>
+          <div class="campo">
+            <label class="etiqueta" for="cuenta-pass-actual">Contraseña actual</label>
+            <div class="campo-ico">
+              ${icono.candado()}
+              <input class="input" id="cuenta-pass-actual" type="password"
+                     autocomplete="current-password" maxlength="72" />
+            </div>
+          </div>
+          <div class="campo cuenta-pass">
+            <label class="etiqueta" for="cuenta-pass-nueva">Nueva contraseña</label>
+            <div class="campo-ico">
+              ${icono.candado()}
+              <input class="input" id="cuenta-pass-nueva" type="password"
+                     autocomplete="new-password" maxlength="72" />
+              <button class="btn-ojo" id="cuenta-pass-ojo" type="button"
+                      title="Mostrar u ocultar la contraseña">${icono.ojo()}</button>
+            </div>
+          </div>
+          <div class="campo">
+            <label class="etiqueta" for="cuenta-pass-repetir">Repetir nueva contraseña</label>
+            <div class="campo-ico">
+              ${icono.candado()}
+              <input class="input" id="cuenta-pass-repetir" type="password"
+                     autocomplete="new-password" maxlength="72" />
+            </div>
+          </div>
+          <p class="nota">Mínimo 8 caracteres.</p>
+          <p class="error-txt oculto" id="cuenta-pass-error"></p>
+          <div class="fila-btns">
+            <button class="btn btn-contorno" type="button" data-cancelar>Cancelar</button>
+            <button class="btn btn-dorado" id="cuenta-pass-guardar" type="submit">Guardar contraseña</button>
+          </div>
+        </form>
         <input type="file" id="cuenta-foto-input"
                accept="image/jpeg,image/png,image/webp" hidden />
         <button class="cuenta-salir" id="cuenta-salir" type="button">
@@ -223,7 +295,13 @@ export function abrirCuenta() {
   }
   cerrarCuentaActual = cerrar;
   function alTeclear(e) {
-    if (e.key === "Escape") cerrar();
+    if (e.key !== "Escape") return;
+    // Si hay un formulario abierto, Escape lo cierra antes que la hoja entera.
+    if (zona.querySelector(".cuenta-form:not([hidden])")) {
+      cerrarFormularios();
+      return;
+    }
+    cerrar();
   }
 
   zona.querySelector(".cuenta-fondo").addEventListener("click", (e) => {
@@ -294,6 +372,135 @@ export function abrirCuenta() {
   $("#cuenta-foto-cambiar").onclick = () => $input.click();
   $("#cuenta-avatar-cam").onclick = () => $input.click();
   $quitar.onclick = quitarFoto;
+
+  // ---- Cambio de correo y contraseña de la cuenta conectada ----
+  const $formEmail = $("#cuenta-form-email");
+  const $formPass = $("#cuenta-form-password");
+  const $ojoPass = $("#cuenta-pass-ojo");
+
+  function mostrarError($error, mensaje) {
+    $error.textContent = mensaje;
+    $error.classList.remove("oculto");
+  }
+
+  function limpiarForm($form) {
+    $form.reset();
+    $form.querySelector(".error-txt")?.classList.add("oculto");
+  }
+
+  function cerrarFormularios() {
+    [$formEmail, $formPass].forEach(($form) => {
+      $form.hidden = true;
+      limpiarForm($form);
+    });
+    $("#cuenta-pass-nueva").type = "password";
+    $ojoPass.innerHTML = icono.ojo();
+  }
+
+  function abrirFormulario($form) {
+    const $otro = $form === $formEmail ? $formPass : $formEmail;
+    $otro.hidden = true;
+    limpiarForm($otro);
+    $form.hidden = false;
+    if ($form === $formEmail) {
+      $("#cuenta-email-nuevo").value = usuario?.email || "";
+    }
+    $form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $form.querySelector("input")?.focus();
+  }
+
+  function pintarDatos() {
+    const $email = $("#cuenta-email");
+    if (!$email) return;
+    const texto = [
+      usuario?.usuario ? `@${usuario.usuario}` : "",
+      usuario?.email || "",
+    ].filter(Boolean).join(" · ");
+    $email.textContent = texto;
+    $email.hidden = !texto;
+  }
+
+  $("#cuenta-email-abrir")?.addEventListener("click", () => abrirFormulario($formEmail));
+  $("#cuenta-password-abrir").onclick = () => abrirFormulario($formPass);
+  zona.querySelectorAll(".cuenta-form [data-cancelar]").forEach((b) => {
+    b.onclick = cerrarFormularios;
+  });
+
+  $ojoPass.onclick = () => {
+    const campo = $("#cuenta-pass-nueva");
+    const ver = campo.type === "password";
+    campo.type = ver ? "text" : "password";
+    $ojoPass.innerHTML = ver ? icono.ojoTachado() : icono.ojo();
+  };
+
+  $formEmail.onsubmit = async (e) => {
+    e.preventDefault();
+    const $error = $("#cuenta-email-error");
+    $error.classList.add("oculto");
+
+    const email = $("#cuenta-email-nuevo").value.trim();
+    const password = $("#cuenta-email-pass").value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      mostrarError($error, "Escribe un correo válido.");
+      return;
+    }
+    if (!password) {
+      mostrarError($error, "Escribe tu contraseña actual.");
+      return;
+    }
+
+    const boton = $("#cuenta-email-guardar");
+    boton.disabled = true;
+    try {
+      const actualizado = await put("/auth/me/email", { email, password });
+      actualizarUsuario(actualizado);
+      pintarDatos();
+      cerrarFormularios();
+      aviso("Correo actualizado.", "ok");
+    } catch (err) {
+      mostrarError($error, err.message || "No se pudo cambiar el correo.");
+    } finally {
+      boton.disabled = false;
+    }
+  };
+
+  $formPass.onsubmit = async (e) => {
+    e.preventDefault();
+    const $error = $("#cuenta-pass-error");
+    $error.classList.add("oculto");
+
+    const actual = $("#cuenta-pass-actual").value;
+    const nueva = $("#cuenta-pass-nueva").value;
+    const repetir = $("#cuenta-pass-repetir").value;
+    if (!actual) {
+      mostrarError($error, "Escribe tu contraseña actual.");
+      return;
+    }
+    if (nueva.length < 8) {
+      mostrarError($error, "La nueva contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (nueva !== repetir) {
+      mostrarError($error, "Las contraseñas nuevas no coinciden.");
+      return;
+    }
+
+    const boton = $("#cuenta-pass-guardar");
+    boton.disabled = true;
+    try {
+      const actualizado = await put("/auth/me/password", {
+        password_actual: actual,
+        password_nueva: nueva,
+      });
+      actualizarUsuario(actualizado);
+      cerrarFormularios();
+      aviso("Contraseña actualizada.", "ok");
+    } catch (err) {
+      mostrarError($error, err.message || "No se pudo cambiar la contraseña.");
+    } finally {
+      boton.disabled = false;
+    }
+  };
 
   document.addEventListener("keydown", alTeclear);
   zona.querySelector(".cuenta-hoja")?.focus();

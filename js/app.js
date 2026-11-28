@@ -7,7 +7,7 @@ import {
   iniciarPresencia,
 } from "./auth.js?v=52";
 import { icono } from "./iconos.js?v=65";
-import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=57";
+import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=58";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 
 import { render as vistaLogin } from "./vistas/login.js?v=63";
