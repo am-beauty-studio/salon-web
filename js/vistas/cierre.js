@@ -29,7 +29,7 @@ export async function render(raiz) {
 
   raiz.innerHTML = `
     <div class="vista-cab cierre-cab">
-      <span class="vista-ico">${icono.lista(22)}</span>
+      <span class="vista-ico cierre-logo"><img src="img/logo.png" alt="" /></span>
       <div class="vista-cab-texto">
         <h1 class="vista-titulo">Cierre</h1>
         <p class="vista-sub">Informe de citas y recaudación por categoría, servicio y subtipo.</p>
@@ -153,8 +153,7 @@ export async function render(raiz) {
         ${kpi("Recaudado USD", importe(total.ingresos_usd, "USD"), "dolar", "usd")}
         ${kpi("Recaudado CUP", importe(total.ingresos_cup, "CUP"), "dolar", "cup")}
       </div>
-      ${categorias.map(categoriaHtml).join("")}
-      ${totalHtml(total)}`;
+      ${categorias.map(categoriaHtml).join("")}`;
   }
 
   function kpi(etiqueta, valor, ico, tono = "") {
@@ -208,7 +207,7 @@ export async function render(raiz) {
       <tr class="cierre-fila-servicio">
         <td>
           <span class="cierre-concepto">
-            ${escapeHtml(sv.nombre)}
+            <span class="cierre-vineta servicio" aria-hidden="true"></span>${escapeHtml(sv.nombre)}
             ${sv.es_adicional ? `<span class="cierre-badge">Adicional</span>` : ""}
             ${sv.activo === false ? `<span class="cierre-badge inactivo">Inactivo</span>` : ""}
           </span>
@@ -218,7 +217,7 @@ export async function render(raiz) {
     for (const sub of sv.subtipos || []) {
       filas.push(`
         <tr class="cierre-fila-sub">
-          <td><span class="cierre-sub">${escapeHtml(textoSubtipo(sub.subtipo))}</span></td>
+          <td><span class="cierre-sub"><span class="cierre-vineta subtipo" aria-hidden="true"></span>${escapeHtml(textoSubtipo(sub.subtipo))}</span></td>
           ${celdas(sub)}
         </tr>`);
     }
@@ -251,22 +250,9 @@ export async function render(raiz) {
   function dual(usd, cup) {
     return `
       <span class="dash-monto-dual">
-        <span class="usd">${importe(usd, "USD")} <small>USD</small></span>
-        <span class="cup">${importe(cup, "CUP")} <small>CUP</small></span>
+        <span class="usd"><i class="cierre-moneda-punto" aria-hidden="true"></i>${importe(usd, "USD")} <small>USD</small></span>
+        <span class="cup"><i class="cierre-moneda-punto" aria-hidden="true"></i>${importe(cup, "CUP")} <small>CUP</small></span>
       </span>`;
-  }
-
-  function totalHtml(total) {
-    const citas = numero(total.citas);
-    return `
-      <div class="cierre-total">
-        <div class="cierre-total-texto">
-          <span class="cierre-total-etiqueta">Total general</span>
-          <strong>${citas} ${citas === 1 ? "cita" : "citas"}</strong>
-          <small>${numero(total.citas_usd)} USD · ${numero(total.citas_cup)} CUP</small>
-        </div>
-        <div class="cierre-total-montos">${dual(total.ingresos_usd, total.ingresos_cup)}</div>
-      </div>`;
   }
 
   async function descargar() {
