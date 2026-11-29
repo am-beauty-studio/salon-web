@@ -167,6 +167,7 @@ export async function render(raiz) {
   function categoriaHtml(cat) {
     const ico = icoCategoria(cat.categoria);
     const servicios = cat.servicios || [];
+    const citas = numero(cat.citas);
     return `
       <section class="cierre-cat">
         <div class="cierre-cat-cab">
@@ -176,7 +177,7 @@ export async function render(raiz) {
           <div class="cierre-cat-info">
             <div class="cierre-cat-nombre">${escapeHtml(mostrarCategoria(cat.categoria))}</div>
             <div class="cierre-cat-meta">
-              ${servicios.length} ${servicios.length === 1 ? "servicio" : "servicios"}
+              ${citas} ${citas === 1 ? "cita" : "citas"}
             </div>
           </div>
           <div class="cierre-cat-total">${dual(cat.ingresos_usd, cat.ingresos_cup)}</div>
@@ -223,9 +224,9 @@ export async function render(raiz) {
 
   function celdas(item) {
     return `
-      <td class="num">${citasCelda(item)}</td>
-      <td class="num">${importe(item.ingresos_usd, "USD")}</td>
-      <td class="num">${importe(item.ingresos_cup, "CUP")}</td>`;
+      <td class="num" data-label="Citas">${citasCelda(item)}</td>
+      <td class="num" data-label="USD">${importe(item.ingresos_usd, "USD")}</td>
+      <td class="num" data-label="CUP">${importe(item.ingresos_cup, "CUP")}</td>`;
   }
 
   function citasCelda(item) {
