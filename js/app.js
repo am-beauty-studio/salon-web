@@ -74,7 +74,7 @@ const CHIPS = [
 // Resto de secciones de administración, dentro del menú plegable.
 const PLEGABLE = [
   { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta() },
-  { hash: "#/productos", texto: "Operaciones", ico: icono.caja() },
+  { hash: "#/productos", texto: "Productos", ico: icono.caja() },
   { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico() },
   { hash: "#/estadisticas", texto: "Estadísticas", ico: icono.estadisticas() },
   { hash: "#/cierre", texto: "Cierre", ico: icono.lista() },
