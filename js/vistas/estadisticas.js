@@ -234,7 +234,7 @@ function dashboard(datos) {
         `${totalCitas === 1 ? "1 cita" : `${totalCitas} citas`} en el período`)}
       ${kpi("equis", "Citas canceladas", String(totalCanceladas),
         `${totalCanceladas === 1 ? "1 cita" : `${totalCanceladas} citas`} en el período`)}
-      ${kpiMonedas("porcentaje", "Para reinversión del estudio",
+      ${kpiMonedas("repetir", "Para reinversión del estudio",
         monto(reinversionDe(usd), "USD"),
         monto(reinversionDe(cup), "CUP"),
         "parte del recaudado destinada al salón")}

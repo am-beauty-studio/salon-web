@@ -26,6 +26,28 @@ let monedaActual = "USD";
 const monto = (valor) => importe(valor, monedaActual);
 const numero = (valor) => Number(valor) || 0;
 
+// Fotos de las empleadas para el listado "Por trabajadora". Se cargan una sola
+// vez y se reutilizan al cambiar de período.
+let fotosEmpleadas = new Map();
+let fotosCargadas = false;
+
+/** Primera letra del nombre, para cuando la empleada no tiene foto. */
+const inicial = (nombre) =>
+  String(nombre || "?").trim().charAt(0).toUpperCase() || "?";
+
+/** Carga (una sola vez) el id y la foto de cada empleada. */
+async function cargarFotos() {
+  if (fotosCargadas) return;
+  fotosCargadas = true;
+  try {
+    const lista = await get("/empleados");
+    fotosEmpleadas = new Map(lista.map((e) => [e.id, e.foto || null]));
+  } catch {
+    // Sin fotos se muestra la inicial; se reintenta en la próxima carga.
+    fotosCargadas = false;
+  }
+}
+
 /** Importes de las dos monedas apilados, con el mismo estilo de Estadísticas. */
 function ambas(usd, cup) {
   return `
@@ -83,6 +105,9 @@ export async function render(raiz) {
   let periodo = "dia";
   let fecha = new Date();
   let resumenes = null;
+  // Al abrir la vista se refrescan las fotos; luego se reutilizan al cambiar
+  // de período.
+  fotosCargadas = false;
 
   raiz.innerHTML = `
     <div class="vista-cab">
@@ -168,9 +193,12 @@ export async function render(raiz) {
     caja.innerHTML = `<div class="vacio">Cargando…</div>`;
     try {
       const iso = aISOFecha(fecha);
-      const [usd, cup] = await Promise.all(["USD", "CUP"].map((moneda) =>
-        get(`/finanzas/resumen?periodo=${periodo}&fecha=${iso}&moneda=${moneda}`)
-      ));
+      const [, usd, cup] = await Promise.all([
+        cargarFotos(),
+        ...["USD", "CUP"].map((moneda) =>
+          get(`/finanzas/resumen?periodo=${periodo}&fecha=${iso}&moneda=${moneda}`)
+        ),
+      ]);
       resumenes = { USD: usd, CUP: cup };
     } catch (e) {
       caja.innerHTML = `<p class="error-txt">${escapeHtml(e.message)}</p>`;
@@ -244,6 +272,7 @@ export async function render(raiz) {
 
       ${seccionLista("Por trabajadora", porTrabajadora.map((x) => ({
         titulo: x.empleado_nombre,
+        foto: fotosEmpleadas.get(x.empleado_id) || null,
         citas: citasDe(x),
         generado: ambas(x.USD?.ingresos, x.CUP?.ingresos),
         corresponde: ambas(x.USD?.trabajadoras, x.CUP?.trabajadoras),
@@ -281,8 +310,11 @@ export async function render(raiz) {
           ${filas.map((f) => `
             <div class="gan-fila">
               <div class="gan-fila-cab">
+                <span class="gan-avatar">${f.foto
+                  ? `<img src="${escapeHtml(f.foto)}" alt="" />`
+                  : escapeHtml(inicial(f.titulo))}</span>
                 <strong>${escapeHtml(f.titulo)}</strong>
-                <span>${f.citas} ${f.citas === 1 ? "cita" : "citas"}</span>
+                <span class="gan-fila-citas">${f.citas} ${f.citas === 1 ? "cita" : "citas"}</span>
               </div>
               <div class="gan-fila-linea">
                 <span class="gan-fila-etiqueta">${icono.grafico(14)} Generado</span>
@@ -423,9 +455,10 @@ export async function render(raiz) {
         const totalCitas = t.USD.citas + t.CUP.citas;
         const pctDe = (v) => (base.ingresos > 0 ? (v / base.ingresos) * 100 : 0);
         // Cada métrica: importes de ambas monedas y su peso en el total.
-        const metrica = (etiqueta, usd, cup, pct, destacada = false) => `
+        // `ico` es el icono/logo que acompaña al enunciado de la tarjeta.
+        const metrica = (etiqueta, usd, cup, pct, ico, destacada = false) => `
           <div class="cat-metrica${destacada ? " destacada" : ""}">
-            <span>${etiqueta}</span>
+            <span class="cat-metrica-etiqueta">${ico}<span>${etiqueta}</span></span>
             <strong>${ambas(usd, cup)}</strong>
             ${base.ingresos > 0 ? `<small>${pctTxt(pct)} del total</small>` : ""}
           </div>`;
@@ -443,10 +476,10 @@ export async function render(raiz) {
           </div>
           <div class="cat-cuerpo">
             <div class="cat-metricas">
-              ${metrica("Reinversión", t.USD.reinversion, t.CUP.reinversion, pctDe(base.reinversion))}
-              ${metrica("Libre para AM", t.USD.libre, t.CUP.libre, pctDe(base.libre))}
-              ${metrica("AM Luxury", t.USD.reinversion + t.USD.libre, t.CUP.reinversion + t.CUP.libre,
-                pctDe(base.reinversion + base.libre), true)}
+              ${metrica("Reinversión", t.USD.reinversion, t.CUP.reinversion, pctDe(base.reinversion), icono.repetir(12))}
+              ${metrica("Libre", t.USD.libre, t.CUP.libre, pctDe(base.libre), icono.grafico(12))}
+              ${metrica("Recaudado", t.USD.reinversion + t.USD.libre, t.CUP.reinversion + t.CUP.libre,
+                pctDe(base.reinversion + base.libre), icono.dolar(12), true)}
             </div>
             <div class="cat-lista-titulo">Servicios <b>(${g.items.length})</b></div>
             <div class="cat-servicios">${g.items.map(acordeon).join("")}</div>
@@ -467,43 +500,105 @@ export async function render(raiz) {
     if (!dias?.length) return "";
     // En trimestre/semestre/año se resume por mes (un día por barra sería ilegible).
     const porMes = ["trimestre", "semestre", "anio"].includes(periodo);
+    const etiquetaPeriodo = porMes ? "mes" : "día";
     const mapa = new Map();
     for (const d of dias) {
       const clave = porMes ? d.fecha.slice(0, 7) : d.fecha;
       if (!mapa.has(clave)) {
         mapa.set(clave, {
           etiqueta: porMes ? mesCorto(clave) : diaCorto(d.fecha),
-          usd: 0, cup: 0,
+          usd: 0, cup: 0, citas: 0,
         });
       }
       const fila = mapa.get(clave);
       fila.usd += numero(d.USD?.ingresos);
       fila.cup += numero(d.CUP?.ingresos);
+      fila.citas += numero(d.USD?.citas) + numero(d.CUP?.citas);
     }
     const filas = [...mapa.values()];
     const maxUsd = Math.max(...filas.map((f) => f.usd), 1);
     const maxCup = Math.max(...filas.map((f) => f.cup), 1);
+    const conDatos = filas.filter((f) => f.usd > 0 || f.cup > 0);
+    // Mejor período por moneda, igual que en Estadísticas: así el USD muestra
+    // su propio mejor día y no queda en 0 por compararlo contra el CUP.
+    const mejorDe = (campo) => conDatos.reduce(
+      (a, b) => (b[campo] > a[campo] ? b : a), conDatos[0]
+    );
+    const mejorUsd = conDatos.some((f) => f.usd > 0) ? mejorDe("usd") : null;
+    const mejorCup = conDatos.some((f) => f.cup > 0) ? mejorDe("cup") : null;
+    const promUsd = conDatos.length
+      ? conDatos.reduce((s, f) => s + f.usd, 0) / conDatos.length : 0;
+    const promCup = conDatos.length
+      ? conDatos.reduce((s, f) => s + f.cup, 0) / conDatos.length : 0;
+    const ancho = (valor, max) =>
+      `${Math.max(0, Math.min(100, (valor / max) * 100)).toFixed(1)}%`;
+
     return `
       <div class="gan-bloque gan-barras">
         <div class="gan-bloque-cab">
           <span class="gan-bloque-ico">${icono.calendario(16)}</span>
           <h3>${porMes ? "Por mes" : "Por día"}</h3>
         </div>
-        <div class="gan-barras-lista">
-          <div class="gan-barra-cab">
-            <span>${porMes ? "Mes" : "Día"}</span>
-            <span>Barras</span>
-            <span>Montos</span>
+
+        <div class="gan-barra-resumen">
+          <div class="gan-barra-stat">
+            <span class="gan-barra-stat-cab">
+              <span class="gan-barra-stat-ico">${icono.calendario(13)}</span>
+              <span class="gan-barra-stat-etiq">Mejor ${etiquetaPeriodo}</span>
+            </span>
+            <strong>${ambas(mejorUsd?.usd, mejorCup?.cup)}</strong>
+            <small>${mejorUsd ? `USD: ${escapeHtml(mejorUsd.etiqueta)}` : "USD: sin movimiento"} · ${mejorCup ? `CUP: ${escapeHtml(mejorCup.etiqueta)}` : "CUP: sin movimiento"}</small>
           </div>
-          ${filas.map((f) => `
-            <div class="gan-barra-fila">
-              <span class="gan-barra-nombre">${escapeHtml(f.etiqueta)}</span>
-              <span class="pista">
-                <span class="relleno relleno-usd" style="width:${(f.usd / maxUsd) * 100}%;background:#CE7C94"></span>
-                <span class="relleno relleno-cup" style="width:${(f.cup / maxCup) * 100}%;background:#8E6BB8"></span>
-              </span>
-              <span class="gan-barra-monto">${ambasEnLinea(f.usd, f.cup)}</span>
-            </div>`).join("")}
+          <div class="gan-barra-stat">
+            <span class="gan-barra-stat-cab">
+              <span class="gan-barra-stat-ico">${icono.estadisticas(13)}</span>
+              <span class="gan-barra-stat-etiq">Promedio</span>
+            </span>
+            <strong>${ambas(promUsd, promCup)}</strong>
+            <small>por ${etiquetaPeriodo} con ventas</small>
+          </div>
+          <div class="gan-barra-stat">
+            <span class="gan-barra-stat-cab">
+              <span class="gan-barra-stat-ico">${icono.check(13)}</span>
+              <span class="gan-barra-stat-etiq">Con ventas</span>
+            </span>
+            <strong>${conDatos.length} <small>de ${filas.length}</small></strong>
+            <small>${porMes ? "meses" : "días"} del período</small>
+          </div>
+        </div>
+
+        <div class="gan-barra-leyenda">
+          <span class="gan-barra-leyenda-titulo">Recaudado por ${etiquetaPeriodo}</span>
+          <span class="gan-barra-leyenda-items">
+            <span><i class="usd"></i>USD</span>
+            <span><i class="cup"></i>CUP</span>
+          </span>
+        </div>
+
+        <div class="gan-barras-lista">
+          ${filas.map((f) => {
+            const vacia = !f.usd && !f.cup;
+            const esMejor = f === mejorUsd || f === mejorCup;
+            return `
+            <div class="gan-barra-fila${esMejor ? " mejor" : ""}${vacia ? " vacia" : ""}">
+              <div class="gan-barra-fecha">
+                <span class="gan-barra-dia">${escapeHtml(f.etiqueta)}</span>
+                <span class="gan-barra-citas">${f.citas} ${f.citas === 1 ? "cita" : "citas"}</span>
+              </div>
+              <div class="gan-barra-pistas">
+                <span class="gan-barra-pista">
+                  ${f.usd > 0 ? `<span class="gan-barra-relleno usd" style="width:${ancho(f.usd, maxUsd)}"></span>` : ""}
+                </span>
+                <span class="gan-barra-pista">
+                  ${f.cup > 0 ? `<span class="gan-barra-relleno cup" style="width:${ancho(f.cup, maxCup)}"></span>` : ""}
+                </span>
+              </div>
+              <div class="gan-barra-monto">
+                <span class="usd">${importe(f.usd, "USD")} <small>USD</small></span>
+                <span class="cup">${importe(f.cup, "CUP")} <small>CUP</small></span>
+              </div>
+            </div>`;
+          }).join("")}
         </div>
       </div>`;
   }

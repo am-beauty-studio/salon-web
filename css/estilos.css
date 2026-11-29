@@ -3199,10 +3199,35 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   border-bottom: 1px solid var(--border);
 }
 .gan-fila-cab strong {
-  min-width: 0; color: var(--text); font-size: 14.5px; font-weight: 600;
+  min-width: 0; flex: 1; color: var(--text); font-size: 14.5px; font-weight: 600;
   overflow-wrap: anywhere;
 }
-.gan-fila-cab > span { color: var(--muted); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+.gan-fila-cab > .gan-fila-citas {
+  color: var(--muted); font-size: 11.5px; white-space: nowrap; flex-shrink: 0;
+}
+.gan-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(140deg, #F6DCE5, #E7B3C6);
+  border: 2px solid var(--border);
+  box-shadow: 0 2px 6px rgba(150, 64, 92, .18);
+  color: var(--gold-dark);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+.gan-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .gan-fila-linea {
   display: flex; align-items: center; justify-content: space-between;
   gap: 10px;
@@ -3242,6 +3267,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .cat-metrica .dash-monto-dual > span,
 .reparto-monto .dash-monto-dual > span { font-size: 13px; }
 .cat-metrica .dash-monto-dual { align-items: flex-start; }
+.cat-metrica .dash-monto-dual > span { white-space: nowrap; }
 .gan-num { color: var(--gold-dark); font-size: 34px; font-weight: 700; }
 .barra-reparto { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 12px 0; background: var(--border); }
 /* Separación fina entre tramos, como en el reparto del servicio */
@@ -3289,51 +3315,126 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   .gan-reparto-etiqueta { font-size: 12px; }
 }
 
-/* Última sección: barras por día/mes con cabecera y una fila por fecha. */
-.gan-barras-lista { display: flex; flex-direction: column; gap: 6px; }
-.gan-barra-cab {
+/* Barras por día/mes: resumen tipo callout, leyenda y una fila por fecha. */
+.gan-barra-resumen {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  padding: 0 10px 2px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .6px;
-  text-transform: uppercase;
+  margin-bottom: 14px;
 }
-.gan-barra-cab span:last-child { text-align: right; }
+.gan-barra-stat {
+  --callout: var(--gold);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px 10px 13px;
+  background: #FFF7FA;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--callout);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(58, 43, 49, .04);
+}
+.gan-barra-stat-cab { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gan-barra-stat-ico {
+  width: 22px; height: 22px; border-radius: 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid rgba(58, 43, 49, .06);
+  color: var(--callout);
+}
+.gan-barra-stat-ico .ico { vertical-align: 0; }
+.gan-barra-stat-etiq {
+  color: var(--callout); font-size: 9.5px; font-weight: 800;
+  letter-spacing: .5px; text-transform: uppercase;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gan-barra-stat > strong {
+  color: var(--text); font-size: 14px; font-weight: 800; line-height: 1.25;
+}
+.gan-barra-stat > strong small { color: var(--muted); font-size: 10.5px; font-weight: 600; }
+.gan-barra-stat > small { color: var(--muted); font-size: 10.5px; line-height: 1.3; }
+.gan-barra-stat .dash-monto-dual { align-items: flex-start; }
+.gan-barra-stat .dash-monto-dual > span { font-size: 12px; }
+
+.gan-barra-leyenda {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 0 2px 6px;
+}
+.gan-barra-leyenda-titulo {
+  color: var(--muted); font-size: 10px; font-weight: 700;
+  letter-spacing: .6px; text-transform: uppercase;
+}
+.gan-barra-leyenda-items { display: flex; gap: 12px; }
+.gan-barra-leyenda-items > span {
+  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--muted); font-size: 10.5px; font-weight: 700;
+}
+.gan-barra-leyenda-items i { width: 8px; height: 8px; border-radius: 50%; }
+.gan-barra-leyenda-items i.usd { background: var(--gold); }
+.gan-barra-leyenda-items i.cup { background: var(--violeta); }
+
+.gan-barras-lista { display: flex; flex-direction: column; gap: 6px; }
 .gan-barra-fila {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 7px 10px;
+  border-radius: 12px;
+  padding: 8px 11px;
 }
-.gan-barra-nombre {
-  color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap;
+.gan-barra-fila.mejor {
+  background: #FFF7FA;
+  border-color: rgba(206, 124, 148, .55);
+  box-shadow: 0 2px 8px rgba(150, 64, 92, .08);
 }
-.gan-barra-fila .pista {
-  height: 16px;
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 2px 0;
-  background: var(--border);
-  border-radius: 5px;
-  overflow: hidden;
+.gan-barra-fila.vacia { opacity: .6; }
+.gan-barra-fecha { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.gan-barra-dia {
+  color: var(--text); font-size: 12.5px; font-weight: 700; white-space: nowrap;
 }
-.gan-barra-fila .relleno { display: block; height: 5px; border-radius: 3px; }
-.gan-barra-monto { min-width: 0; text-align: right; }
+.gan-barra-fila.mejor .gan-barra-dia { color: var(--gold-dark); }
+.gan-barra-citas { color: var(--muted); font-size: 10.5px; }
+.gan-barra-pistas { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gan-barra-pista {
+  height: 9px; border-radius: 5px; overflow: hidden;
+  background: rgba(206, 124, 148, .12);
+}
+.gan-barra-pista + .gan-barra-pista { background: rgba(142, 107, 184, .12); }
+.gan-barra-relleno {
+  display: block; height: 100%; border-radius: 5px; min-width: 3px;
+}
+.gan-barra-relleno.usd { background: linear-gradient(90deg, #E3A6B9, var(--gold)); }
+.gan-barra-relleno.cup { background: linear-gradient(90deg, #C9B7E2, var(--violeta)); }
+.gan-barra-monto {
+  min-width: 0; text-align: right;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.gan-barra-monto .usd { color: var(--gold); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gan-barra-monto .cup { color: var(--violeta); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gan-barra-monto small {
+  color: var(--muted); font-size: 8.5px; font-weight: 700; letter-spacing: .3px;
+}
 @media (max-width: 560px) {
-  /* Fecha y barra con ancho fijo; el importe queda siempre a la derecha. */
+  .gan-barra-resumen { gap: 6px; }
+  .gan-barra-stat { padding: 7px 8px 7px 9px; border-left-width: 3px; }
+  .gan-barra-stat-cab { gap: 4px; }
+  .gan-barra-stat-ico { width: 18px; height: 18px; border-radius: 6px; }
+  .gan-barra-stat-etiq { font-size: 8.5px; letter-spacing: .3px; }
+  .gan-barra-stat > strong { font-size: 12px; }
+  .gan-barra-stat > small { font-size: 9.5px; }
+  .gan-barra-stat .dash-monto-dual > span { font-size: 10.5px; }
   .gan-barra-fila {
-    grid-template-columns: 46px minmax(0, 1fr) auto;
+    grid-template-columns: 62px minmax(0, 1fr) auto;
     gap: 8px;
+    padding: 7px 9px;
   }
-  .gan-barra-monto { text-align: right; }
-  .gan-barra-cab { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; }
+  .gan-barra-dia { font-size: 11.5px; }
+  .gan-barra-monto .usd,
+  .gan-barra-monto .cup { font-size: 11px; }
 }
 
 /* Ajuste móvil común: etiqueta arriba e importes debajo, alineados a la
@@ -3345,7 +3446,6 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   .gan-reparto-monto { text-align: left; }
   .gan-fila-importes .dash-monto-dual,
   .gan-monto-linea { justify-content: flex-start; }
-  .gan-barra-nombre { font-size: 11.5px; }
 }
 
 /* Acordeón de servicios en Ganancias */
@@ -3479,7 +3579,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 /* En móvil las tres tarjetas siguen en una sola fila, compactando tipografía. */
 @media (max-width: 560px) {
   .cat-metrica { padding: 8px 6px; gap: 3px; }
-  .cat-metrica span { font-size: 9px; letter-spacing: .2px; }
+  .cat-metrica > .cat-metrica-etiqueta { font-size: 9px; letter-spacing: .2px; gap: 3px; }
   .cat-metrica .dash-monto-dual { align-items: flex-start; }
   .cat-metrica .dash-monto-dual > span {
     font-size: 10.5px;
@@ -3499,7 +3599,10 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 }
 .cat-metrica + .cat-metrica { border-left: 1px solid var(--border); }
 .cat-metrica.destacada { background: #FCF0F3; }
-.cat-metrica span {
+.cat-metrica > .cat-metrica-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
@@ -3507,8 +3610,13 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
+}
+.cat-metrica-etiqueta > span {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
+.cat-metrica-etiqueta .ico { flex-shrink: 0; }
 .cat-metrica strong {
   color: var(--gold-dark);
   font-size: 15.5px;
