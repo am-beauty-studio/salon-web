@@ -19,6 +19,7 @@ funcionalidad de `salon_app` (app Android), conectada a `salon_api`.
 | `#/productos` · `#/productos/nuevo` · `#/productos/{id}` | Inventario, consumo y stock mínimo | Solo admin |
 | `#/empleadas` · `#/empleadas/nueva` · `#/empleadas/{id}` | Empleadas, servicios que realizan y horario semanal | Solo admin |
 | `#/ganancias` | Ganancias por día/semana/mes con reparto | Solo admin |
+| `#/cierre` | Cierre mensual/semestral/anual por categoría, servicio y subtipo, con descarga en PDF | Solo admin |
 
 ## Cómo arrancar (desarrollo local)
 
@@ -113,6 +114,9 @@ salon_web/
   "desactivar" cuando la API responde 409.
 - Ganancias: reparto trabajadoras / reinversión / libre, pendientes y
   desgloses por trabajadora, categoría y día. Filtro USD/CUP.
+- Cierre: informe mensual, semestral o anual con todas las categorías,
+  servicios y subtipos, citas y recaudación en USD y CUP, total general y
+  descarga en PDF con el logo del estudio.
 - Estadísticas: muestra los importes en USD y CUP a la vez y las citas
   combinadas; tendencia con recaudado dual y barras de citas, y dos donuts
   por moneda en "Recaudado por categoría".

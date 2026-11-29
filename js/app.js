@@ -23,6 +23,7 @@ import { render as vistaProductoForm } from "./vistas/producto-form.js?v=75";
 import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=55";
 import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=52";
 import { render as vistaGanancias } from "./vistas/ganancias.js?v=86";
+import { render as vistaCierre } from "./vistas/cierre.js?v=1";
 import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=82";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
@@ -50,6 +51,7 @@ const RUTAS = [
   { patron: /^\/empleadas\/nueva$/, vista: vistaEmpleadaForm, soloAdmin: true, modo: "nueva" },
   { patron: /^\/empleadas\/(\d+)$/, vista: vistaEmpleadaForm, soloAdmin: true, params: ["id"] },
   { patron: /^\/ganancias$/, vista: vistaGanancias, soloAdmin: true },
+  { patron: /^\/cierre$/, vista: vistaCierre, soloAdmin: true },
   { patron: /^\/estadisticas$/, vista: vistaEstadisticas, soloAdmin: true },
   { patron: /^\/panel$/, vista: vistaPanel, soloAdmin: true },
   { patron: /^\/usuarios$/, vista: vistaUsuarios, soloSuperadmin: true },
@@ -65,6 +67,7 @@ function pintarNav() {
     { hash: "#/productos", texto: "Productos", admin: true, ico: icono.caja() },
     { hash: "#/empleadas", texto: "Empleadas", admin: true, ico: icono.usuario() },
     { hash: "#/ganancias", texto: "Ganancias", admin: true, ico: icono.grafico() },
+    { hash: "#/cierre", texto: "Cierre", admin: true, ico: icono.lista() },
     { hash: "#/estadisticas", texto: "Estadísticas", admin: true, ico: icono.estadisticas() },
     { hash: "#/panel", texto: "Panel de control", admin: true, ico: icono.escudo() },
   ].filter((c) => (!c.admin || esAdmin()) && (!c.superadmin || esSuperadmin()));
