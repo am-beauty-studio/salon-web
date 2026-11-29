@@ -279,9 +279,11 @@ a:hover { text-decoration: underline; }
   }
   .btn-menu { order: 1; }
   .marca { order: 2; }
+  .marca-txt { display: inline; font-size: 12px; letter-spacing: 1px; }
   .chip-usuario { order: 3; margin-left: auto; }
   .btn-salir { order: 4; }
-  .chip-version { order: 5; margin-left: 0; }
+  /* La versión de Render solo se muestra en PC. */
+  .chip-version { display: none; }
   .nav-chips {
     order: 6;
     flex-basis: 100%;
@@ -321,7 +323,6 @@ a:hover { text-decoration: underline; }
     vertical-align: middle;
   }
   .btn-salir { order: 4; }
-  .chip-version { order: 5; padding: 4px 8px; font-size: 10px; }
   .nav-chips {
     order: 6;
     flex-basis: 100%;
@@ -4169,12 +4170,13 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 @media (max-width: 640px) {
   /* La marca se ve compacta junto al logo, sin dejar de caber
      usuario + Salir en la misma fila (el chip recorta con "…"). */
-  .cabecera-inner { gap: 6px 8px; padding: 10px 12px; }
-  .marca-txt { display: none; }
-  .marca-logo { width: 30px; height: 30px; }
-  .chip-usuario { max-width: min(110px, 28vw); }
-  .version-largo { display: none; }
-  .version-corto { display: inline; }
+  .cabecera-inner { gap: 5px 6px; padding: 8px 10px; }
+  .btn-menu { width: 32px; height: 32px; }
+  .marca { gap: 6px; }
+  .marca-txt { display: inline; font-size: 10px; letter-spacing: .5px; }
+  .marca-logo { width: 26px; height: 26px; }
+  .chip-usuario { max-width: min(95px, 26vw); padding: 4px 8px; }
+  .btn-salir { padding: 5px 8px; }
   .detalle-franja { font-size: 20px; }
   .gan-num { font-size: 28px; }
 }
