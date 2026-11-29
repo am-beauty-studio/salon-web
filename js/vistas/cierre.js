@@ -10,7 +10,7 @@ import {
   sumarMeses, textoSubtipo, tituloAnio, tituloMes, tituloSemestre,
 } from "../util.js?v=57";
 import { icoCategoria, icono } from "../iconos.js?v=65";
-import { descargarCierrePdf, precargarLogo } from "../pdf-cierre.js?v=1";
+import { descargarCierrePdf, precargarLogo } from "../pdf-cierre.js?v=2";
 
 const numero = (valor) => Number(valor || 0);
 
@@ -56,8 +56,8 @@ export async function render(raiz) {
     <div id="cierre-contenido"></div>
     <p class="nota cierre-nota">
       El cierre incluye las citas completadas y liquidadas del período. Una cita
-      con adicionales puede aparecer en más de una categoría o servicio; el total
-      general cuenta cada cita una sola vez. Los importes se muestran en la
+      con adicionales puede aparecer en más de una categoría o servicio, pero el
+      total de citas la cuenta una sola vez. Los importes se muestran en la
       moneda en que se cobró cada cita.
     </p>`;
 
@@ -167,7 +167,6 @@ export async function render(raiz) {
   function categoriaHtml(cat) {
     const ico = icoCategoria(cat.categoria);
     const servicios = cat.servicios || [];
-    const citas = numero(cat.citas);
     return `
       <section class="cierre-cat">
         <div class="cierre-cat-cab">
@@ -178,8 +177,6 @@ export async function render(raiz) {
             <div class="cierre-cat-nombre">${escapeHtml(mostrarCategoria(cat.categoria))}</div>
             <div class="cierre-cat-meta">
               ${servicios.length} ${servicios.length === 1 ? "servicio" : "servicios"}
-              · ${citas} ${citas === 1 ? "cita" : "citas"}
-              ${splitCitas(cat)}
             </div>
           </div>
           <div class="cierre-cat-total">${dual(cat.ingresos_usd, cat.ingresos_cup)}</div>
@@ -232,19 +229,7 @@ export async function render(raiz) {
   }
 
   function citasCelda(item) {
-    const total = numero(item.citas);
-    const usd = numero(item.citas_usd);
-    const cup = numero(item.citas_cup);
-    const desglose = usd && cup
-      ? `<small>${usd} USD · ${cup} CUP</small>`
-      : "";
-    return `<strong>${total}</strong>${desglose}`;
-  }
-
-  function splitCitas(item) {
-    const usd = numero(item.citas_usd);
-    const cup = numero(item.citas_cup);
-    return usd && cup ? ` · ${usd} USD / ${cup} CUP` : "";
+    return `<strong>${numero(item.citas)}</strong>`;
   }
 
   function dual(usd, cup) {

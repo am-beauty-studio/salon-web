@@ -1,10 +1,12 @@
 // Generador de PDF del Cierre sin librerías externas.
 //
-// El PDF se construye a mano (texto Helvetica y el logo del estudio como JPEG)
-// para que la descarga funcione incluso si el navegador no tiene conexión a un
-// CDN. El informe usa A4 vertical y repite la cabecera y el logo en cada página.
+// El PDF se construye a mano (texto Helvetica, logo e iconos de categoría como
+// JPEG) para que la descarga funcione incluso sin conexión a un CDN. El informe
+// usa A4 vertical, repite la cabecera y el logo en cada página e incluye viñetas
+// vectoriales para distinguir servicios y subtipos.
 
 import { compararCategorias, importe, mostrarCategoria, textoSubtipo } from "./util.js?v=57";
+import { icoCategoria } from "./iconos.js?v=65";
 
 const W = 595.28;
 const H = 841.89;
@@ -24,6 +26,7 @@ const PINK = "0.984 0.929 0.949";
 const PINK_LIGHT = "0.996 0.973 0.980";
 const LINE = "0.89 0.80 0.85";
 const GRAY = "0.45 0.41 0.43";
+const VIOLETA = "0.557 0.420 0.722";
 
 // Anchos Helvetica (1/1000 em) para calcular el texto alineado a la derecha.
 const HW = [
@@ -35,12 +38,13 @@ const HW = [
   556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
 ];
 
-let logoPromesa = null;
+const imgPromesas = new Map();
 
-/** Logo del estudio convertido a JPEG (o null si no se puede leer). */
-function cargarLogo() {
-  if (logoPromesa) return logoPromesa;
-  logoPromesa = new Promise((resolver) => {
+/** Imagen (logo o icono de categoría) convertida a JPEG para incrustarla en el PDF. */
+function cargarImagen(ruta, altoMax = 180) {
+  const clave = `${ruta}|${altoMax}`;
+  if (imgPromesas.has(clave)) return imgPromesas.get(clave);
+  const promesa = new Promise((resolver) => {
     let terminado = false;
     const fin = (valor) => {
       if (terminado) return;
@@ -51,8 +55,8 @@ function cargarLogo() {
     img.onload = () => {
       try {
         if (!img.naturalHeight) return fin(null);
-        const alto = Math.min(img.naturalHeight, 180);
-        const ancho = Math.round(img.naturalWidth * alto / img.naturalHeight);
+        const alto = Math.min(img.naturalHeight, altoMax);
+        const ancho = Math.max(1, Math.round(img.naturalWidth * alto / img.naturalHeight));
         const lienzo = document.createElement("canvas");
         lienzo.width = ancho;
         lienzo.height = alto;
@@ -68,9 +72,14 @@ function cargarLogo() {
     };
     img.onerror = () => fin(null);
     setTimeout(() => fin(null), 3000);
-    img.src = "img/logo.png";
+    img.src = ruta;
   });
-  return logoPromesa;
+  imgPromesas.set(clave, promesa);
+  return promesa;
+}
+
+function cargarLogo() {
+  return cargarImagen("img/logo.png", 180);
 }
 
 function pdfFold(texto) {
@@ -169,13 +178,25 @@ function normalizar(datos) {
   return { ...datos, categorias };
 }
 
-function construirPdf(datos, opciones, logo) {
+function construirPdf(datos, opciones, logo, iconos = new Map()) {
   const titulo = opciones.titulo || "Cierre";
   const periodoTexto = opciones.periodoTexto || "";
   const subtitulo = periodoTexto ? `Período: ${periodoTexto}` : "";
   const generado = `Generado: ${fechaHora(datos.generado_en)}`;
   const categorias = normalizar(datos).categorias;
   const total = datos.totales || {};
+
+  // Objetos de imagen: el logo va primero y después un icono por categoría.
+  const imagenes = [];
+  if (logo) imagenes.push({ nombre: "Im1", img: logo });
+  const iconosPorCategoria = new Map();
+  for (const cat of categorias) {
+    const img = iconos.get(cat.categoria);
+    if (!img || iconosPorCategoria.has(cat.categoria)) continue;
+    const nombre = `Im${imagenes.length + 1}`;
+    imagenes.push({ nombre, img });
+    iconosPorCategoria.set(cat.categoria, { nombre, w: img.w, h: img.h });
+  }
 
   const paginas = [];
   let ops = [];
@@ -200,6 +221,19 @@ function construirPdf(datos, opciones, logo) {
   const RECT = (x, yy, ancho, alto, rgb) => {
     ops.push(`${rgb} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${ancho.toFixed(2)} ${alto.toFixed(2)} re f`);
   };
+  // Viñeta vectorial (círculo relleno o con borde).
+  const CIRCULO = (x, yy, radio, rgb, relleno) => {
+    const r = radio;
+    const k = 0.5523 * r;
+    const f = (n) => n.toFixed(2);
+    const camino =
+      `${f(x - r)} ${f(yy)} m ` +
+      `${f(x - r)} ${f(yy + k)} ${f(x - k)} ${f(yy + r)} ${f(x)} ${f(yy + r)} c ` +
+      `${f(x + k)} ${f(yy + r)} ${f(x + r)} ${f(yy + k)} ${f(x + r)} ${f(yy)} c ` +
+      `${f(x + r)} ${f(yy - k)} ${f(x + k)} ${f(yy - r)} ${f(x)} ${f(yy - r)} c ` +
+      `${f(x - k)} ${f(yy - r)} ${f(x - r)} ${f(yy - k)} ${f(x - r)} ${f(yy)} c `;
+    ops.push(`${rgb} ${relleno ? "rg" : "RG"} ${relleno ? "" : "0.9 w "}${camino}${relleno ? "f" : "S"}`);
+  };
 
   function tablaCabecera() {
     RECT(M, y - 17, R - M, 17, PINK);
@@ -217,10 +251,10 @@ function construirPdf(datos, opciones, logo) {
     y = H - M;
     const altoLogo = primera ? 44 : 28;
     let xTexto = M;
-    if (logo) {
+    if (logo && imagenes.length) {
       const anchoLogo = logo.w * altoLogo / logo.h;
       ops.push(
-        `q ${anchoLogo.toFixed(2)} 0 0 ${altoLogo} ${M} ${(y - altoLogo).toFixed(2)} cm /Im1 Do Q`
+        `q ${anchoLogo.toFixed(2)} 0 0 ${altoLogo} ${M} ${(y - altoLogo).toFixed(2)} cm /${imagenes[0].nombre} Do Q`
       );
       xTexto = M + anchoLogo + 12;
     }
@@ -233,17 +267,22 @@ function construirPdf(datos, opciones, logo) {
     tablaCabecera();
   }
 
+  function sangriaFila(tipo, icono) {
+    const base = tipo === "cat" || tipo === "total" || tipo === "cont" ? 0 : tipo === "sub" ? 20 : 10;
+    return icono ? base + 16 : base;
+  }
+
   function medir(texto, sangria, tamano, negrita) {
     const lineas = envolver(pdfFold(texto), X_CONCEPTO_FIN - (M + sangria), tamano, negrita);
     return { lineas, alto: Math.max(14, lineas.length * (tamano + 2.6) + 4) };
   }
 
-  function dibujarFila(texto, item, tipo) {
+  function dibujarFila(texto, item, tipo, icono) {
     const esCategoria = tipo === "cat";
     const esSub = tipo === "sub";
     const esTotal = tipo === "total";
     const esContinuacion = tipo === "cont";
-    const sangria = esCategoria || esTotal || esContinuacion ? 0 : esSub ? 20 : 10;
+    const sangria = sangriaFila(tipo, icono);
     const tamano = esCategoria ? 9.6 : esTotal ? 10.4 : esSub ? 8.2 : esContinuacion ? 8.4 : 9.2;
     const negrita = !esSub && !esContinuacion;
     const color = esCategoria || esTotal ? GOLD_DARK : esSub || esContinuacion ? GRAY : INK;
@@ -254,6 +293,15 @@ function construirPdf(datos, opciones, logo) {
     else if (esSub || esContinuacion) RECT(M, y - alto, R - M, alto, "1 1 1");
 
     const base = y - tamano - 3;
+    if (icono) {
+      const altoIcono = Math.min(11, Math.max(7, alto - 4));
+      const anchoIcono = Math.max(2, icono.w * altoIcono / icono.h);
+      ops.push(
+        `q ${anchoIcono.toFixed(2)} 0 0 ${altoIcono.toFixed(2)} ${M.toFixed(2)} ${(base - 1).toFixed(2)} cm /${icono.nombre} Do Q`
+      );
+    }
+    if (tipo === "servicio") CIRCULO(M + 3.8, base + 2.2, 1.7, GOLD, true);
+    else if (esSub) CIRCULO(M + 8.6, base + 1.8, 1.5, VIOLETA, false);
     lineas.forEach((linea, i) => {
       T(linea, M + sangria, base - i * (tamano + 2.6), tamano, negrita, color);
     });
@@ -276,25 +324,26 @@ function construirPdf(datos, opciones, logo) {
 
   for (const cat of categorias) {
     const etiquetaCat = mostrarCategoria(cat.categoria);
-    let medida = medir(etiquetaCat, 0, 9.6, true);
+    const iconoCat = iconosPorCategoria.get(cat.categoria) || null;
+    let medida = medir(etiquetaCat, sangriaFila("cat", iconoCat), 9.6, true);
     if (!hayEspacio(medida.alto)) nuevaPagina();
-    dibujarFila(etiquetaCat, cat, "cat");
+    dibujarFila(etiquetaCat, cat, "cat", iconoCat);
 
     for (const sv of cat.servicios) {
       const etiquetaSv = `${sv.nombre}${sv.es_adicional ? " (adicional)" : ""}${sv.activo === false ? " (inactivo)" : ""}`;
-      medida = medir(etiquetaSv, 10, 9.2, true);
+      medida = medir(etiquetaSv, sangriaFila("servicio"), 9.2, true);
       if (!hayEspacio(medida.alto)) {
         nuevaPagina();
-        dibujarFila(`Categoría: ${etiquetaCat} (continuación)`, null, "cont");
+        dibujarFila(`Categoría: ${etiquetaCat} (continuación)`, null, "cont", iconoCat);
       }
       dibujarFila(etiquetaSv, sv, "servicio");
 
       for (const sub of sv.subtipos) {
         const etiquetaSub = textoSubtipo(sub.subtipo);
-        medida = medir(etiquetaSub, 20, 8.2, false);
+        medida = medir(etiquetaSub, sangriaFila("sub"), 8.2, false);
         if (!hayEspacio(medida.alto)) {
           nuevaPagina();
-          dibujarFila(`Categoría: ${etiquetaCat} · ${sv.nombre} (continuación)`, null, "cont");
+          dibujarFila(`Categoría: ${etiquetaCat} · ${sv.nombre} (continuación)`, null, "cont", iconoCat);
         }
         dibujarFila(etiquetaSub, sub, "sub");
       }
@@ -325,7 +374,7 @@ function construirPdf(datos, opciones, logo) {
 
   let salida = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
   const offsets = [];
-  const primero = logo ? 6 : 5;
+  const primero = 5 + imagenes.length;
   const hijos = paginas.map((_, i) => `${primero + i * 2} 0 R`);
 
   function agregar(numero, cuerpo) {
@@ -337,14 +386,18 @@ function construirPdf(datos, opciones, logo) {
   agregar(2, `<< /Type /Pages /Kids [${hijos.join(" ")}] /Count ${paginas.length} >>`);
   agregar(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   agregar(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  if (logo) {
+  imagenes.forEach(({ img }, i) => {
     agregar(
-      5,
-      `<< /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} ` +
+      5 + i,
+      `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} ` +
       `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode ` +
-      `/Length ${logo.data.length} >>\nstream\n${logo.data}\nendstream`
+      `/Length ${img.data.length} >>\nstream\n${img.data}\nendstream`
     );
-  }
+  });
+
+  const recursosImagenes = imagenes.length
+    ? ` /XObject << ${imagenes.map(({ nombre }, i) => `/${nombre} ${5 + i} 0 R`).join(" ")} >>`
+    : "";
 
   paginas.forEach((pagina, i) => {
     const numero = primero + i * 2;
@@ -352,8 +405,7 @@ function construirPdf(datos, opciones, logo) {
     agregar(
       numero,
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>` +
-      `${logo ? " /XObject << /Im1 5 0 R >>" : ""} >> ` +
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${recursosImagenes} >> ` +
       `/Contents ${numero + 1} 0 R >>`
     );
     agregar(numero + 1, `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
@@ -386,7 +438,14 @@ export function precargarLogo() {
  */
 export async function descargarCierrePdf(datos, opciones = {}) {
   const logo = await cargarLogo();
-  const bytes = construirPdf(datos, opciones, logo);
+  const iconos = new Map();
+  await Promise.all(normalizar(datos).categorias.map(async (cat) => {
+    const ruta = icoCategoria(cat.categoria);
+    if (!ruta) return;
+    const img = await cargarImagen(ruta, 64);
+    if (img) iconos.set(cat.categoria, img);
+  }));
+  const bytes = construirPdf(datos, opciones, logo, iconos);
   const blob = new Blob([bytes], { type: "application/pdf" });
   const nombre = [
     limpiarNombre(opciones.titulo || "Cierre"),

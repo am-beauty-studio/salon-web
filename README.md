@@ -115,8 +115,8 @@ salon_web/
 - Ganancias: reparto trabajadoras / reinversión / libre, pendientes y
   desgloses por trabajadora, categoría y día. Filtro USD/CUP.
 - Cierre: informe mensual, semestral o anual con todas las categorías,
-  servicios y subtipos, citas y recaudación en USD y CUP, total general y
-  descarga en PDF con el logo del estudio.
+  servicios y subtipos, citas y recaudación en USD y CUP, totales en la cabecera
+  y descarga en PDF con el logo del estudio, iconos de categoría y viñetas.
 - Estadísticas: muestra los importes en USD y CUP a la vez y las citas
   combinadas; tendencia con recaudado dual y barras de citas, y dos donuts
   por moneda en "Recaudado por categoría".
