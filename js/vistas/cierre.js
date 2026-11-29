@@ -29,7 +29,7 @@ export async function render(raiz) {
 
   raiz.innerHTML = `
     <div class="vista-cab cierre-cab">
-      <span class="vista-ico cierre-logo"><img src="img/logo.png" alt="" /></span>
+      <span class="vista-ico">${icono.lista(22)}</span>
       <div class="vista-cab-texto">
         <h1 class="vista-titulo">Cierre</h1>
         <p class="vista-sub">Informe de citas y recaudación por categoría, servicio y subtipo.</p>
