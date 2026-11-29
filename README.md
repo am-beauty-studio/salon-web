@@ -21,6 +21,13 @@ funcionalidad de `salon_app` (app Android), conectada a `salon_api`.
 | `#/ganancias` | Ganancias por día/semana/mes con reparto | Solo admin |
 | `#/cierre` | Cierre mensual/semestral/anual por categoría, servicio y subtipo, con descarga en PDF | Solo admin |
 
+## Cabecera (barra superior)
+
+- **Menú de operaciones:** únicamente Agenda, Clientes, Empleadas y Panel de control.
+- **Menú plegable (☰, al inicio):** Servicios, Operaciones (inventario de productos), Ganancias, Estadísticas y Cierre. Solo se muestra a administradoras; se cierra al elegir una sección, al tocar fuera o con `Escape`.
+- **Al final:** versión del despliegue (`Render · v205`, o `Local · v205` si la web apunta a la API local). En pantallas pequeñas se acorta a `v205`.
+- En PC todo queda en una fila; en móvil la fila 1 lleva el botón del menú, marca, versión, usuario y Salir, y la fila 2 el menú de operaciones.
+
 ## Cómo arrancar (desarrollo local)
 
 ### 1. Arrancar la API (`salon_api`)

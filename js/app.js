@@ -9,6 +9,7 @@ import {
 import { icono } from "./iconos.js?v=65";
 import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=58";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
+import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=63";
 import { render as vistaAgenda } from "./vistas/agenda.js?v=64";
@@ -29,6 +30,9 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=12";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=62";
+
+// Versión del bundle cargado (la misma que muestra el login como "web vNN").
+const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";
 
 const RUTAS = [
   { patron: /^\/login$/, vista: vistaLogin, publica: true, sinCabecera: true },
@@ -59,28 +63,63 @@ const RUTAS = [
   { patron: /^\/usuarios\/(\d+)$/, vista: vistaUsuarioForm, soloSuperadmin: true, params: ["id"] },
 ];
 
-function pintarNav() {
-  const chips = [
-    { hash: "#/agenda", texto: "Agenda", ico: icono.calendario() },
-    { hash: "#/clientes", texto: "Clientas", ico: icono.personas() },
-    { hash: "#/servicios", texto: "Servicios", admin: true, ico: icono.etiqueta() },
-    { hash: "#/productos", texto: "Productos", admin: true, ico: icono.caja() },
-    { hash: "#/empleadas", texto: "Empleadas", admin: true, ico: icono.usuario() },
-    { hash: "#/ganancias", texto: "Ganancias", admin: true, ico: icono.grafico() },
-    { hash: "#/cierre", texto: "Cierre", admin: true, ico: icono.lista() },
-    { hash: "#/estadisticas", texto: "Estadísticas", admin: true, ico: icono.estadisticas() },
-    { hash: "#/panel", texto: "Panel de control", admin: true, ico: icono.escudo() },
-  ].filter((c) => (!c.admin || esAdmin()) && (!c.superadmin || esSuperadmin()));
+// Barra superior: SOLO estas cuatro operaciones.
+const CHIPS = [
+  { hash: "#/agenda", texto: "Agenda", ico: icono.calendario() },
+  { hash: "#/clientes", texto: "Clientes", ico: icono.personas() },
+  { hash: "#/empleadas", texto: "Empleadas", admin: true, ico: icono.usuario() },
+  { hash: "#/panel", texto: "Panel de control", admin: true, ico: icono.escudo() },
+];
 
+// Resto de secciones de administración, dentro del menú plegable.
+const PLEGABLE = [
+  { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta() },
+  { hash: "#/productos", texto: "Operaciones", ico: icono.caja() },
+  { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico() },
+  { hash: "#/estadisticas", texto: "Estadísticas", ico: icono.estadisticas() },
+  { hash: "#/cierre", texto: "Cierre", ico: icono.lista() },
+];
+
+function pintarNav() {
+  const chips = CHIPS.filter((c) => (!c.admin || esAdmin()) && (!c.superadmin || esSuperadmin()));
   $("#nav-chips").innerHTML = chips
     .map((c) => `<a class="chip" href="${c.hash}">${c.ico}${c.texto}</a>`)
     .join("");
+
+  // El menú plegable solo existe para administradoras (todas sus rutas son admin).
+  const btnMenu = $("#btn-menu");
+  const esAdminSesion = esAdmin();
+  btnMenu.classList.toggle("oculto", !esAdminSesion);
+  if (esAdminSesion) {
+    $("#menu-plegable-items").innerHTML = PLEGABLE
+      .map((c) => `<a class="chip" href="${c.hash}">${c.ico}${c.texto}</a>`)
+      .join("");
+  } else {
+    cerrarMenu();
+    $("#menu-plegable-items").innerHTML = "";
+  }
+
+  // Versión del despliegue al final de la cabecera (Render o servidor local).
+  const enRender = /onrender\.com/i.test(apiUrl());
+  const version = $("#chip-version");
+  const etiqueta = enRender ? "Render" : "Local";
+  version.innerHTML =
+    `<span class="version-largo">${etiqueta} · v${VERSION_WEB}</span>` +
+    `<span class="version-corto">v${VERSION_WEB}</span>`;
+  version.title = enRender ? "Versión desplegada en Render" : "Servidor local";
+
   $("#usuario-nombre").textContent = usuario?.nombre || "";
+}
+
+function cerrarMenu() {
+  $("#menu-plegable").classList.add("oculto");
+  $("#btn-menu").classList.remove("abierto");
+  $("#btn-menu").setAttribute("aria-expanded", "false");
 }
 
 function marcarChipActiva(ruta) {
   const primera = ruta.split("/").filter(Boolean)[0] || "agenda";
-  document.querySelectorAll("#nav-chips .chip").forEach((chip) => {
+  document.querySelectorAll("#nav-chips .chip, #menu-plegable-items .chip").forEach((chip) => {
     const destino = chip.getAttribute("href").replace("#/", "").split("/")[0];
     chip.classList.toggle("activo",
       destino === primera || (primera === "cita" && destino === "agenda"));
@@ -89,6 +128,7 @@ function marcarChipActiva(ruta) {
 
 async function navegar() {
   cerrarCuenta();
+  cerrarMenu();
   // Cada pantalla empieza desde arriba: al abrir una ficha o un formulario no
   // se arrastra el desplazamiento de la lista anterior.
   window.scrollTo(0, 0);
@@ -189,6 +229,26 @@ async function arrancar() {
     cerrarSesion();
     location.hash = "#/login";
   };
+
+  // Menú plegable: se abre con el botón y se cierra al elegir una sección,
+  // al tocar fuera o con Escape (útil en móvil y en PC).
+  const btnMenu = $("#btn-menu");
+  const panelMenu = $("#menu-plegable");
+  btnMenu.onclick = (e) => {
+    e.stopPropagation();
+    if (panelMenu.classList.contains("oculto")) {
+      panelMenu.classList.remove("oculto");
+      btnMenu.classList.add("abierto");
+      btnMenu.setAttribute("aria-expanded", "true");
+    } else {
+      cerrarMenu();
+    }
+  };
+  panelMenu.onclick = (e) => e.stopPropagation();
+  document.addEventListener("click", cerrarMenu);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrarMenu();
+  });
 
   // Recupera el usuario (rol, nombre) para pintar el menú completo al recargar.
   await restaurarSesion();

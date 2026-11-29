@@ -117,6 +117,102 @@ a:hover { text-decoration: underline; }
 }
 #nav-chips .chip.activo .ico { color: #fff; opacity: 1; }
 
+/* Botón al inicio de la cabecera: abre el menú plegable de secciones. */
+.btn-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(206, 124, 148, .06);
+  color: var(--gold-dark);
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.btn-menu:hover,
+.btn-menu.abierto {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #fff;
+}
+.btn-menu .ico { display: block; }
+.btn-menu:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+
+/* Versión del despliegue, al final de la cabecera. */
+.chip-version {
+  order: 5;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  background: rgba(206, 124, 148, .04);
+}
+.version-corto { display: none; }
+
+/* Panel plegable con las secciones que no caben en la barra superior. */
+.menu-plegable {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 39;
+  background: rgba(253, 247, 249, .99);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 16px 28px rgba(58, 43, 49, .12);
+  padding: 12px 20px 16px;
+}
+.menu-plegable-inner { max-width: 1180px; margin: 0 auto; }
+.menu-plegable-titulo {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin: 2px 0 10px;
+}
+.menu-plegable-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.menu-plegable-items .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  padding: 9px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.menu-plegable-items .chip .ico { color: var(--gold-dark); }
+.menu-plegable-items .chip:hover {
+  background: rgba(206, 124, 148, .12);
+  border-color: var(--border-fuerte);
+  text-decoration: none;
+}
+.menu-plegable-items .chip.activo {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #fff;
+  font-weight: 600;
+}
+.menu-plegable-items .chip.activo .ico { color: #fff; }
+
 .btn-salir {
   background: none;
   border: 1px solid transparent;
@@ -181,17 +277,20 @@ a:hover { text-decoration: underline; }
     row-gap: 4px;
     padding: 8px 14px;
   }
-  .marca { order: 1; }
-  .chip-usuario { order: 2; margin-left: auto; }
-  .btn-salir { order: 3; }
+  .btn-menu { order: 1; }
+  .marca { order: 2; }
+  .chip-usuario { order: 3; margin-left: auto; }
+  .btn-salir { order: 4; }
+  .chip-version { order: 5; margin-left: 0; }
   .nav-chips {
-    order: 4;
+    order: 6;
     flex-basis: 100%;
     flex-grow: 0;
     justify-content: flex-start;
     gap: 2px;
     padding: 2px 0 4px;
   }
+  .menu-plegable { padding: 10px 14px 14px; }
   #nav-chips .chip .ico { display: inline; }
   .aviso-zona { top: 104px; }
 }
@@ -205,9 +304,10 @@ a:hover { text-decoration: underline; }
     row-gap: 6px;
     padding: 8px 12px;
   }
-  .marca { order: 1; flex-shrink: 0; }
+  .btn-menu { order: 1; width: 34px; height: 34px; }
+  .marca { order: 2; flex-shrink: 0; }
   .chip-usuario {
-    order: 2;
+    order: 3;
     margin-left: auto;
     padding: 4px 10px;
     max-width: 150px;
@@ -220,12 +320,15 @@ a:hover { text-decoration: underline; }
     text-overflow: ellipsis;
     vertical-align: middle;
   }
-  .btn-salir { order: 3; }
+  .btn-salir { order: 4; }
+  .chip-version { order: 5; padding: 4px 8px; font-size: 10px; }
   .nav-chips {
-    order: 4;
+    order: 6;
     flex-basis: 100%;
     flex-grow: 0;
   }
+  .menu-plegable { padding: 10px 12px 14px; }
+  .menu-plegable-items .chip { padding: 8px 11px; font-size: 12.5px; }
   .aviso-zona { top: 106px; }
 }
 
@@ -4067,9 +4170,11 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   /* La marca se ve compacta junto al logo, sin dejar de caber
      usuario + Salir en la misma fila (el chip recorta con "…"). */
   .cabecera-inner { gap: 6px 8px; padding: 10px 12px; }
-  .marca-txt { display: inline; font-size: 12px; letter-spacing: 1px; }
+  .marca-txt { display: none; }
   .marca-logo { width: 30px; height: 30px; }
-  .chip-usuario { max-width: min(150px, 32vw); }
+  .chip-usuario { max-width: min(110px, 28vw); }
+  .version-largo { display: none; }
+  .version-corto { display: inline; }
   .detalle-franja { font-size: 20px; }
   .gan-num { font-size: 28px; }
 }

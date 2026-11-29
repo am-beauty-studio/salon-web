@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#000000">
   <title>AM Luxury Beauty Salon</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/estilos.css?v=188" />
+  <link rel="stylesheet" href="css/estilos.css?v=189" />
   <style>
     /* Mínimo crítico: si el CSS tarda, la pantalla de bienvenida igual cubre
        todo y nunca se ve la página en blanco. */
@@ -52,11 +52,23 @@
 
   <header id="cabecera" class="cabecera oculto">
     <div class="cabecera-inner">
+      <!-- Menú plegable (al inicio): abre el resto de secciones de administración. -->
+      <button id="btn-menu" class="btn-menu" type="button" aria-label="Abrir menú de secciones"
+              aria-expanded="false" aria-controls="menu-plegable">
+        <svg class="ico" viewBox="0 0 24 24" width="19" height="19" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
       <a class="marca" href="#/agenda">
         <img src="img/logo.png" alt="AM Luxury" class="marca-logo" />
         <span class="marca-txt">AM LUXURY</span>
       </a>
-      <nav id="nav-chips" class="nav-chips"></nav>
+      <nav id="nav-chips" class="nav-chips" aria-label="Menú de operaciones"></nav>
+      <!-- Versión del despliegue (al final de la cabecera). -->
+      <span id="chip-version" class="chip-version" title="Versión desplegada"></span>
       <span id="chip-usuario" class="chip-usuario" title="Sesión iniciada">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
           <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
@@ -64,6 +76,13 @@
         <span id="usuario-nombre"></span>
       </span>
       <button id="btn-salir" class="btn-salir" type="button">Salir</button>
+    </div>
+    <!-- Panel desplegable con las secciones que no están en la barra superior. -->
+    <div id="menu-plegable" class="menu-plegable oculto">
+      <div class="menu-plegable-inner">
+        <div class="menu-plegable-titulo">Más secciones</div>
+        <nav id="menu-plegable-items" class="menu-plegable-items" aria-label="Más secciones"></nav>
+      </div>
     </div>
   </header>
 
@@ -74,7 +93,7 @@
 
   <div id="modal-zona"></div>
 
-  <script type="module" src="js/app.js?v=204"></script>
+  <script type="module" src="js/app.js?v=205"></script>
   <script>
    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   </script>
