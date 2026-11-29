@@ -224,9 +224,9 @@ export async function render(raiz) {
 
   function celdas(item) {
     return `
-      <td class="num" data-label="Citas">${citasCelda(item)}</td>
-      <td class="num" data-label="USD">${importe(item.ingresos_usd, "USD")}</td>
-      <td class="num" data-label="CUP">${importe(item.ingresos_cup, "CUP")}</td>`;
+      <td class="num">${citasCelda(item)}</td>
+      <td class="num">${importe(item.ingresos_usd, "USD")}</td>
+      <td class="num">${importe(item.ingresos_cup, "CUP")}</td>`;
   }
 
   function citasCelda(item) {
