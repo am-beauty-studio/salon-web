@@ -108,7 +108,7 @@ export async function render(raiz, params, query) {
     raiz.innerHTML = `
       <div class="vista-cab">
         <span class="vista-ico">${icono.calendario(22)}</span>
-        <h1 class="vista-titulo">Cita</h1>
+        <h1 class="vista-titulo">Detalles de la Cita</h1>
         <a class="detalle-volver" href="${volver}" aria-label="Volver a la agenda"><span class="flecha" aria-hidden="true">←</span> Volver</a>
       </div>
 
