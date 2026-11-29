@@ -177,7 +177,7 @@ export async function render(raiz) {
           <div class="cierre-cat-info">
             <div class="cierre-cat-nombre">${escapeHtml(mostrarCategoria(cat.categoria))}</div>
             <div class="cierre-cat-meta">
-              ${citas} ${citas === 1 ? "cita" : "citas"}
+              <strong>${citas}</strong> ${citas === 1 ? "cita" : "citas"}
             </div>
           </div>
           <div class="cierre-cat-total">${dual(cat.ingresos_usd, cat.ingresos_cup)}</div>
@@ -205,7 +205,7 @@ export async function render(raiz) {
       <tr class="cierre-fila-servicio">
         <td>
           <span class="cierre-concepto">
-            <span class="cierre-vineta servicio" aria-hidden="true"></span>${escapeHtml(sv.nombre)}
+            <span class="cierre-vineta servicio" aria-hidden="true"></span><span class="cierre-nombre" title="${escapeHtml(sv.nombre)}">${escapeHtml(sv.nombre)}</span>
             ${sv.es_adicional ? `<span class="cierre-badge">Adicional</span>` : ""}
             ${sv.activo === false ? `<span class="cierre-badge inactivo">Inactivo</span>` : ""}
           </span>
@@ -215,7 +215,7 @@ export async function render(raiz) {
     for (const sub of sv.subtipos || []) {
       filas.push(`
         <tr class="cierre-fila-sub">
-          <td><span class="cierre-sub"><span class="cierre-vineta subtipo" aria-hidden="true"></span>${escapeHtml(textoSubtipo(sub.subtipo))}</span></td>
+          <td><span class="cierre-sub"><span class="cierre-vineta subtipo" aria-hidden="true"></span><span class="cierre-nombre" title="${escapeHtml(textoSubtipo(sub.subtipo))}">${escapeHtml(textoSubtipo(sub.subtipo))}</span></span></td>
           ${celdas(sub)}
         </tr>`);
     }

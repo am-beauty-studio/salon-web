@@ -6201,6 +6201,7 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   overflow-wrap: anywhere;
 }
 .cierre-cat-meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.cierre-cat-meta strong { color: var(--gold-dark); font-weight: 800; }
 .cierre-cat-total { text-align: right; white-space: nowrap; flex-shrink: 0; }
 .cierre-cat-total .dash-monto-dual > span { font-size: 14px; }
 .cierre-moneda-punto {
@@ -6242,7 +6243,13 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .cierre-tabla th:nth-child(4) { width: 108px; }
 .cierre-fila-servicio td { font-weight: 600; }
 .cierre-fila-servicio:hover td { background: #FFF9FB; }
-.cierre-concepto { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cierre-concepto { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.cierre-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .cierre-vineta {
   display: inline-block;
   width: 7px;
@@ -6285,6 +6292,7 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
   color: var(--muted);
 }
 .cierre-tabla td.num strong { display: block; color: var(--text); font-weight: 700; }
@@ -6314,9 +6322,10 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   .cierre-cat-ico img { width: 22px; height: 22px; }
   .cierre-cat-nombre { font-size: 14px; }
   .cierre-cat-meta { font-size: 11px; }
-  .cierre-cat-total { width: 100%; text-align: left; }
-  .cierre-cat-total .dash-monto-dual { flex-direction: row; align-items: baseline; gap: 12px; }
-  .cierre-cat-total .dash-monto-dual > span { font-size: 12px; }
+  .cierre-cat-total { width: auto; margin-left: auto; text-align: right; }
+  .cierre-cat-total .dash-monto-dual { flex-direction: column; align-items: flex-end; gap: 0; }
+  .cierre-cat-total .dash-monto-dual > span { font-size: 11.5px; }
+  .cierre-cat-total .cierre-moneda-punto { display: none; }
 
   /* Misma lista de siempre, pero compacta: cabe sin scroll horizontal. */
   .cierre-tabla-wrap { overflow: visible; }
@@ -6329,6 +6338,12 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
     overflow-wrap: anywhere;
   }
   .cierre-tabla th { font-size: 8.5px; letter-spacing: .2px; }
+  .cierre-tabla td:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
   .cierre-tabla th:first-child { width: auto; }
   .cierre-tabla th:nth-child(2) { width: 42px; }
   .cierre-tabla th:nth-child(3) { width: 76px; }
