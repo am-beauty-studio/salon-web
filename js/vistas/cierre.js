@@ -20,6 +20,8 @@ const TITULO_PERIODO = {
   anio: "Cierre anual",
 };
 
+const ICONO_IMPRIMIR = `<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`;
+
 export async function render(raiz) {
   let periodo = "mes";
   let fecha = new Date();
@@ -32,11 +34,16 @@ export async function render(raiz) {
       <span class="vista-ico">${icono.lista(22)}</span>
       <div class="vista-cab-texto">
         <h1 class="vista-titulo">Cierre</h1>
-        <p class="vista-sub">Informe de citas y recaudación por categoría, servicio y subtipo.</p>
+        <p class="vista-sub">INFORME DE CITAS POR CATEGORIA Y SERVICIOS</p>
       </div>
-      <button class="btn btn-dorado cierre-btn-pdf" id="c-pdf" type="button" disabled>
-        ${icono.archivo(16)}<span>Descargar PDF</span>
-      </button>
+      <div class="cierre-acciones">
+        <button class="btn btn-contorno cierre-btn-imprimir" id="c-imprimir" type="button" title="Imprimir el informe">
+          ${ICONO_IMPRIMIR}<span>Imprimir</span>
+        </button>
+        <button class="btn btn-dorado cierre-btn-pdf" id="c-pdf" type="button" disabled>
+          ${icono.archivo(16)}<span>Descargar PDF</span>
+        </button>
+      </div>
     </div>
 
     <div class="filtro-ganancias">
@@ -73,6 +80,7 @@ export async function render(raiz) {
   $("#c-next").onclick = () => { fecha = mover(fecha, 1); cargar(); };
   $("#c-titulo").onclick = () => { fecha = new Date(); cargar(); };
   $("#c-pdf").onclick = descargar;
+  $("#c-imprimir").onclick = () => window.print();
 
   function pintarChips() {
     $$(".segmentado [data-p]").forEach((chip) => {
