@@ -68,6 +68,17 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
 }
 
+/* Zona del menú: el botón plegable y las secciones forman un solo grupo.
+   Así el botón queda siempre justo delante de Agenda y no pegado al logo. */
+.nav-zona {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
 /* Menú principal: enlaces compactos. El activo se marca con una píldora
    dorada; el resto no lleva borde para que la cabecera respire. */
 .nav-chips {
@@ -76,7 +87,7 @@ a:hover { text-decoration: underline; }
   justify-content: center;
   gap: 2px;
   overflow-x: auto;
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   padding: 2px 0;
   scrollbar-width: none;
@@ -268,8 +279,8 @@ a:hover { text-decoration: underline; }
   #nav-chips .chip { padding: 7px 9px; }
 }
 
-/* Tabletas y ventanas estrechas: menú en una segunda fila, centrado.
-   Los botones de sesión SIEMPRE visibles arriba a la derecha. */
+/* Tabletas y ventanas estrechas: el botón plegable y las secciones pasan a
+   una segunda fila; los botones de sesión siguen visibles arriba a la derecha. */
 @media (max-width: 960px) {
   body { padding-top: 98px; }
   .cabecera-inner {
@@ -277,17 +288,22 @@ a:hover { text-decoration: underline; }
     row-gap: 4px;
     padding: 8px 14px;
   }
-  .btn-menu { order: 1; }
-  .marca { order: 2; }
+  .marca { order: 1; }
   .marca-txt { display: inline; font-size: 12px; letter-spacing: 1px; }
-  .chip-usuario { order: 3; margin-left: auto; }
-  .btn-salir { order: 4; }
+  .chip-usuario { order: 2; margin-left: auto; }
+  .btn-salir { order: 3; }
   /* La versión de Render solo se muestra en PC. */
   .chip-version { display: none; }
-  .nav-chips {
-    order: 6;
+  /* Segunda fila completa: botón plegable + Agenda y el resto de secciones. */
+  .nav-zona {
+    order: 4;
     flex-basis: 100%;
     flex-grow: 0;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .nav-chips {
+    flex: 1;
     justify-content: flex-start;
     gap: 2px;
     padding: 2px 0 4px;
@@ -306,10 +322,10 @@ a:hover { text-decoration: underline; }
     row-gap: 6px;
     padding: 8px 12px;
   }
-  .btn-menu { order: 1; width: 34px; height: 34px; }
-  .marca { order: 2; flex-shrink: 0; }
+  .btn-menu { width: 34px; height: 34px; }
+  .marca { order: 1; flex-shrink: 0; }
   .chip-usuario {
-    order: 3;
+    order: 2;
     margin-left: auto;
     padding: 4px 10px;
     max-width: 150px;
@@ -322,12 +338,15 @@ a:hover { text-decoration: underline; }
     text-overflow: ellipsis;
     vertical-align: middle;
   }
-  .btn-salir { order: 4; }
-  .nav-chips {
-    order: 6;
+  .btn-salir { order: 3; }
+  .nav-zona {
+    order: 4;
     flex-basis: 100%;
     flex-grow: 0;
+    justify-content: flex-start;
+    gap: 8px;
   }
+  .nav-chips { flex: 1; }
   .menu-plegable { padding: 10px 12px 14px; }
   .menu-plegable-items .chip { padding: 8px 11px; font-size: 12.5px; }
   .aviso-zona { top: 106px; }
@@ -4177,6 +4196,9 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   .marca-logo { width: 26px; height: 26px; }
   .chip-usuario { max-width: min(95px, 26vw); padding: 4px 8px; }
   .btn-salir { padding: 5px 8px; }
+  /* Secciones compactas: con el botón delante, las cuatro caben sin cortes. */
+  #nav-chips .chip { padding: 6px 7px; font-size: 12px; gap: 5px; }
+  #nav-chips .chip .ico { width: 14px; height: 14px; }
   .detalle-franja { font-size: 20px; }
   .gan-num { font-size: 28px; }
 }
@@ -4676,28 +4698,139 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-add:hover { background: var(--gold-dark); transform: translateY(-1px); }
 .rein-add:disabled { opacity: .55; cursor: wait; transform: none; }
 .rein-add .ico { vertical-align: 0; }
+/* Barra de periodo: selector unificado mes/año, flechas y acceso a "Hoy". */
 .rein-filtros {
-  display: grid;
-  grid-template-columns: minmax(140px, 180px) minmax(100px, 130px) 1fr;
-  align-items: end;
-  gap: 10px;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #F0C8D4;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FFF9FB 0%, #FCF0F4 100%);
 }
-.rein-filtro { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.rein-filtro > span {
-  color: var(--muted);
-  font-size: 11px;
+.rein-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(150, 64, 92, .07);
+}
+.rein-picker-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: rgba(206, 124, 148, .12);
+  color: var(--gold-dark);
+}
+.rein-picker-ico .ico { vertical-align: 0; }
+.rein-picker-campos {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.rein-campo { display: flex; min-width: 0; }
+.rein-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 24px 7px 8px;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2396405C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 12px;
+  color: var(--gold-dark);
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: .5px;
-  text-transform: uppercase;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color .15s;
 }
-.rein-filtro .input { width: 100%; min-height: 38px; padding-top: 7px; padding-bottom: 7px; }
+#rein-mes { width: 112px; }
+#rein-anio { width: 76px; }
+.rein-select:hover { background-color: rgba(206, 124, 148, .09); }
+.rein-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rein-picker-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  flex-shrink: 0;
+  background: var(--border);
+}
+.rein-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--gold-dark);
+  cursor: pointer;
+  transition: background .15s, transform .1s;
+}
+.rein-nav:hover:not(:disabled) { background: rgba(206, 124, 148, .14); }
+.rein-nav:active:not(:disabled) { transform: scale(.94); }
+.rein-nav:disabled { opacity: .32; cursor: default; }
+.rein-nav:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rein-nav .ico { vertical-align: 0; }
+.rein-filtros-der {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+  min-width: 0;
+}
+.rein-hoy {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--gold-dark);
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.rein-hoy:hover:not(:disabled) {
+  background: rgba(206, 124, 148, .12);
+  border-color: var(--border-fuerte);
+}
+.rein-hoy:disabled {
+  opacity: .5;
+  cursor: default;
+  color: var(--muted);
+  background: transparent;
+}
+.rein-hoy:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .rein-periodo {
-  justify-self: end;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 3px;
+  margin-left: auto;
   color: var(--muted);
   font-size: 11.5px;
 }
@@ -4826,6 +4959,108 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-modal-sub { margin: 0 0 16px; color: var(--muted); font-size: 12.5px; }
 .rein-modal-caja .campo { margin-bottom: 12px; }
 .rein-modal-moneda .selector-moneda { width: 100%; }
+
+/* Fecha del gasto: tarjeta pulsable + atajos + calendario propio. */
+.rein-fecha-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FFF9FB 0%, #FCF0F4 100%);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.rein-fecha-card:hover {
+  border-color: var(--border-fuerte);
+  background: #FFF5F8;
+}
+.rein-fecha-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.rein-fecha-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid rgba(206, 124, 148, .28);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--gold-dark);
+}
+.rein-fecha-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.rein-fecha-valor {
+  color: var(--gold-dark);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.rein-fecha-rel { color: var(--muted); font-size: 11.5px; }
+.rein-fecha-cambiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--gold-dark);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rein-fecha-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.rein-fecha-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.rein-fecha-chip:hover {
+  border-color: var(--border-fuerte);
+  color: var(--gold-dark);
+}
+.rein-fecha-chip.activo {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #fff;
+}
+.rein-fecha-chip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.rein-fecha-nota {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
 .rein-modal-preview {
   display: flex;
   flex-direction: column;
@@ -4848,15 +5083,25 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-modal-caja .modal-btns { margin-top: 15px; }
 
 @media (max-width: 640px) {
-  .rein-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rein-periodo {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 2px;
+  .rein-filtros {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 9px 10px;
   }
+  .rein-picker { width: 100%; }
+  .rein-picker-campos { flex: 1; }
+  .rein-campo:first-child { flex: 1.4; }
+  .rein-campo:last-child { flex: 1; }
+  .rein-select { width: 100%; font-size: 13.5px; }
+  #rein-mes, #rein-anio { width: 100%; }
+  .rein-filtros-der {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .rein-periodo { margin-left: auto; }
   .rein-tabla-wrap { overflow: visible; }
   .rein-tabla { min-width: 0; table-layout: fixed; }
   .rein-tabla th,
@@ -4874,6 +5119,22 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   .rein-badge { display: none; }
   .rein-eliminar { width: 22px; height: 22px; }
   .rein-modal-caja { padding: 22px 16px 18px; }
+}
+
+/* Teléfonos muy estrechos: se libera espacio para que mes y año no se corten. */
+@media (max-width: 380px) {
+  .rein-picker-ico { display: none; }
+  .rein-nav { width: 28px; }
+  .rein-select { font-size: 13px; padding-right: 21px; background-position: right 5px center; }
+  .rein-fecha-card { gap: 9px; padding: 10px; }
+  .rein-fecha-ico { width: 36px; height: 36px; }
+  .rein-fecha-valor { font-size: 13.5px; }
+  .rein-fecha-cambiar span { display: none; }
+}
+@media (max-width: 340px) {
+  .rein-picker { padding: 3px; gap: 1px; }
+  .rein-nav { width: 26px; height: 28px; }
+  .rein-select { font-size: 12px; padding: 7px 18px 7px 6px; }
 }
 
 /* Filtro y resultados del Panel de control */

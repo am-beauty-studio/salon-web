@@ -4,13 +4,15 @@
 import { post } from "./api.js?v=49";
 import { icono } from "./iconos.js?v=65";
 import { conectarSelectorMoneda, selectorMoneda } from "./moneda-switch.js?v=1";
-import { $, aISO, escapeHtml, importe } from "./util.js?v=57";
+import { $, aISO, desdeISO, etiqueta, importe, sumarDias } from "./util.js?v=57";
+import { abrirCalendario } from "./vistas/componentes.js?v=52";
 
 export function abrirFormularioReinversion({ tasaCambio }) {
   return new Promise((resolver) => {
     const zona = $("#modal-zona");
     const hoy = aISO(new Date());
     const tasa = Number(tasaCambio) || 1;
+    let fechaElegida = new Date();
     let moneda = "USD";
     let guardando = false;
     let cerrado = false;
@@ -27,9 +29,26 @@ export function abrirFormularioReinversion({ tasaCambio }) {
           <p class="rein-modal-sub">Registra el gasto para descontarlo del presupuesto.</p>
           <form id="rein-form">
             <div class="campo">
-              <label class="etiqueta" for="rein-fecha">Fecha</label>
-              <input class="input" id="rein-fecha" type="date" value="${hoy}"
-                max="${hoy}" required />
+              <span class="etiqueta">Fecha del gasto</span>
+              <button class="rein-fecha-card" id="rein-fecha-btn" type="button"
+                aria-haspopup="dialog" aria-label="Elegir la fecha del gasto">
+                <span class="rein-fecha-ico" aria-hidden="true">${icono.calendario(20)}</span>
+                <span class="rein-fecha-datos">
+                  <strong class="rein-fecha-valor" id="rein-fecha-valor"></strong>
+                  <span class="rein-fecha-rel" id="rein-fecha-rel"></span>
+                </span>
+                <span class="rein-fecha-cambiar">
+                  <span>Cambiar</span>${icono.calendario(13)}
+                </span>
+              </button>
+              <input type="hidden" id="rein-fecha" value="${hoy}" />
+              <div class="rein-fecha-chips" role="group" aria-label="Fechas rápidas">
+                <button class="rein-fecha-chip" type="button" data-dias="0">Hoy</button>
+                <button class="rein-fecha-chip" type="button" data-dias="-1">Ayer</button>
+                <button class="rein-fecha-chip" type="button" data-dias="-2">Anteayer</button>
+                <button class="rein-fecha-chip" type="button" data-dias="-7">Hace 7 días</button>
+              </div>
+              <p class="rein-fecha-nota">Puedes elegir cualquier día hasta hoy.</p>
             </div>
             <div class="campo">
               <label class="etiqueta" for="rein-concepto">Concepto de reinversión</label>
@@ -61,6 +80,10 @@ export function abrirFormularioReinversion({ tasaCambio }) {
     const $monto = zona.querySelector("#rein-monto");
     const $error = zona.querySelector("#rein-form-error");
     const $guardar = zona.querySelector("#rein-guardar");
+    const $fechaBtn = zona.querySelector("#rein-fecha-btn");
+    const $fechaValor = zona.querySelector("#rein-fecha-valor");
+    const $fechaRel = zona.querySelector("#rein-fecha-rel");
+    const $fechaInput = zona.querySelector("#rein-fecha");
 
     function cerrar(valor = null) {
       if (cerrado) return;
@@ -71,7 +94,30 @@ export function abrirFormularioReinversion({ tasaCambio }) {
     }
 
     function alTeclear(e) {
-      if (e.key === "Escape" && !guardando) cerrar();
+      // Si el calendario está abierto, su propio Escape lo cierra sin cerrar el modal.
+      if (e.key === "Escape" && !guardando && !document.querySelector(".cal-fondo")) cerrar();
+    }
+
+    function etiquetaRelativaFecha(d) {
+      const iso = aISO(d);
+      if (iso === hoy) return "Hoy";
+      if (iso === aISO(sumarDias(new Date(), -1))) return "Ayer";
+      const dias = Math.round((desdeISO(hoy) - desdeISO(iso)) / 86400000);
+      return dias > 1 && dias < 7 ? `Hace ${dias} días` : "Fecha seleccionada";
+    }
+
+    function pintarFecha() {
+      const iso = aISO(fechaElegida);
+      const texto = `${etiqueta(fechaElegida)} de ${fechaElegida.getFullYear()}`;
+      $fechaInput.value = iso;
+      $fechaValor.textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
+      $fechaRel.textContent = etiquetaRelativaFecha(fechaElegida);
+      zona.querySelectorAll("[data-dias]").forEach((chip) => {
+        const chipISO = aISO(sumarDias(new Date(), Number(chip.dataset.dias)));
+        const activo = chipISO === iso;
+        chip.classList.toggle("activo", activo);
+        chip.setAttribute("aria-pressed", String(activo));
+      });
     }
 
     function pintarPreview() {
@@ -93,6 +139,23 @@ export function abrirFormularioReinversion({ tasaCambio }) {
       pintarPreview();
     });
     $monto.addEventListener("input", pintarPreview);
+    $fechaBtn.onclick = () => {
+      abrirCalendario({
+        fecha: fechaElegida,
+        maximo: new Date(),
+        onElegir: (d) => {
+          fechaElegida = d;
+          pintarFecha();
+          $fechaBtn.focus();
+        },
+      });
+    };
+    zona.querySelectorAll("[data-dias]").forEach((chip) => {
+      chip.onclick = () => {
+        fechaElegida = sumarDias(new Date(), Number(chip.dataset.dias));
+        pintarFecha();
+      };
+    });
     zona.querySelector(".modal-cerrar").onclick = () => {
       if (!guardando) cerrar();
     };
@@ -141,6 +204,7 @@ export function abrirFormularioReinversion({ tasaCambio }) {
       }
     });
 
+    pintarFecha();
     pintarPreview();
     zona.querySelector("#rein-concepto").focus();
   });

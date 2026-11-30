@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=65";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { abrirFormularioReinversion } from "../modal-reinversion.js?v=1";
+import { abrirFormularioReinversion } from "../modal-reinversion.js?v=3";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {
@@ -272,19 +272,41 @@ export async function render(raiz) {
         </button>
       </div>
       <div class="rein-filtros">
-        <label class="rein-filtro">
-          <span>Mes</span>
-          <select class="input" id="rein-mes" aria-label="Filtrar reinversiones por mes">
-            ${MESES.map((nombre, i) => `<option value="${i + 1}" ${i + 1 === reinMes ? "selected" : ""}>${nombre}</option>`).join("")}
-          </select>
-        </label>
-        <label class="rein-filtro">
-          <span>Año</span>
-          <select class="input" id="rein-anio" aria-label="Filtrar reinversiones por año">
-            <option value="${reinAnio}">${reinAnio}</option>
-          </select>
-        </label>
-        <div class="rein-periodo" id="rein-periodo" aria-live="polite"></div>
+        <div class="rein-picker" role="group" aria-label="Periodo de reinversiones">
+          <button class="rein-nav" id="rein-prev" type="button"
+            aria-label="Mes anterior" title="Mes anterior">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span class="rein-picker-ico" aria-hidden="true">${icono.calendario(17)}</span>
+          <div class="rein-picker-campos">
+            <div class="rein-campo">
+              <select class="rein-select" id="rein-mes" title="Elegir mes"
+                aria-label="Filtrar reinversiones por mes">
+                ${MESES.map((nombre, i) => `<option value="${i + 1}" ${i + 1 === reinMes ? "selected" : ""}>${nombre}</option>`).join("")}
+              </select>
+            </div>
+            <span class="rein-picker-sep" aria-hidden="true"></span>
+            <div class="rein-campo">
+              <select class="rein-select" id="rein-anio" title="Elegir año"
+                aria-label="Filtrar reinversiones por año">
+                <option value="${reinAnio}">${reinAnio}</option>
+              </select>
+            </div>
+          </div>
+          <button class="rein-nav" id="rein-next" type="button"
+            aria-label="Mes siguiente" title="Mes siguiente">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="rein-filtros-der">
+          <button class="rein-hoy" id="rein-hoy" type="button"
+            aria-label="Ir al mes actual">Hoy</button>
+          <div class="rein-periodo" id="rein-periodo" aria-live="polite"></div>
+        </div>
       </div>
       <div id="panel-reinversiones" aria-live="polite">
         <div class="dash-vacio">Cargando reinversiones…</div>
@@ -434,6 +456,9 @@ export async function render(raiz) {
   const $reinLista = $("#panel-reinversiones");
   const $reinMes = $("#rein-mes");
   const $reinAnio = $("#rein-anio");
+  const $reinPrev = $("#rein-prev");
+  const $reinNext = $("#rein-next");
+  const $reinHoy = $("#rein-hoy");
   const $reinPeriodo = $("#rein-periodo");
   const $reinNueva = $("#rein-nueva");
   const $accesos = $("#panel-accesos");
@@ -459,6 +484,9 @@ export async function render(raiz) {
   const $cambioError = $("#cambio-error");
   const $cambioGuardar = $("#cambio-guardar");
   const $direccionesCambio = $$("[data-direccion]");
+
+  // Pinta el periodo inicial (mes/año actuales) antes de que lleguen los datos.
+  sincronizarPicker();
 
   function pintarResumen() {
     const r = resumen;
@@ -547,15 +575,36 @@ export async function render(raiz) {
     }
   }
 
-  function pintarReinversiones() {
-    const datos = reinversiones;
-    if (!datos) return;
-    const anios = [...new Set([...(datos.anios_disponibles || []), reinAnio])]
-      .sort((a, b) => b - a);
+  // Mantiene el selector de periodo en sintonía con la selección actual,
+  // incluso si se navega a un año que todavía no está en la lista.
+  function sincronizarPicker() {
+    const hoy = new Date();
+    const anios = [...new Set([
+      ...(reinversiones?.anios_disponibles || []),
+      reinAnio,
+      hoy.getFullYear(),
+    ].map(Number))].sort((a, b) => b - a);
     $reinAnio.innerHTML = anios.map((anio) =>
       `<option value="${anio}" ${anio === reinAnio ? "selected" : ""}>${anio}</option>`
     ).join("");
     $reinMes.value = String(reinMes);
+    $reinAnio.value = String(reinAnio);
+    const esActual = reinAnio === hoy.getFullYear() && reinMes === hoy.getMonth() + 1;
+    const primerAnio = anios[anios.length - 1];
+    $reinHoy.disabled = esActual;
+    $reinHoy.title = esActual ? "Estás en el mes actual" : "Volver al mes actual";
+    $reinNext.disabled = esActual;
+    $reinNext.title = esActual ? "No hay meses posteriores al actual" : "Mes siguiente";
+    $reinPrev.disabled = reinMes === 1 && reinAnio <= primerAnio;
+    $reinPrev.title = $reinPrev.disabled
+      ? "No hay reinversiones anteriores"
+      : "Mes anterior";
+  }
+
+  function pintarReinversiones() {
+    const datos = reinversiones;
+    if (!datos) return;
+    sincronizarPicker();
     $reinPeriodo.innerHTML = `
       <span>${datos.total} ${datos.total === 1 ? "movimiento" : "movimientos"} · gastos:</span>
       <div class="rein-periodo-montos">
@@ -972,6 +1021,7 @@ export async function render(raiz) {
       $cambioMonto.value = "";
       reinAnio = Number(registro.fecha.slice(0, 4));
       reinMes = Number(registro.fecha.slice(5, 7));
+      sincronizarPicker();
       await Promise.all([cargarResumen(), cargarReinversiones()]);
       aviso(`Cambio de ${origen} a ${destino} realizado correctamente.`, "ok");
     } catch (error) {
@@ -983,12 +1033,34 @@ export async function render(raiz) {
     }
   });
 
+  function irMes(delta) {
+    let mes = reinMes + delta;
+    let anio = reinAnio;
+    if (mes < 1) { mes = 12; anio -= 1; }
+    if (mes > 12) { mes = 1; anio += 1; }
+    reinMes = mes;
+    reinAnio = anio;
+    sincronizarPicker();
+    cargarReinversiones();
+  }
+
+  $reinPrev.onclick = () => irMes(-1);
+  $reinNext.onclick = () => irMes(1);
+  $reinHoy.onclick = () => {
+    const hoy = new Date();
+    reinMes = hoy.getMonth() + 1;
+    reinAnio = hoy.getFullYear();
+    sincronizarPicker();
+    cargarReinversiones();
+  };
   $reinMes.onchange = () => {
     reinMes = Number($reinMes.value);
+    sincronizarPicker();
     cargarReinversiones();
   };
   $reinAnio.onchange = () => {
     reinAnio = Number($reinAnio.value);
+    sincronizarPicker();
     cargarReinversiones();
   };
   $reinNueva.onclick = async () => {
@@ -1003,6 +1075,7 @@ export async function render(raiz) {
       if (!registro) return;
       reinAnio = Number(registro.fecha.slice(0, 4));
       reinMes = Number(registro.fecha.slice(5, 7));
+      sincronizarPicker();
       await Promise.all([cargarResumen(), cargarReinversiones()]);
       aviso("Reinversión guardada y descontada del presupuesto.", "ok");
     } finally {
