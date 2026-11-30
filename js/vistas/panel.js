@@ -9,6 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=65";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
+import { abrirFormularioReinversion } from "../modal-reinversion.js?v=1";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {
@@ -17,6 +18,11 @@ const ETIQUETA_ROL = {
   usuario: "Usuario",
 };
 
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+
 function kpi(titulo, valor, sub, ico, destacado = false) {
   return `
     <div class="dash-kpi ${destacado ? "destacado" : ""}">
@@ -24,6 +30,30 @@ function kpi(titulo, valor, sub, ico, destacado = false) {
       <span class="dash-kpi-titulo">${escapeHtml(titulo)}</span>
       <strong class="dash-kpi-valor" data-contar="${escapeHtml(String(valor))}">${escapeHtml(String(valor))}</strong>
       <span class="dash-kpi-sub">${escapeHtml(sub)}</span>
+    </div>`;
+}
+
+/** Presupuesto histórico, destacado como la tarjeta de Usuarios. */
+function kpiReinversion(usd, cup) {
+  const excedido = Number(usd) < 0 || Number(cup) < 0;
+  const linea = (valor, moneda, secundaria = false) => `
+    <span class="dash-kpi-moneda${secundaria ? " secundaria cup" : " usd"}">
+      <strong class="dash-kpi-valor" data-contar="${escapeHtml(valor)}">${escapeHtml(valor)}</strong>
+      <small>${moneda}</small>
+    </span>`;
+  return `
+    <div class="dash-kpi destacado${excedido ? " excedido" : ""}">
+      <div class="dash-kpi-cab">
+        <span class="dash-kpi-ico">${icono.dolar(17)}</span>
+        <span class="dash-kpi-titulo">Presupuesto de reinversión</span>
+      </div>
+      <div class="dash-kpi-valores">
+        ${linea(importe(usd, "USD"), "USD")}
+        ${linea(importe(cup, "CUP"), "CUP", true)}
+      </div>
+      <span class="dash-kpi-sub">${excedido
+        ? "Presupuesto excedido · revisa las reinversiones registradas"
+        : "Disponible histórico · acumulado menos reinversiones"}</span>
     </div>`;
 }
 
@@ -176,6 +206,10 @@ export async function render(raiz) {
   let filtro = "";
   let categoria = "completadas";
   let buscado = false;
+  let reinversiones = null;
+  let reinMes = new Date().getMonth() + 1;
+  let reinAnio = new Date().getFullYear();
+  let solicitudReinversiones = 0;
 
   raiz.innerHTML = `
     <div class="vista-cab">
@@ -193,6 +227,40 @@ export async function render(raiz) {
 
     <div class="dash-kpis" id="panel-kpis">
       <div class="dash-vacio">Cargando resumen…</div>
+    </div>
+
+    <div class="dash-card rein-control">
+      <div class="dash-cab dash-cab-banda">
+        <div class="dash-cab-titulo">
+          <span class="dash-kpi-ico">${icono.dolar(19)}</span>
+          <div>
+            <h2>Control de reinversión</h2>
+            <p>Registra los usos del presupuesto y consulta su historial mensual.</p>
+          </div>
+        </div>
+        <button class="rein-add" id="rein-nueva" type="button"
+          aria-label="Añadir una nueva reinversión" title="Nueva reinversión">
+          ${icono.mas(21)}
+        </button>
+      </div>
+      <div class="rein-filtros">
+        <label class="rein-filtro">
+          <span>Mes</span>
+          <select class="input" id="rein-mes" aria-label="Filtrar reinversiones por mes">
+            ${MESES.map((nombre, i) => `<option value="${i + 1}" ${i + 1 === reinMes ? "selected" : ""}>${nombre}</option>`).join("")}
+          </select>
+        </label>
+        <label class="rein-filtro">
+          <span>Año</span>
+          <select class="input" id="rein-anio" aria-label="Filtrar reinversiones por año">
+            <option value="${reinAnio}">${reinAnio}</option>
+          </select>
+        </label>
+        <div class="rein-periodo" id="rein-periodo" aria-live="polite"></div>
+      </div>
+      <div id="panel-reinversiones" aria-live="polite">
+        <div class="dash-vacio">Cargando reinversiones…</div>
+      </div>
     </div>
 
     <div class="dash-card">
@@ -293,6 +361,11 @@ export async function render(raiz) {
     </div>` : ""}`;
 
   const $kpis = $("#panel-kpis");
+  const $reinLista = $("#panel-reinversiones");
+  const $reinMes = $("#rein-mes");
+  const $reinAnio = $("#rein-anio");
+  const $reinPeriodo = $("#rein-periodo");
+  const $reinNueva = $("#rein-nueva");
   const $accesos = $("#panel-accesos");
   const $refrescarAccesos = $("#panel-accesos-refresh");
   const $citas = $("#panel-citas");
@@ -328,7 +401,10 @@ export async function render(raiz) {
       kpi("Servicios", r.servicios_activos, "activos en el catálogo", icono.etiqueta(17)),
       kpi("Productos", r.productos_activos, `${r.productos_bajo_stock} con stock bajo`, icono.caja(17)),
       kpi("Empleadas", r.empleadas_activas, "activas", icono.usuario(17)),
-      kpi("Avisos", r.notificaciones_sin_leer, "sin leer", icono.campana(17)),
+      kpiReinversion(
+        r.reinversion_disponible ?? r.reinversion_acumulada,
+        r.reinversion_disponible_cup ?? r.reinversion_acumulada_cup
+      ),
     ].join("");
 
     animarCifras($kpis);
@@ -359,6 +435,102 @@ export async function render(raiz) {
     } catch (e) {
       $tasaActual.textContent = "No disponible";
       $tasaInfo.textContent = e.message || "No se pudo cargar la tasa de cambio.";
+    }
+  }
+
+  function pintarReinversiones() {
+    const datos = reinversiones;
+    if (!datos) return;
+    const anios = [...new Set([...(datos.anios_disponibles || []), reinAnio])]
+      .sort((a, b) => b - a);
+    $reinAnio.innerHTML = anios.map((anio) =>
+      `<option value="${anio}" ${anio === reinAnio ? "selected" : ""}>${anio}</option>`
+    ).join("");
+    $reinMes.value = String(reinMes);
+    $reinPeriodo.innerHTML = `
+      <span>${datos.total} ${datos.total === 1 ? "registro" : "registros"}</span>
+      <div class="rein-periodo-montos">
+        <strong class="usd">${importe(datos.total_usd, "USD")} <small>USD</small></strong>
+        <strong class="cup">${importe(datos.total_cup, "CUP")} <small>CUP</small></strong>
+      </div>`;
+
+    if (!datos.reinversiones.length) {
+      $reinLista.innerHTML = estadoVacio(
+        icono.dolar(24),
+        `Sin reinversiones en ${MESES[reinMes - 1].toLowerCase()} de ${reinAnio}`,
+        "Pulsa el botón + para registrar un uso del presupuesto."
+      );
+      return;
+    }
+
+    $reinLista.innerHTML = `
+      <div class="rein-lista-cab" aria-hidden="true">
+        <span>Fecha</span><span>Concepto</span><span>Costo</span><span></span>
+      </div>
+      <div class="rein-lista">
+        ${datos.reinversiones.map((r) => `
+          <div class="rein-fila">
+            <span class="rein-fecha">${icono.calendario(14)}${fechaCorta(r.fecha)}</span>
+            <span class="rein-concepto">
+              <strong>${escapeHtml(r.concepto)}</strong>
+              <small>Registrado por ${escapeHtml(r.creado_por_nombre || "Sin registro")} · gasto en ${r.moneda}</small>
+            </span>
+            <span class="rein-costos">
+              <strong class="usd ${r.moneda === "USD" ? "original" : ""}">${importe(r.monto_usd, "USD")} <small>USD</small></strong>
+              <strong class="cup ${r.moneda === "CUP" ? "original" : ""}">${importe(r.monto_cup, "CUP")} <small>CUP</small></strong>
+            </span>
+            <button class="rein-eliminar" type="button" data-rein-eliminar="${r.id}"
+              aria-label="Eliminar ${escapeHtml(r.concepto)}" title="Eliminar reinversión">
+              ${icono.papelera(15)}
+            </button>
+          </div>`).join("")}
+      </div>`;
+    $reinLista.querySelectorAll("[data-rein-eliminar]").forEach((boton) => {
+      boton.onclick = () => eliminarReinversion(Number(boton.dataset.reinEliminar));
+    });
+  }
+
+  async function cargarReinversiones() {
+    const solicitud = ++solicitudReinversiones;
+    $reinLista.innerHTML = `<div class="dash-vacio">Cargando reinversiones…</div>`;
+    try {
+      const datos = await get(`/panel/reinversiones?anio=${reinAnio}&mes=${reinMes}`);
+      if (solicitud !== solicitudReinversiones) return;
+      reinversiones = datos;
+      pintarReinversiones();
+    } catch (e) {
+      if (solicitud !== solicitudReinversiones) return;
+      $reinPeriodo.textContent = "";
+      $reinLista.innerHTML = estadoVacio(
+        icono.equis(24),
+        "No se pudieron cargar las reinversiones",
+        e.message || "Inténtalo de nuevo en unos segundos."
+      );
+    }
+  }
+
+  async function eliminarReinversion(id) {
+    const r = reinversiones?.reinversiones.find((x) => x.id === id);
+    if (!r) return;
+    const ok = await confirmarPeligro({
+      titulo: "Eliminar reinversión",
+      mensaje: "Se borrará el registro y su importe volverá al presupuesto disponible.",
+      icono: icono.papelera(26),
+      filas: [
+        { icono: icono.calendario(15), texto: fechaCorta(r.fecha) },
+        { icono: icono.etiqueta(15), texto: r.concepto },
+        { icono: icono.dolar(15), texto: `${importe(r.monto_usd, "USD")} USD · ${importe(r.monto_cup, "CUP")} CUP` },
+      ],
+      accion: "Sí, eliminar",
+      aviso: "El presupuesto se actualizará en la moneda original del gasto.",
+    });
+    if (!ok) return;
+    try {
+      await del(`/panel/reinversiones/${id}`);
+      aviso("Reinversión eliminada. El importe volvió al presupuesto.", "ok");
+      await Promise.all([cargarResumen(), cargarReinversiones()]);
+    } catch (e) {
+      aviso(e.message || "No se pudo eliminar la reinversión.", "error");
     }
   }
 
@@ -522,6 +694,7 @@ export async function render(raiz) {
     await Promise.all([
       cargarResumen(),
       cargarMoneda(),
+      cargarReinversiones(),
       esSuper ? cargarAccesos() : null,
       buscado ? buscarCitas() : null,
     ]);
@@ -589,6 +762,33 @@ export async function render(raiz) {
     }
   }
 
+  $reinMes.onchange = () => {
+    reinMes = Number($reinMes.value);
+    cargarReinversiones();
+  };
+  $reinAnio.onchange = () => {
+    reinAnio = Number($reinAnio.value);
+    cargarReinversiones();
+  };
+  $reinNueva.onclick = async () => {
+    const tasa = Number(configMoneda?.tasa_cambio_cup || 0);
+    if (!(tasa > 0)) {
+      aviso("Primero debe cargarse la tasa de cambio. Inténtalo de nuevo.", "error");
+      return;
+    }
+    $reinNueva.disabled = true;
+    try {
+      const registro = await abrirFormularioReinversion({ tasaCambio: tasa });
+      if (!registro) return;
+      reinAnio = Number(registro.fecha.slice(0, 4));
+      reinMes = Number(registro.fecha.slice(5, 7));
+      await Promise.all([cargarResumen(), cargarReinversiones()]);
+      aviso("Reinversión guardada y descontada del presupuesto.", "ok");
+    } finally {
+      $reinNueva.disabled = false;
+    }
+  };
+
   $tasaForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const valor = Number($tasaInput.value);
@@ -650,6 +850,7 @@ export async function render(raiz) {
         { icono: icono.reloj(15), texto: `${resumen?.citas_programadas ?? 0} programadas · ${resumen?.citas_canceladas ?? 0} canceladas` },
         { icono: icono.caja(15), texto: "El inventario consumido se devuelve al stock" },
         { icono: icono.personas(15), texto: "Se conservan clientas, servicios, productos y usuarios" },
+        { icono: icono.dolar(15), texto: "Las reinversiones registradas también se conservan" },
       ],
       accion: "Sí, borrar todo",
       aviso: "Esta acción no se puede deshacer. Hazlo solo si quieres empezar de cero las citas.",

@@ -25,7 +25,7 @@ funcionalidad de `salon_app` (app Android), conectada a `salon_api`.
 
 - **Menú de operaciones:** únicamente Agenda, Clientes, Empleadas y Panel de control.
 - **Menú plegable (☰, al inicio):** Servicios, Productos (inventario), Ganancias, Estadísticas y Cierre. Solo se muestra a administradoras; se cierra al elegir una sección, al tocar fuera o con `Escape`.
-- **Al final (solo en PC):** versión del despliegue (`Render · v206`, o `Local · v206` si la web apunta a la API local). En móvil se oculta.
+- **Al final (solo en PC):** versión del despliegue (`Render · v208`, o `Local · v208` si la web apunta a la API local). En móvil se oculta.
 - En PC todo queda en una fila; en móvil la fila 1 lleva el botón del menú, la marca con el texto "AM LUXURY", usuario y Salir, y la fila 2 el menú de operaciones.
 
 ## Cómo arrancar (desarrollo local)
@@ -128,7 +128,10 @@ salon_web/
   combinadas; tendencia con recaudado dual y barras de citas, y dos donuts
   por moneda en "Recaudado por categoría".
 - Panel de control (administradoras): tasa de cambio USD → CUP, facturado
-  separado por moneda y mantenimiento de citas. El control de accesos y la zona
+  separado por moneda, presupuesto disponible de reinversión y mantenimiento de
+  citas. El control de reinversión registra gastos con su tasa histórica, los
+  filtra por mes/año, muestra USD y CUP, y descuenta cada gasto de su bolsa.
+  El control de accesos y la zona
   de peligro (borrado masivo) solo se muestran al superadmin.
 - Rol `recepcion`: ve Agenda y Clientas; Servicios, Empleadas y Ganancias
   quedan bloqueadas.
