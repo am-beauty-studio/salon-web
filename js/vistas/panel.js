@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=65";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { abrirFormularioReinversion } from "../modal-reinversion.js?v=3";
+import { abrirFormularioReinversion } from "../modal-reinversion.js?v=4";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {
@@ -1212,9 +1212,17 @@ export async function render(raiz) {
       aviso("Primero debe cargarse la tasa de cambio. Inténtalo de nuevo.", "error");
       return;
     }
+    if (!resumen) {
+      aviso("Primero debe cargarse el presupuesto. Inténtalo de nuevo.", "error");
+      return;
+    }
     $reinNueva.disabled = true;
     try {
-      const registro = await abrirFormularioReinversion({ tasaCambio: tasa });
+      const registro = await abrirFormularioReinversion({
+        tasaCambio: tasa,
+        disponibleUsd: resumen.reinversion_disponible ?? resumen.reinversion_acumulada ?? 0,
+        disponibleCup: resumen.reinversion_disponible_cup ?? resumen.reinversion_acumulada_cup ?? 0,
+      });
       if (!registro) return;
       reinAnio = Number(registro.fecha.slice(0, 4));
       reinMes = Number(registro.fecha.slice(5, 7));
