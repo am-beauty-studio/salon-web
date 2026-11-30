@@ -4,7 +4,7 @@
 // muestran al superadministrador.
 // Equivalente a src/app/panel/index.tsx de salon_app.
 
-import { del, get, patch } from "../api.js?v=49";
+import { del, get, patch, post } from "../api.js?v=49";
 import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=65";
@@ -53,7 +53,7 @@ function kpiReinversion(usd, cup) {
       </div>
       <span class="dash-kpi-sub">${excedido
         ? "Presupuesto excedido · revisa las reinversiones registradas"
-        : "Disponible histórico · acumulado menos reinversiones"}</span>
+        : "Disponible histórico · gastos y cambios entre monedas"}</span>
     </div>`;
 }
 
@@ -210,6 +210,7 @@ export async function render(raiz) {
   let reinMes = new Date().getMonth() + 1;
   let reinAnio = new Date().getFullYear();
   let solicitudReinversiones = 0;
+  let direccionCambio = "USD_CUP";
 
   raiz.innerHTML = `
     <div class="vista-cab">
@@ -263,27 +264,69 @@ export async function render(raiz) {
       </div>
     </div>
 
-    <div class="dash-card">
-      <div class="dash-cab">
-        <div>
-          <h2>Tasa de cambio USD → CUP</h2>
-          <p>Con esta tasa se calcula lo que paga la clienta cuando elige CUP. Cada cita guarda la tasa del momento en que se agendó o cambió de moneda.</p>
-        </div>
-        <span class="badge badge-dorado" id="panel-tasa-actual">Cargando…</span>
-      </div>
-      <form id="panel-tasa-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-        <div class="campo" style="flex:1;min-width:190px;margin:0">
-          <label class="etiqueta" for="panel-tasa">CUP por 1 USD</label>
-          <input class="input" id="panel-tasa" type="number" inputmode="decimal"
-            min="0.0001" step="0.0001" required />
-        </div>
-        <button class="btn btn-dorado" id="panel-tasa-guardar" type="submit">
-          ${icono.dolar(15)} Guardar tasa
+    <div class="dash-card panel-moneda-card">
+      <div class="panel-tabs" role="tablist" aria-label="Opciones de moneda">
+        <button class="panel-tab activo" type="button" role="tab" data-tab-moneda="tasa"
+          aria-selected="true" aria-controls="panel-tab-tasa">
+          ${icono.dolar(15)} Tasa de cambio
         </button>
-      </form>
-      <p class="nota" id="panel-tasa-info" style="margin:8px 0 0">
-        Ejemplo: si la tasa es 500, una cita de $10.00 USD se cobra en $5,000.00 CUP.
-      </p>
+        <button class="panel-tab" type="button" role="tab" data-tab-moneda="cambio"
+          aria-selected="false" aria-controls="panel-tab-cambio">
+          ${icono.repetir(15)} Cambiar dinero
+        </button>
+      </div>
+
+      <div id="panel-tab-tasa" role="tabpanel">
+        <div class="dash-cab">
+          <div>
+            <h2>Tasa de cambio USD → CUP</h2>
+            <p>Con esta tasa se calcula lo que paga la clienta cuando elige CUP. Cada cita guarda la tasa del momento en que se agendó o cambió de moneda.</p>
+          </div>
+          <span class="badge badge-dorado" id="panel-tasa-actual">Cargando…</span>
+        </div>
+        <form id="panel-tasa-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="campo" style="flex:1;min-width:190px;margin:0">
+            <label class="etiqueta" for="panel-tasa">CUP por 1 USD</label>
+            <input class="input" id="panel-tasa" type="number" inputmode="decimal"
+              min="0.0001" step="0.0001" required />
+          </div>
+          <button class="btn btn-dorado" id="panel-tasa-guardar" type="submit">
+            ${icono.dolar(15)} Guardar tasa
+          </button>
+        </form>
+        <p class="nota" id="panel-tasa-info" style="margin:8px 0 0">
+          Ejemplo: si la tasa es 500, una cita de $10.00 USD se cobra en $5,000.00 CUP.
+        </p>
+      </div>
+
+      <div id="panel-tab-cambio" class="oculto" role="tabpanel">
+        <div class="dash-cab">
+          <div>
+            <h2>Cambiar dinero del presupuesto</h2>
+            <p>Transfiere saldo entre USD y CUP sin contarlo como gasto. El movimiento quedará en el historial de reinversión.</p>
+          </div>
+          <span class="badge badge-dorado" id="panel-tasa-cambio-actual">Cargando…</span>
+        </div>
+        <form id="panel-cambio-form">
+          <div class="campo">
+            <span class="etiqueta">Dirección del cambio</span>
+            <div class="segmentado cambio-direccion" role="group" aria-label="Dirección del cambio">
+              <button class="segmento activo" type="button" data-direccion="USD_CUP" aria-pressed="true">USD → CUP</button>
+              <button class="segmento" type="button" data-direccion="CUP_USD" aria-pressed="false">CUP → USD</button>
+            </div>
+          </div>
+          <div class="campo">
+            <label class="etiqueta" id="cambio-monto-label" for="cambio-monto">Monto en USD</label>
+            <input class="input" id="cambio-monto" type="number" inputmode="decimal"
+              min="0.01" step="0.01" placeholder="0.00" required />
+          </div>
+          <div class="cambio-preview" id="cambio-preview" aria-live="polite"></div>
+          <p class="error-txt cambio-error" id="cambio-error" role="alert"></p>
+          <button class="btn btn-dorado" id="cambio-guardar" type="submit">
+            ${icono.repetir(15)} Cambiar dinero
+          </button>
+        </form>
+      </div>
     </div>
 
     ${esSuper ? `
@@ -381,6 +424,14 @@ export async function render(raiz) {
   const $tasaActual = $("#panel-tasa-actual");
   const $tasaInfo = $("#panel-tasa-info");
   const $tasaGuardar = $("#panel-tasa-guardar");
+  const $tasaCambioActual = $("#panel-tasa-cambio-actual");
+  const $cambioForm = $("#panel-cambio-form");
+  const $cambioMonto = $("#cambio-monto");
+  const $cambioMontoLabel = $("#cambio-monto-label");
+  const $cambioPreview = $("#cambio-preview");
+  const $cambioError = $("#cambio-error");
+  const $cambioGuardar = $("#cambio-guardar");
+  const $direccionesCambio = $$("[data-direccion]");
 
   function pintarResumen() {
     const r = resumen;
@@ -414,9 +465,11 @@ export async function render(raiz) {
     if (!configMoneda) return;
     const tasa = Number(configMoneda.tasa_cambio_cup || 0);
     $tasaInput.value = String(tasa);
-    $tasaActual.textContent = `${tasa.toLocaleString("en-US", {
+    const textoTasa = `${tasa.toLocaleString("en-US", {
       maximumFractionDigits: 4,
     })} CUP / USD`;
+    $tasaActual.textContent = textoTasa;
+    $tasaCambioActual.textContent = textoTasa;
     const cuando = configMoneda.actualizado_en
       ? ` Última actualización: ${fechaHoraCorta(configMoneda.actualizado_en)}${
           configMoneda.actualizado_por_nombre
@@ -426,6 +479,33 @@ export async function render(raiz) {
       : "";
     $tasaInfo.textContent =
       `Ejemplo: una cita de $10.00 USD se cobra en ${importe(10 * tasa, "CUP")} CUP.${cuando}`;
+    pintarCambio();
+  }
+
+  function pintarCambio() {
+    const origen = direccionCambio === "USD_CUP" ? "USD" : "CUP";
+    const destino = origen === "USD" ? "CUP" : "USD";
+    const tasa = Number(configMoneda?.tasa_cambio_cup || 0);
+    const monto = Number($cambioMonto.value) || 0;
+    const disponible = Number(origen === "USD"
+      ? (resumen?.reinversion_disponible ?? resumen?.reinversion_acumulada ?? 0)
+      : (resumen?.reinversion_disponible_cup ?? resumen?.reinversion_acumulada_cup ?? 0));
+    const recibido = origen === "USD" ? monto * tasa : (tasa > 0 ? monto / tasa : 0);
+    $cambioMontoLabel.textContent = `Monto en ${origen}`;
+    $cambioMonto.placeholder = origen === "USD" ? "0.00" : "0";
+    $cambioPreview.innerHTML = `
+      <div class="cambio-disponible">
+        <span>Disponible en ${origen}</span>
+        <strong>${importe(disponible, origen)} ${origen}</strong>
+      </div>
+      <div class="cambio-equivalencia">
+        <span>Entregas <b>${importe(monto, origen)} ${origen}</b></span>
+        ${icono.repetir(16)}
+        <span>Recibes <b>${importe(recibido, destino)} ${destino}</b></span>
+      </div>
+      <small>${tasa > 0
+        ? `Se usará la tasa actual: 1 USD = ${tasa.toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP`
+        : "La tasa de cambio no está disponible"}</small>`;
   }
 
   async function cargarMoneda() {
@@ -434,7 +514,9 @@ export async function render(raiz) {
       pintarMoneda();
     } catch (e) {
       $tasaActual.textContent = "No disponible";
+      $tasaCambioActual.textContent = "No disponible";
       $tasaInfo.textContent = e.message || "No se pudo cargar la tasa de cambio.";
+      pintarCambio();
     }
   }
 
@@ -448,7 +530,7 @@ export async function render(raiz) {
     ).join("");
     $reinMes.value = String(reinMes);
     $reinPeriodo.innerHTML = `
-      <span>${datos.total} ${datos.total === 1 ? "registro" : "registros"}</span>
+      <span>${datos.total} ${datos.total === 1 ? "movimiento" : "movimientos"} · gastos:</span>
       <div class="rein-periodo-montos">
         <strong class="usd">${importe(datos.total_usd, "USD")} <small>USD</small></strong>
         <strong class="cup">${importe(datos.total_cup, "CUP")} <small>CUP</small></strong>
@@ -464,26 +546,51 @@ export async function render(raiz) {
     }
 
     $reinLista.innerHTML = `
-      <div class="rein-lista-cab" aria-hidden="true">
-        <span>Fecha</span><span>Concepto</span><span>Costo</span><span></span>
-      </div>
-      <div class="rein-lista">
-        ${datos.reinversiones.map((r) => `
-          <div class="rein-fila">
-            <span class="rein-fecha">${icono.calendario(14)}${fechaCorta(r.fecha)}</span>
-            <span class="rein-concepto">
-              <strong>${escapeHtml(r.concepto)}</strong>
-              <small>Registrado por ${escapeHtml(r.creado_por_nombre || "Sin registro")} · gasto en ${r.moneda}</small>
-            </span>
-            <span class="rein-costos">
-              <strong class="usd ${r.moneda === "USD" ? "original" : ""}">${importe(r.monto_usd, "USD")} <small>USD</small></strong>
-              <strong class="cup ${r.moneda === "CUP" ? "original" : ""}">${importe(r.monto_cup, "CUP")} <small>CUP</small></strong>
-            </span>
-            <button class="rein-eliminar" type="button" data-rein-eliminar="${r.id}"
-              aria-label="Eliminar ${escapeHtml(r.concepto)}" title="Eliminar reinversión">
-              ${icono.papelera(15)}
-            </button>
-          </div>`).join("")}
+      <div class="rein-tabla-wrap">
+        <table class="rein-tabla">
+          <thead>
+            <tr>
+              <th>Día</th>
+              <th>Concepto</th>
+              <th class="num">Monto</th>
+              <th aria-label="Acciones"></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${datos.reinversiones.map((r) => {
+              const esCambio = r.tipo === "cambio";
+              const detalleDestino = esCambio
+                ? ` · recibió ${importe(
+                    r.moneda === "USD" ? r.monto_cup : r.monto_usd,
+                    r.moneda === "USD" ? "CUP" : "USD"
+                  )} ${r.moneda === "USD" ? "CUP" : "USD"}`
+                : "";
+              const detalle = `${r.concepto} · ${esCambio ? "Cambio de presupuesto" : `Gasto en ${r.moneda}`}${detalleDestino} · registrado por ${r.creado_por_nombre || "Sin registro"}`;
+              return `
+              <tr class="${esCambio ? "rein-fila-cambio" : ""}">
+                <td><span class="rein-fecha" title="${fechaCorta(r.fecha)}">${icono.calendario(13)}${r.fecha.slice(8, 10)}</span></td>
+                <td>
+                  <span class="rein-concepto" title="${escapeHtml(detalle)}">
+                    <strong class="rein-nombre">${escapeHtml(r.concepto)}</strong>
+                    ${esCambio ? `<span class="rein-badge">Cambio</span>` : ""}
+                  </span>
+                </td>
+                <td class="num ${r.moneda === "USD" ? "usd" : "cup"}" title="${escapeHtml(detalle)}">
+                  <strong>${esCambio ? "−" : ""}${importe(
+                    r.moneda === "USD" ? r.monto_usd : r.monto_cup,
+                    r.moneda
+                  )}</strong><small>${r.moneda}</small>
+                </td>
+                <td class="accion">
+                  <button class="rein-eliminar" type="button" data-rein-eliminar="${r.id}"
+                    aria-label="Eliminar ${escapeHtml(r.concepto)}" title="Eliminar movimiento">
+                    ${icono.papelera(14)}
+                  </button>
+                </td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
       </div>`;
     $reinLista.querySelectorAll("[data-rein-eliminar]").forEach((boton) => {
       boton.onclick = () => eliminarReinversion(Number(boton.dataset.reinEliminar));
@@ -512,9 +619,12 @@ export async function render(raiz) {
   async function eliminarReinversion(id) {
     const r = reinversiones?.reinversiones.find((x) => x.id === id);
     if (!r) return;
+    const esCambio = r.tipo === "cambio";
     const ok = await confirmarPeligro({
-      titulo: "Eliminar reinversión",
-      mensaje: "Se borrará el registro y su importe volverá al presupuesto disponible.",
+      titulo: esCambio ? "Eliminar cambio de dinero" : "Eliminar reinversión",
+      mensaje: esCambio
+        ? "Se eliminará el movimiento y se revertirá el cambio entre las dos monedas."
+        : "Se borrará el registro y su importe volverá al presupuesto disponible.",
       icono: icono.papelera(26),
       filas: [
         { icono: icono.calendario(15), texto: fechaCorta(r.fecha) },
@@ -522,12 +632,19 @@ export async function render(raiz) {
         { icono: icono.dolar(15), texto: `${importe(r.monto_usd, "USD")} USD · ${importe(r.monto_cup, "CUP")} CUP` },
       ],
       accion: "Sí, eliminar",
-      aviso: "El presupuesto se actualizará en la moneda original del gasto.",
+      aviso: esCambio
+        ? "El saldo volverá a la moneda de origen y se descontará de la moneda recibida."
+        : "El presupuesto se actualizará en la moneda original del gasto.",
     });
     if (!ok) return;
     try {
       await del(`/panel/reinversiones/${id}`);
-      aviso("Reinversión eliminada. El importe volvió al presupuesto.", "ok");
+      aviso(
+        esCambio
+          ? "Cambio eliminado. La operación fue revertida."
+          : "Reinversión eliminada. El importe volvió al presupuesto.",
+        "ok"
+      );
       await Promise.all([cargarResumen(), cargarReinversiones()]);
     } catch (e) {
       aviso(e.message || "No se pudo eliminar la reinversión.", "error");
@@ -661,6 +778,7 @@ export async function render(raiz) {
   async function cargarResumen() {
     resumen = await get("/panel/resumen");
     pintarResumen();
+    pintarCambio();
   }
 
   async function buscarCitas() {
@@ -761,6 +879,82 @@ export async function render(raiz) {
       aviso(e.message || "No se pudo eliminar la cita.", "error");
     }
   }
+
+  $$("[data-tab-moneda]").forEach((boton) => {
+    boton.onclick = () => {
+      const activa = boton.dataset.tabMoneda;
+      $$("[data-tab-moneda]").forEach((tab) => {
+        const seleccionada = tab.dataset.tabMoneda === activa;
+        tab.classList.toggle("activo", seleccionada);
+        tab.setAttribute("aria-selected", seleccionada ? "true" : "false");
+      });
+      $("#panel-tab-tasa").classList.toggle("oculto", activa !== "tasa");
+      $("#panel-tab-cambio").classList.toggle("oculto", activa !== "cambio");
+      if (activa === "cambio") {
+        pintarCambio();
+        $cambioMonto.focus();
+      }
+    };
+  });
+
+  $direccionesCambio.forEach((boton) => {
+    boton.onclick = () => {
+      direccionCambio = boton.dataset.direccion;
+      $direccionesCambio.forEach((b) => {
+        const activo = b === boton;
+        b.classList.toggle("activo", activo);
+        b.setAttribute("aria-pressed", activo ? "true" : "false");
+      });
+      $cambioError.textContent = "";
+      pintarCambio();
+    };
+  });
+  $cambioMonto.addEventListener("input", () => {
+    $cambioError.textContent = "";
+    pintarCambio();
+  });
+  $cambioForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const origen = direccionCambio === "USD_CUP" ? "USD" : "CUP";
+    const destino = origen === "USD" ? "CUP" : "USD";
+    const monto = Number($cambioMonto.value);
+    const tasa = Number(configMoneda?.tasa_cambio_cup || 0);
+    const disponible = Number(origen === "USD"
+      ? (resumen?.reinversion_disponible ?? resumen?.reinversion_acumulada ?? 0)
+      : (resumen?.reinversion_disponible_cup ?? resumen?.reinversion_acumulada_cup ?? 0));
+    $cambioError.textContent = "";
+    if (!(tasa > 0)) {
+      $cambioError.textContent = "La tasa de cambio no está disponible.";
+      return;
+    }
+    if (!Number.isFinite(monto) || monto <= 0) {
+      $cambioError.textContent = "Escribe un monto mayor que cero.";
+      return;
+    }
+    if (monto > disponible) {
+      $cambioError.textContent = `Saldo insuficiente: dispones de ${importe(disponible, origen)} ${origen}.`;
+      return;
+    }
+    $cambioGuardar.disabled = true;
+    $cambioGuardar.textContent = "Cambiando…";
+    try {
+      const registro = await post("/panel/reinversiones/cambio", {
+        moneda_origen: origen,
+        monto,
+      });
+      $cambioMonto.value = "";
+      reinAnio = Number(registro.fecha.slice(0, 4));
+      reinMes = Number(registro.fecha.slice(5, 7));
+      await Promise.all([cargarResumen(), cargarReinversiones()]);
+      aviso(`Cambio de ${origen} a ${destino} realizado correctamente.`, "ok");
+    } catch (error) {
+      $cambioError.textContent = error.message || "No se pudo realizar el cambio.";
+    } finally {
+      $cambioGuardar.disabled = false;
+      $cambioGuardar.innerHTML = `${icono.repetir(15)} Cambiar dinero`;
+      pintarCambio();
+    }
+  });
 
   $reinMes.onchange = () => {
     reinMes = Number($reinMes.value);
