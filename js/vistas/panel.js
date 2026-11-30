@@ -26,9 +26,13 @@ const MESES = [
 function kpi(titulo, valor, sub, ico, destacado = false) {
   return `
     <div class="dash-kpi ${destacado ? "destacado" : ""}">
-      <span class="dash-kpi-ico">${ico}</span>
-      <span class="dash-kpi-titulo">${escapeHtml(titulo)}</span>
-      <strong class="dash-kpi-valor" data-contar="${escapeHtml(String(valor))}">${escapeHtml(String(valor))}</strong>
+      <div class="dash-kpi-cab">
+        <span class="dash-kpi-ico">${ico}</span>
+        <span class="dash-kpi-titulo">${escapeHtml(titulo)}</span>
+      </div>
+      <div class="dash-kpi-valores">
+        <strong class="dash-kpi-valor" data-contar="${escapeHtml(String(valor))}">${escapeHtml(String(valor))}</strong>
+      </div>
       <span class="dash-kpi-sub">${escapeHtml(sub)}</span>
     </div>`;
 }
@@ -54,6 +58,29 @@ function kpiReinversion(usd, cup) {
       <span class="dash-kpi-sub">${excedido
         ? "Presupuesto excedido · revisa las reinversiones registradas"
         : "Disponible histórico · gastos y cambios entre monedas"}</span>
+    </div>`;
+}
+
+/** Tarjeta de empleadas con estado del catálogo, no solo el conteo activo. */
+function kpiEmpleadas(activas, totales) {
+  const activasNum = Number(activas) || 0;
+  const totalesNum = Number(totales ?? activasNum) || 0;
+  const inactivas = Math.max(0, totalesNum - activasNum);
+  const sub = !totalesNum
+    ? "Sin empleadas · añade especialistas al catálogo"
+    : inactivas
+      ? `${inactivas} ${inactivas === 1 ? "inactiva" : "inactivas"} · revisa disponibilidad`
+      : "Todas disponibles para agendar";
+  return `
+    <div class="dash-kpi">
+      <div class="dash-kpi-cab">
+        <span class="dash-kpi-ico">${icono.usuario(17)}</span>
+        <span class="dash-kpi-titulo">Empleadas</span>
+      </div>
+      <div class="dash-kpi-valores">
+        <strong class="dash-kpi-valor" data-contar="${activasNum}">${activasNum}</strong>
+      </div>
+      <span class="dash-kpi-sub">${escapeHtml(sub)}</span>
     </div>`;
 }
 
@@ -451,7 +478,7 @@ export async function render(raiz) {
       kpi("Próximas citas", r.citas_programadas, `${r.citas_canceladas} canceladas`, icono.calendario(17)),
       kpi("Servicios", r.servicios_activos, "activos en el catálogo", icono.etiqueta(17)),
       kpi("Productos", r.productos_activos, `${r.productos_bajo_stock} con stock bajo`, icono.caja(17)),
-      kpi("Empleadas", r.empleadas_activas, "activas", icono.usuario(17)),
+      kpiEmpleadas(r.empleadas_activas, r.empleadas_totales),
       kpiReinversion(
         r.reinversion_disponible ?? r.reinversion_acumulada,
         r.reinversion_disponible_cup ?? r.reinversion_acumulada_cup

@@ -4725,7 +4725,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   padding: 9px 11px;
   border-top: 1px solid var(--border);
   color: var(--text);
-  font-size: 13px;
+  font-size: 13.5px;
   vertical-align: middle;
 }
 .rein-tabla tbody tr:first-child td { border-top: 0; }
@@ -4743,7 +4743,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-tabla td:nth-child(2) { padding-left: 4px; }
 .rein-tabla th:nth-child(3) { width: 118px; }
 .rein-tabla th:nth-child(4) { width: 34px; }
-.rein-tabla td.num strong { color: currentColor; font-size: 13px; font-weight: 700; }
+.rein-tabla td.num strong { color: currentColor; font-size: 13.5px; font-weight: 700; }
 .rein-tabla td.num small { margin-left: 3px; color: currentColor; }
 .rein-tabla td.accion { padding-right: 2px; padding-left: 2px; text-align: center; }
 .rein-fila-cambio td { background: #FFFBFD; }
@@ -4754,7 +4754,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .rein-fecha .ico { color: var(--gold-dark); vertical-align: 0; }
@@ -4769,7 +4769,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   min-width: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: 13px;
+  font-size: 13.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4781,7 +4781,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   border-radius: 9px;
   background: rgba(101, 84, 143, .11);
   color: var(--violeta);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: .4px;
   text-transform: uppercase;
@@ -4860,17 +4860,17 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   .rein-tabla-wrap { overflow: visible; }
   .rein-tabla { min-width: 0; table-layout: fixed; }
   .rein-tabla th,
-  .rein-tabla td { padding: 7px 4px; font-size: 10.5px; }
+  .rein-tabla td { padding: 7px 4px; font-size: 11px; }
   .rein-tabla th { font-size: 8px; letter-spacing: .2px; }
   .rein-tabla th:first-child { width: 36px; }
   .rein-tabla th:nth-child(3) { width: 68px; }
   .rein-tabla th:nth-child(4) { width: 24px; }
   .rein-tabla td:nth-child(2) { overflow: hidden; }
-  .rein-tabla td.num strong { font-size: 11px; }
+  .rein-tabla td.num strong { font-size: 11.5px; }
   .rein-tabla td.num small { font-size: 8px; }
-  .rein-fecha { gap: 3px; font-size: 10px; }
+  .rein-fecha { gap: 3px; font-size: 10.5px; }
   .rein-fecha .ico { display: none; }
-  .rein-nombre { font-size: 11px; }
+  .rein-nombre { font-size: 11.5px; }
   .rein-badge { display: none; }
   .rein-eliminar { width: 22px; height: 22px; }
   .rein-modal-caja { padding: 22px 16px 18px; }

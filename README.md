@@ -25,7 +25,7 @@ funcionalidad de `salon_app` (app Android), conectada a `salon_api`.
 
 - **Menú de operaciones:** únicamente Agenda, Clientes, Empleadas y Panel de control.
 - **Menú plegable (☰, al inicio):** Servicios, Productos (inventario), Ganancias, Estadísticas y Cierre. Solo se muestra a administradoras; se cierra al elegir una sección, al tocar fuera o con `Escape`.
-- **Al final (solo en PC):** versión del despliegue (`Render · v215`, o `Local · v215` si la web apunta a la API local). En móvil se oculta.
+- **Al final (solo en PC):** versión del despliegue (`Render · v218`, o `Local · v218` si la web apunta a la API local). En móvil se oculta.
 - En PC todo queda en una fila; en móvil la fila 1 lleva el botón del menú, la marca con el texto "AM LUXURY", usuario y Salir, y la fila 2 el menú de operaciones.
 
 ## Cómo arrancar (desarrollo local)
