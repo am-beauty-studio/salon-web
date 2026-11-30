@@ -296,7 +296,12 @@ export async function render(raiz) {
               </button>
               <div class="rein-pop rein-pop-mes" id="rein-mes-pop" role="listbox"
                 aria-label="Elegir mes" tabindex="-1">
-                <div class="rein-pop-cab">Elige el mes</div>
+                <div class="rein-pop-cab">
+                  <span>Elige el mes</span>
+                  <button class="rein-pop-cerrar" type="button" aria-label="Cerrar">
+                    ${icono.equis(16)}
+                  </button>
+                </div>
                 <div class="rein-pop-grilla">
                   ${MESES.map((nombre, i) => `
                     <button class="rein-opcion" type="button" role="option"
@@ -316,7 +321,12 @@ export async function render(raiz) {
               </button>
               <div class="rein-pop rein-pop-anio" id="rein-anio-pop" role="listbox"
                 aria-label="Elegir año" tabindex="-1">
-                <div class="rein-pop-cab">Elige el año</div>
+                <div class="rein-pop-cab">
+                  <span>Elige el año</span>
+                  <button class="rein-pop-cerrar" type="button" aria-label="Cerrar">
+                    ${icono.equis(16)}
+                  </button>
+                </div>
                 <div class="rein-pop-lista" id="rein-anio-lista"></div>
               </div>
             </div>
@@ -1090,6 +1100,7 @@ export async function render(raiz) {
   };
   // Menús desplegables de mes y año.
   let popAbierto = null;
+  let fondoPop = null;
 
   function cerrarPops({ foco = false } = {}) {
     if (!popAbierto) return;
@@ -1097,7 +1108,21 @@ export async function render(raiz) {
     pop.classList.remove("abierto");
     btn.setAttribute("aria-expanded", "false");
     popAbierto = null;
+    fondoPop?.classList.remove("visible");
+    document.body.classList.remove("rein-pop-bloqueo");
     if (foco) btn.focus();
+  }
+
+  function mostrarFondoPop() {
+    if (!window.matchMedia("(max-width: 640px)").matches) return;
+    if (!fondoPop) {
+      fondoPop = document.createElement("div");
+      fondoPop.className = "rein-pop-fondo";
+      fondoPop.addEventListener("click", () => cerrarPops());
+      document.body.appendChild(fondoPop);
+    }
+    fondoPop.classList.add("visible");
+    document.body.classList.add("rein-pop-bloqueo");
   }
 
   function abrirPop(pop, btn) {
@@ -1107,6 +1132,7 @@ export async function render(raiz) {
     pop.classList.add("abierto");
     btn.setAttribute("aria-expanded", "true");
     popAbierto = { pop, btn };
+    mostrarFondoPop();
     const elegido = pop.querySelector('[aria-selected="true"]');
     if (elegido) elegido.focus({ preventScroll: true });
   }
@@ -1164,6 +1190,9 @@ export async function render(raiz) {
   });
   $reinMesPop.addEventListener("keydown", (e) => alTeclearPop(e, $reinMesPop, $reinMesBtn));
   $reinAnioPop.addEventListener("keydown", (e) => alTeclearPop(e, $reinAnioPop, $reinAnioBtn));
+  $$(".rein-pop-cerrar").forEach((btn) => {
+    btn.onclick = () => cerrarPops({ foco: true });
+  });
 
   const alClicFuera = (e) => {
     if (!popAbierto) return;
@@ -1171,7 +1200,12 @@ export async function render(raiz) {
     cerrarPops();
   };
   document.addEventListener("click", alClicFuera);
-  quitarCierrePicker = () => document.removeEventListener("click", alClicFuera);
+  quitarCierrePicker = () => {
+    document.removeEventListener("click", alClicFuera);
+    fondoPop?.remove();
+    fondoPop = null;
+    document.body.classList.remove("rein-pop-bloqueo");
+  };
   $reinNueva.onclick = async () => {
     const tasa = Number(configMoneda?.tasa_cambio_cup || 0);
     if (!(tasa > 0)) {
