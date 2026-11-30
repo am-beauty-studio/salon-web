@@ -18,7 +18,7 @@ export function abrirFormularioReinversion({
     let moneda = "USD";
     let guardando = false;
     let cerrado = false;
-    let excesoAceptado = false;
+    let confirmandoExceso = false;
 
     zona.innerHTML = `
       <div class="modal-fondo">
@@ -68,22 +68,6 @@ export function abrirFormularioReinversion({
                 min="0.01" step="0.01" placeholder="0.00" required />
             </div>
             <div class="rein-modal-preview" id="rein-preview" aria-live="polite"></div>
-            <div class="rein-exceso oculto" id="rein-exceso" role="alert" aria-live="assertive">
-              <div class="rein-exceso-cab">
-                <span class="rein-exceso-ico">${icono.campana(19)}</span>
-                <div>
-                  <strong>El gasto excede el presupuesto</strong>
-                  <p>Revisa los importes antes de continuar.</p>
-                </div>
-              </div>
-              <div class="rein-exceso-datos" id="rein-exceso-datos"></div>
-              <div class="rein-exceso-btns">
-                <button class="btn btn-mini btn-contorno" id="rein-exceso-cancelar" type="button">Volver</button>
-                <button class="btn btn-mini btn-dorado" id="rein-exceso-aceptar" type="button">
-                  ${icono.check(14)} Guardar igualmente
-                </button>
-              </div>
-            </div>
             <p class="error-txt rein-modal-error" id="rein-form-error" role="alert"></p>
             <div class="modal-btns">
               <button class="btn btn-contorno" id="rein-cancelar" type="button">Cancelar</button>
@@ -99,8 +83,6 @@ export function abrirFormularioReinversion({
     const $monto = zona.querySelector("#rein-monto");
     const $error = zona.querySelector("#rein-form-error");
     const $guardar = zona.querySelector("#rein-guardar");
-    const $exceso = zona.querySelector("#rein-exceso");
-    const $excesoDatos = zona.querySelector("#rein-exceso-datos");
     const $fechaBtn = zona.querySelector("#rein-fecha-btn");
     const $fechaValor = zona.querySelector("#rein-fecha-valor");
     const $fechaRel = zona.querySelector("#rein-fecha-rel");
@@ -154,44 +136,69 @@ export function abrirFormularioReinversion({
         <small>Equivalencia guardada con la tasa actual: 1 USD = ${tasa.toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</small>`;
     }
 
-    function ocultarExceso() {
-      excesoAceptado = false;
-      $exceso.classList.add("oculto");
-    }
+    function confirmarExceso(monto) {
+      return new Promise((resolverExceso) => {
+        const disponible = Number(moneda === "USD" ? disponibleUsd : disponibleCup) || 0;
+        const excedente = monto - disponible;
+        const restante = disponible - monto;
+        const fondo = document.createElement("div");
+        fondo.className = "modal-fondo rein-exceso-fondo";
+        fondo.innerHTML = `
+          <div class="modal-caja modal-caja-peligro rein-exceso-dialog" role="alertdialog"
+            aria-modal="true" aria-labelledby="rein-exceso-titulo" aria-describedby="rein-exceso-msg">
+            <button class="modal-cerrar" type="button" aria-label="Anular">
+              ${icono.equis(18)}
+            </button>
+            <div class="modal-ico-peligro">${icono.campana(26)}</div>
+            <div class="modal-titulo" id="rein-exceso-titulo">El gasto excede el presupuesto</div>
+            <div class="modal-msg" id="rein-exceso-msg">
+              El gasto supera el disponible en ${moneda}. Revisa los importes y confirma si deseas continuar.
+            </div>
+            <div class="modal-datos">
+              <div class="modal-dato">${icono.dolar(15)}<span>Disponible: ${importe(disponible, moneda)} ${moneda}</span></div>
+              <div class="modal-dato">${icono.dolar(15)}<span>Gasto: ${importe(monto, moneda)} ${moneda}</span></div>
+              <div class="modal-dato">${icono.campana(15)}<span>Excedente: ${importe(excedente, moneda)} ${moneda}</span></div>
+            </div>
+            <div class="modal-aviso">El presupuesto quedaría en ${importe(restante, moneda)} ${moneda}.</div>
+            <div class="modal-btns">
+              <button class="btn btn-contorno" type="button" data-exceso="no">Anular</button>
+              <button class="btn btn-dorado" type="button" data-exceso="si">
+                ${icono.check(15)} Guardar igualmente
+              </button>
+            </div>
+          </div>`;
+        document.body.appendChild(fondo);
 
-    function mostrarExceso(monto) {
-      const disponible = Number(moneda === "USD" ? disponibleUsd : disponibleCup) || 0;
-      const excedente = monto - disponible;
-      const dato = (etiqueta, valor) => `
-        <span>${etiqueta}<b>${importe(valor, moneda)} ${moneda}</b></span>`;
-      $excesoDatos.innerHTML = `
-        ${dato("Disponible", disponible)}
-        ${dato("Gasto", monto)}
-        ${dato("Excedente", excedente)}`;
-      $exceso.classList.remove("oculto");
-      zona.querySelector("#rein-exceso-aceptar").focus();
+        function cerrarExceso(valor) {
+          document.removeEventListener("keydown", alTeclearExceso, true);
+          fondo.remove();
+          resolverExceso(valor);
+        }
+        function alTeclearExceso(e) {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          e.stopPropagation();
+          cerrarExceso(false);
+        }
+        document.addEventListener("keydown", alTeclearExceso, true);
+        fondo.querySelectorAll("[data-exceso]").forEach((boton) => {
+          boton.onclick = () => cerrarExceso(boton.dataset.exceso === "si");
+        });
+        fondo.querySelector(".modal-cerrar").onclick = () => cerrarExceso(false);
+        fondo.addEventListener("click", (e) => {
+          if (e.target === fondo) cerrarExceso(false);
+        });
+        // La opción segura recibe el foco para no aceptar un exceso por accidente.
+        fondo.querySelector('[data-exceso="no"]').focus();
+      });
     }
-
-    zona.querySelector("#rein-exceso-cancelar").onclick = () => {
-      ocultarExceso();
-      $monto.focus();
-    };
-    zona.querySelector("#rein-exceso-aceptar").onclick = () => {
-      excesoAceptado = true;
-      $exceso.classList.add("oculto");
-      form.requestSubmit();
-    };
 
     conectarSelectorMoneda(zona.querySelector(".rein-modal-moneda"), (nueva) => {
       moneda = nueva;
-      ocultarExceso();
       $monto.placeholder = moneda === "USD" ? "0.00" : "0";
       pintarPreview();
     });
-    $monto.addEventListener("input", () => {
-      ocultarExceso();
-      pintarPreview();
-    });
+    $monto.addEventListener("input", pintarPreview);
     $fechaBtn.onclick = () => {
       abrirCalendario({
         fecha: fechaElegida,
@@ -222,7 +229,7 @@ export function abrirFormularioReinversion({
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (guardando) return;
+      if (guardando || confirmandoExceso) return;
       const fecha = zona.querySelector("#rein-fecha").value;
       const concepto = zona.querySelector("#rein-concepto").value.trim();
       const monto = Number($monto.value);
@@ -240,11 +247,15 @@ export function abrirFormularioReinversion({
         return;
       }
       const disponible = Number(moneda === "USD" ? disponibleUsd : disponibleCup) || 0;
-      if (monto > disponible + 0.000001 && !excesoAceptado) {
-        mostrarExceso(monto);
-        return;
+      if (monto > disponible + 0.000001) {
+        confirmandoExceso = true;
+        const aceptado = await confirmarExceso(monto);
+        confirmandoExceso = false;
+        if (!aceptado) {
+          $monto.focus();
+          return;
+        }
       }
-      ocultarExceso();
 
       guardando = true;
       $guardar.disabled = true;

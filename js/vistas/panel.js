@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=65";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { abrirFormularioReinversion } from "../modal-reinversion.js?v=4";
+import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {
@@ -289,7 +289,7 @@ export async function render(raiz) {
               <button class="rein-campo-btn" id="rein-mes-btn" type="button"
                 aria-haspopup="listbox" aria-expanded="false" aria-controls="rein-mes-pop"
                 title="Elegir mes">
-                <span class="rein-campo-txt" id="rein-mes-txt">${MESES[reinMes - 1]}</span>
+                <span class="rein-campo-vista"><span class="rein-campo-txt" id="rein-mes-txt">${MESES[reinMes - 1]}</span></span>
                 <svg class="rein-campo-flecha" width="11" height="11" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
                   stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
@@ -314,7 +314,7 @@ export async function render(raiz) {
               <button class="rein-campo-btn" id="rein-anio-btn" type="button"
                 aria-haspopup="listbox" aria-expanded="false" aria-controls="rein-anio-pop"
                 title="Elegir año">
-                <span class="rein-campo-txt" id="rein-anio-txt">${reinAnio}</span>
+                <span class="rein-campo-vista"><span class="rein-campo-txt" id="rein-anio-txt">${reinAnio}</span></span>
                 <svg class="rein-campo-flecha" width="11" height="11" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
                   stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
@@ -616,9 +616,40 @@ export async function render(raiz) {
     }
   }
 
+  /** Desliza verticalmente el texto del periodo cuando cambia la selección. */
+  function animarTextoPeriodo(elemento, nuevo, direccion = 1) {
+    const anterior = elemento.textContent;
+    if (anterior === nuevo) return;
+    const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducir || !elemento.animate) {
+      elemento.textContent = nuevo;
+      return;
+    }
+    const vista = elemento.parentElement;
+    vista.querySelectorAll(".rein-campo-txt-salida").forEach((clon) => clon.remove());
+    elemento.getAnimations?.().forEach((animacion) => animacion.cancel());
+    const saliente = elemento.cloneNode(true);
+    saliente.removeAttribute("id");
+    saliente.classList.add("rein-campo-txt-salida");
+    saliente.setAttribute("aria-hidden", "true");
+    saliente.textContent = anterior;
+    vista.appendChild(saliente);
+    elemento.textContent = nuevo;
+    const signo = direccion < 0 ? -1 : 1;
+    saliente.animate([
+      { transform: "translateY(0)", opacity: 1 },
+      { transform: `translateY(${-110 * signo}%)`, opacity: 0 },
+    ], { duration: 160, easing: "ease-in", fill: "forwards" })
+      .onfinish = () => saliente.remove();
+    elemento.animate([
+      { transform: `translateY(${110 * signo}%)`, opacity: 0 },
+      { transform: "translateY(0)", opacity: 1 },
+    ], { duration: 210, easing: "cubic-bezier(.2,.75,.25,1)" });
+  }
+
   // Mantiene el selector de periodo en sintonía con la selección actual,
   // incluso si se navega a un año que todavía no está en la lista.
-  function sincronizarPicker() {
+  function sincronizarPicker(direccion = 0) {
     const hoy = new Date();
     const anios = [...new Set([
       ...(reinversiones?.anios_disponibles || []),
@@ -629,8 +660,8 @@ export async function render(raiz) {
       `<button class="rein-opcion rein-opcion-anio" type="button" role="option"
         data-anio="${anio}" aria-selected="${anio === reinAnio}">${anio}</button>`
     ).join("");
-    $reinMesTxt.textContent = MESES[reinMes - 1];
-    $reinAnioTxt.textContent = String(reinAnio);
+    animarTextoPeriodo($reinMesTxt, MESES[reinMes - 1], direccion);
+    animarTextoPeriodo($reinAnioTxt, String(reinAnio), direccion);
     $reinMesPop.querySelectorAll("[data-mes]").forEach((opcion) => {
       opcion.setAttribute("aria-selected", String(Number(opcion.dataset.mes) === reinMes));
     });
@@ -1085,7 +1116,7 @@ export async function render(raiz) {
     if (mes > 12) { mes = 1; anio += 1; }
     reinMes = mes;
     reinAnio = anio;
-    sincronizarPicker();
+    sincronizarPicker(delta);
     cargarReinversiones();
   }
 
@@ -1093,9 +1124,12 @@ export async function render(raiz) {
   $reinNext.onclick = () => irMes(1);
   $reinHoy.onclick = () => {
     const hoy = new Date();
-    reinMes = hoy.getMonth() + 1;
-    reinAnio = hoy.getFullYear();
-    sincronizarPicker();
+    const nuevoMes = hoy.getMonth() + 1;
+    const nuevoAnio = hoy.getFullYear();
+    const delta = (nuevoAnio - reinAnio) * 12 + nuevoMes - reinMes;
+    reinMes = nuevoMes;
+    reinAnio = nuevoAnio;
+    sincronizarPicker(delta);
     cargarReinversiones();
   };
   // Menús desplegables de mes y año.
@@ -1175,17 +1209,21 @@ export async function render(raiz) {
   $reinMesPop.addEventListener("click", (e) => {
     const opcion = e.target.closest("[data-mes]");
     if (!opcion) return;
-    reinMes = Number(opcion.dataset.mes);
+    const nuevoMes = Number(opcion.dataset.mes);
+    const delta = nuevoMes - reinMes;
+    reinMes = nuevoMes;
     cerrarPops({ foco: e.detail === 0 });
-    sincronizarPicker();
+    sincronizarPicker(delta);
     cargarReinversiones();
   });
   $reinAnioPop.addEventListener("click", (e) => {
     const opcion = e.target.closest("[data-anio]");
     if (!opcion) return;
-    reinAnio = Number(opcion.dataset.anio);
+    const nuevoAnio = Number(opcion.dataset.anio);
+    const delta = nuevoAnio - reinAnio;
+    reinAnio = nuevoAnio;
     cerrarPops({ foco: e.detail === 0 });
-    sincronizarPicker();
+    sincronizarPicker(delta);
     cargarReinversiones();
   });
   $reinMesPop.addEventListener("keydown", (e) => alTeclearPop(e, $reinMesPop, $reinMesBtn));

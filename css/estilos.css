@@ -4763,11 +4763,28 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-campo-btn:hover { background-color: rgba(206, 124, 148, .09); }
 .rein-campo-btn[aria-expanded="true"] { background-color: rgba(206, 124, 148, .14); }
 .rein-campo-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rein-campo-vista {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 1.2em;
+  overflow: hidden;
+}
 .rein-campo-txt {
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.rein-campo-txt-salida {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
 }
 .rein-campo-flecha {
   flex-shrink: 0;
@@ -4796,6 +4813,14 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes reinOpcionEntra {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rein-pop.abierto .rein-opcion { animation: reinOpcionEntra .18s ease-out backwards; }
+.rein-pop.abierto .rein-opcion:nth-child(n+4) { animation-delay: .025s; }
+.rein-pop.abierto .rein-opcion:nth-child(n+7) { animation-delay: .05s; }
+.rein-pop.abierto .rein-opcion:nth-child(n+10) { animation-delay: .075s; }
 @keyframes reinSheet {
   from { transform: translateY(100%); }
   to { transform: none; }
@@ -4852,9 +4877,10 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
-  transition: background .12s, color .12s;
+  transition: background .12s, color .12s, transform .12s;
 }
-.rein-opcion:hover { background: rgba(206, 124, 148, .1); color: var(--gold-dark); }
+.rein-opcion:hover { background: rgba(206, 124, 148, .1); color: var(--gold-dark); transform: translateY(-1px); }
+.rein-opcion:active { transform: translateY(1px); }
 .rein-opcion[aria-selected="true"] {
   background: var(--gold);
   color: #fff;
@@ -4863,6 +4889,11 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-opcion[aria-selected="true"]:hover { background: var(--gold-dark); color: #fff; }
 .rein-opcion:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .rein-opcion-anio { font-size: 13px; padding: 8px 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .rein-pop.abierto,
+  .rein-pop.abierto .rein-opcion { animation: none; }
+  .rein-opcion { transition: none; }
+}
 .rein-picker-sep {
   width: 1px;
   height: 20px;
@@ -5174,35 +5205,9 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .rein-modal-preview-valores small { font-size: 9px; }
 .rein-modal-preview .usd { color: var(--gold-dark); }
 .rein-modal-preview .cup { color: var(--violeta); }
-.rein-exceso {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  margin: 0 0 12px;
-  padding: 12px;
-  border: 1px solid rgba(190, 74, 87, .38);
-  border-radius: 12px;
-  background: rgba(190, 74, 87, .07);
-}
-.rein-exceso.oculto { display: none; }
-.rein-exceso-cab { display: flex; align-items: flex-start; gap: 9px; color: var(--danger); }
-.rein-exceso-ico { display: inline-flex; flex-shrink: 0; margin-top: 1px; }
-.rein-exceso-cab strong { display: block; font-size: 13.5px; }
-.rein-exceso-cab p { margin: 3px 0 0; color: var(--muted); font-size: 11.5px; }
-.rein-exceso-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.rein-exceso-datos span {
-  min-width: 0;
-  padding: 7px 6px;
-  border: 1px solid rgba(190, 74, 87, .14);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, .6);
-  color: var(--muted);
-  font-size: 10px;
-  text-align: center;
-}
-.rein-exceso-datos b { display: block; margin-top: 3px; color: var(--danger); font-size: 11px; white-space: nowrap; }
-.rein-exceso-btns { display: flex; gap: 8px; }
-.rein-exceso-btns .btn { flex: 1; justify-content: center; white-space: nowrap; }
+/* Alerta de exceso: segundo nivel de diálogo sobre el formulario. */
+.rein-exceso-fondo { z-index: 140; }
+.rein-exceso-dialog { max-width: 410px; }
 .rein-modal-error { margin: 0 0 10px; font-size: 12.5px; }
 .rein-modal-error:empty { display: none; }
 .rein-modal-caja .modal-btns { margin-top: 15px; }
