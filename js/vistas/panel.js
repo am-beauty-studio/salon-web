@@ -224,7 +224,11 @@ function filaUsuarioAcceso(u, ahora) {
     </div>`;
 }
 
+// Cierra el menú de periodo si la vista se vuelve a renderizar.
+let quitarCierrePicker = null;
+
 export async function render(raiz) {
+  if (quitarCierrePicker) { quitarCierrePicker(); quitarCierrePicker = null; }
   const esSuper = esSuperadmin();
   let resumen = null;
   let accesos = null;
@@ -282,17 +286,39 @@ export async function render(raiz) {
           <span class="rein-picker-ico" aria-hidden="true">${icono.calendario(17)}</span>
           <div class="rein-picker-campos">
             <div class="rein-campo">
-              <select class="rein-select" id="rein-mes" title="Elegir mes"
-                aria-label="Filtrar reinversiones por mes">
-                ${MESES.map((nombre, i) => `<option value="${i + 1}" ${i + 1 === reinMes ? "selected" : ""}>${nombre}</option>`).join("")}
-              </select>
+              <button class="rein-campo-btn" id="rein-mes-btn" type="button"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="rein-mes-pop"
+                title="Elegir mes">
+                <span class="rein-campo-txt" id="rein-mes-txt">${MESES[reinMes - 1]}</span>
+                <svg class="rein-campo-flecha" width="11" height="11" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="rein-pop rein-pop-mes" id="rein-mes-pop" role="listbox"
+                aria-label="Elegir mes" tabindex="-1">
+                <div class="rein-pop-cab">Elige el mes</div>
+                <div class="rein-pop-grilla">
+                  ${MESES.map((nombre, i) => `
+                    <button class="rein-opcion" type="button" role="option"
+                      data-mes="${i + 1}" aria-selected="${i + 1 === reinMes}">${nombre}</button>`).join("")}
+                </div>
+              </div>
             </div>
             <span class="rein-picker-sep" aria-hidden="true"></span>
             <div class="rein-campo">
-              <select class="rein-select" id="rein-anio" title="Elegir año"
-                aria-label="Filtrar reinversiones por año">
-                <option value="${reinAnio}">${reinAnio}</option>
-              </select>
+              <button class="rein-campo-btn" id="rein-anio-btn" type="button"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="rein-anio-pop"
+                title="Elegir año">
+                <span class="rein-campo-txt" id="rein-anio-txt">${reinAnio}</span>
+                <svg class="rein-campo-flecha" width="11" height="11" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="rein-pop rein-pop-anio" id="rein-anio-pop" role="listbox"
+                aria-label="Elegir año" tabindex="-1">
+                <div class="rein-pop-cab">Elige el año</div>
+                <div class="rein-pop-lista" id="rein-anio-lista"></div>
+              </div>
             </div>
           </div>
           <button class="rein-nav" id="rein-next" type="button"
@@ -454,8 +480,13 @@ export async function render(raiz) {
 
   const $kpis = $("#panel-kpis");
   const $reinLista = $("#panel-reinversiones");
-  const $reinMes = $("#rein-mes");
-  const $reinAnio = $("#rein-anio");
+  const $reinMesBtn = $("#rein-mes-btn");
+  const $reinMesTxt = $("#rein-mes-txt");
+  const $reinMesPop = $("#rein-mes-pop");
+  const $reinAnioBtn = $("#rein-anio-btn");
+  const $reinAnioTxt = $("#rein-anio-txt");
+  const $reinAnioPop = $("#rein-anio-pop");
+  const $reinAnioLista = $("#rein-anio-lista");
   const $reinPrev = $("#rein-prev");
   const $reinNext = $("#rein-next");
   const $reinHoy = $("#rein-hoy");
@@ -584,11 +615,15 @@ export async function render(raiz) {
       reinAnio,
       hoy.getFullYear(),
     ].map(Number))].sort((a, b) => b - a);
-    $reinAnio.innerHTML = anios.map((anio) =>
-      `<option value="${anio}" ${anio === reinAnio ? "selected" : ""}>${anio}</option>`
+    $reinAnioLista.innerHTML = anios.map((anio) =>
+      `<button class="rein-opcion rein-opcion-anio" type="button" role="option"
+        data-anio="${anio}" aria-selected="${anio === reinAnio}">${anio}</button>`
     ).join("");
-    $reinMes.value = String(reinMes);
-    $reinAnio.value = String(reinAnio);
+    $reinMesTxt.textContent = MESES[reinMes - 1];
+    $reinAnioTxt.textContent = String(reinAnio);
+    $reinMesPop.querySelectorAll("[data-mes]").forEach((opcion) => {
+      opcion.setAttribute("aria-selected", String(Number(opcion.dataset.mes) === reinMes));
+    });
     const esActual = reinAnio === hoy.getFullYear() && reinMes === hoy.getMonth() + 1;
     const primerAnio = anios[anios.length - 1];
     $reinHoy.disabled = esActual;
@@ -1053,16 +1088,90 @@ export async function render(raiz) {
     sincronizarPicker();
     cargarReinversiones();
   };
-  $reinMes.onchange = () => {
-    reinMes = Number($reinMes.value);
+  // Menús desplegables de mes y año.
+  let popAbierto = null;
+
+  function cerrarPops({ foco = false } = {}) {
+    if (!popAbierto) return;
+    const { pop, btn } = popAbierto;
+    pop.classList.remove("abierto");
+    btn.setAttribute("aria-expanded", "false");
+    popAbierto = null;
+    if (foco) btn.focus();
+  }
+
+  function abrirPop(pop, btn) {
+    const yaAbierto = popAbierto?.pop === pop;
+    cerrarPops();
+    if (yaAbierto) return;
+    pop.classList.add("abierto");
+    btn.setAttribute("aria-expanded", "true");
+    popAbierto = { pop, btn };
+    const elegido = pop.querySelector('[aria-selected="true"]');
+    if (elegido) elegido.focus({ preventScroll: true });
+  }
+
+  function moverEnPop(pop, paso) {
+    const opciones = [...pop.querySelectorAll(".rein-opcion")];
+    if (!opciones.length) return;
+    const actual = opciones.indexOf(document.activeElement);
+    let siguiente = actual + paso;
+    if (siguiente < 0) siguiente = opciones.length - 1;
+    if (siguiente >= opciones.length) siguiente = 0;
+    opciones[siguiente].focus();
+  }
+
+  function alTeclearPop(e, pop, btn) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      cerrarPops({ foco: true });
+    } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      moverEnPop(pop, 1);
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      moverEnPop(pop, -1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      pop.querySelector(".rein-opcion")?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const opciones = pop.querySelectorAll(".rein-opcion");
+      opciones[opciones.length - 1]?.focus();
+    } else if (e.key === "Tab") {
+      cerrarPops();
+    }
+  }
+
+  $reinMesBtn.onclick = () => abrirPop($reinMesPop, $reinMesBtn);
+  $reinAnioBtn.onclick = () => abrirPop($reinAnioPop, $reinAnioBtn);
+  $reinMesPop.addEventListener("click", (e) => {
+    const opcion = e.target.closest("[data-mes]");
+    if (!opcion) return;
+    reinMes = Number(opcion.dataset.mes);
+    cerrarPops({ foco: e.detail === 0 });
     sincronizarPicker();
     cargarReinversiones();
-  };
-  $reinAnio.onchange = () => {
-    reinAnio = Number($reinAnio.value);
+  });
+  $reinAnioPop.addEventListener("click", (e) => {
+    const opcion = e.target.closest("[data-anio]");
+    if (!opcion) return;
+    reinAnio = Number(opcion.dataset.anio);
+    cerrarPops({ foco: e.detail === 0 });
     sincronizarPicker();
     cargarReinversiones();
+  });
+  $reinMesPop.addEventListener("keydown", (e) => alTeclearPop(e, $reinMesPop, $reinMesBtn));
+  $reinAnioPop.addEventListener("keydown", (e) => alTeclearPop(e, $reinAnioPop, $reinAnioBtn));
+
+  const alClicFuera = (e) => {
+    if (!popAbierto) return;
+    if (popAbierto.pop.contains(e.target) || popAbierto.btn.contains(e.target)) return;
+    cerrarPops();
   };
+  document.addEventListener("click", alClicFuera);
+  quitarCierrePicker = () => document.removeEventListener("click", alClicFuera);
   $reinNueva.onclick = async () => {
     const tasa = Number(configMoneda?.tasa_cambio_cup || 0);
     if (!(tasa > 0)) {

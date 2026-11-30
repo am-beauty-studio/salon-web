@@ -28,7 +28,7 @@ import { render as vistaCierre } from "./vistas/cierre.js?v=8";
 import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=82";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
-import { render as vistaPanel } from "./vistas/panel.js?v=25";
+import { render as vistaPanel } from "./vistas/panel.js?v=26";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=62";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
