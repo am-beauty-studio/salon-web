@@ -36,15 +36,25 @@ export async function render(raiz, params, query) {
   let servicio = null;
   let empleados = [];
   let todosServicios = [];
-  try {
+  // La tasa del Panel se usa al previsualizar el cambio de USD a CUP. Las
+  // citas antiguas conservan tasa 1 porque la migración las creó en USD.
+  const [configMoneda, catalogoEmpleados, catalogoServicios] = await Promise.allSettled([
+    get("/configuracion/monedas"),
+    get("/empleados?solo_activos=true"),
+    get("/servicios?solo_activos=false"),
+  ]);
+  const tasaCup = configMoneda.status === "fulfilled"
+    ? Number(configMoneda.value?.tasa_cambio_cup || 0)
+    : 0;
+  if (catalogoEmpleados.status === "fulfilled") {
+    empleados = catalogoEmpleados.value;
+  }
+  if (catalogoServicios.status === "fulfilled") {
     // El catálogo completo incluye el servicio de la cita (aunque esté dado
     // de baja), así que no hace falta pedirlo dos veces.
-    [empleados, todosServicios] = await Promise.all([
-      get("/empleados?solo_activos=true"),
-      get("/servicios?solo_activos=false"),
-    ]);
+    todosServicios = catalogoServicios.value;
     servicio = todosServicios.find((s) => s.id === cita.servicio_id) || null;
-  } catch { /* seguimos sin ellos */ }
+  }
 
   let reprogramando = false;
   let guardandoEdicion = false;
@@ -53,6 +63,16 @@ export async function render(raiz, params, query) {
   let adicionalesNuevos = new Set(cita.adicional_ids || []);
   let empleadoNuevo = cita.empleado_id;
   let monedaEditada = normalizarMoneda(cita.moneda);
+  // Tasa de la previsualización: una cita que ya se cobra en CUP conserva la
+  // tasa acordada; al pasar de USD a CUP se usa la tasa vigente del Panel.
+  function tasaCobroVista() {
+    if (monedaEditada !== "CUP") return 1;
+    const guardada = Number(cita.tasa_cambio);
+    if (normalizarMoneda(cita.moneda) === "CUP" && guardada > 0) return guardada;
+    return tasaCup;
+  }
+  const cupDisponible = () =>
+    tasaCup > 0 || normalizarMoneda(cita.moneda) === "CUP";
   let fecha = desdeISO(cita.inicio);
   let slot = null;
   // Aviso bajo el horario cuando el tiempo elegido deja de ser posible.
@@ -412,17 +432,21 @@ export async function render(raiz, params, query) {
               <p class="form-seccion-sub">La clienta puede pagar en USD o en CUP. El catálogo sigue en USD.</p>
             </div>
           </div>
-          <div class="selector-moneda-bicolor">${selectorMoneda(monedaEditada)}</div>
+          <div class="selector-moneda-bicolor">${selectorMoneda(monedaEditada, { cupDeshabilitada: !cupDisponible() })}</div>
           <p class="nota" style="margin:8px 0 0">
-            Se cobrará <b>${importe(convertirMoneda(totalPrecio, monedaEditada, cita.tasa_cambio), monedaEditada)} ${etiquetaMoneda(monedaEditada)}</b>
+            Se cobrará <b>${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)}</b>
             (${usd(totalPrecio)} USD)
             ${monedaEditada === "CUP"
-              ? ` · tasa 1 USD = ${Number(cita.tasa_cambio).toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP`
+              ? ` · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP`
               : ""}.
             ${grupo && grupo.length > 1
               ? " El cambio se aplica a las citas programadas de esta reserva."
               : ""}
           </p>
+          ${!cupDisponible() ? `
+            <p class="nota" style="margin:4px 0 0;color:var(--danger)">
+              No se pudo cargar la tasa de cambio del Panel. Por ahora solo se puede cobrar en USD.
+            </p>` : ""}
         </section>
 
         <section class="form-seccion">
@@ -442,9 +466,9 @@ export async function render(raiz, params, query) {
         </section>
 
         <div class="resumen-caja reprog-resumen">
-          <div class="linea"><b>Total:</b> ${importe(convertirMoneda(totalPrecio, monedaEditada, cita.tasa_cambio), monedaEditada)} ${etiquetaMoneda(monedaEditada)} · ${duracionTxt(totalDuracion)}</div>
+          <div class="linea"><b>Total:</b> ${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)} · ${duracionTxt(totalDuracion)}</div>
           ${monedaEditada === "CUP"
-            ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${Number(cita.tasa_cambio).toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
+            ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
             : ""}
           <div class="linea"><b>Servicio:</b> ${escapeHtml(servicioNuevo.nombre)}${textoSubtipo(subtipoNuevo) ? ` · ${escapeHtml(textoSubtipo(subtipoNuevo))}` : ""}</div>
           ${extrasElegidos.length ? `<div class="linea"><b>Adicionales:</b> ${escapeHtml(extrasElegidos.map((s) => s.nombre).join(", "))}</div>` : ""}
