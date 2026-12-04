@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { montar as montarTarjetas } from "./panel-tarjetas.js?v=5";
+import { montar as montarTarjetas } from "./panel-tarjetas.js?v=6";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 

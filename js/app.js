@@ -28,7 +28,7 @@ import { render as vistaCierre } from "./vistas/cierre.js?v=8";
 import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=82";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
-import { render as vistaPanel } from "./vistas/panel.js?v=34";
+import { render as vistaPanel } from "./vistas/panel.js?v=35";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=63";
 import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=6";
 

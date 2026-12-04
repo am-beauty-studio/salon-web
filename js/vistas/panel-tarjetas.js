@@ -129,6 +129,10 @@ export async function montar(raiz) {
                 <div class="pt-vista-titulos">
                   <span class="pt-vista-etiqueta">TARJETA DE SELLOS</span>
                   <strong class="pt-vista-nombre" data-vista="nombre">${e(tipo.nombre)}</strong>
+                  <span class="pt-vista-clienta">
+                    <span class="pt-vista-clienta-nombre">Nombre de la clienta</span>
+                    <span class="pt-vista-clienta-telefono">Teléfono</span>
+                  </span>
                 </div>
                 <span class="pt-vista-estado${tipo.activo ? "" : " pt-vista-estado-off"}">
                   ${tipo.activo ? "Activa" : "Retirada"}

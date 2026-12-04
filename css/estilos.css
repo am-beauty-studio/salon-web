@@ -7475,6 +7475,19 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.pt-vista-clienta { display: grid; gap: 2px; margin-top: 8px; }
+.pt-vista-clienta-nombre {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pt-vista-clienta-telefono {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: .2px;
+}
 .pt-vista-estado {
   flex-shrink: 0;
   padding: 4px 9px;
