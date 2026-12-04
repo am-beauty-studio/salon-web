@@ -7234,6 +7234,44 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 }
 .sellos-buscador .campo-ico { flex: 1; min-width: 0; }
 .sellos-buscador .btn { flex-shrink: 0; }
+.sellos-nombre { position: relative; margin-top: 16px; }
+.sellos-nombre .etiqueta { margin-bottom: 6px; }
+.sellos-sugerencias {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  gap: 2px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  box-shadow: 0 12px 30px rgba(40, 20, 28, .16);
+}
+.sellos-sugerencias[hidden] { display: none; }
+.sellos-sin-resultados { margin: 6px 8px; }
+.sellos-sugerencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sellos-sugerencia:hover, .sellos-sugerencia:focus-visible { background: #fbedf2; }
+.sellos-sugerencia strong { font-size: 12.5px; overflow-wrap: anywhere; }
+.sellos-sugerencia span { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
 .sellos-nota-buscar { margin: 5px 2px 14px; }
 .sellos-error:empty { display: none; }
 .sellos-error { margin: 0 0 12px; }

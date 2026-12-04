@@ -70,6 +70,16 @@ export async function render(raiz) {
         <p class="vista-sub">Busca una clienta ya registrada para gestionar sus sellos y premios.</p>
       </div>
     </div>
+    <div class="sellos-nombre">
+      <label class="etiqueta" for="sellos-nombre">Filtrar por nombre</label>
+      <div class="campo-ico">
+        ${icono.lupa()}
+        <input class="input" id="sellos-nombre" type="search" autocomplete="off"
+               placeholder="Nombre de la clienta" aria-label="Buscar clienta por nombre" />
+      </div>
+      <div class="sellos-sugerencias" id="sellos-sugerencias"
+           role="listbox" aria-label="Clientas encontradas" hidden></div>
+    </div>
     <form class="sellos-buscador" id="sellos-form-buscar">
       <div class="campo-ico">
         ${icono.lupa()}
@@ -78,7 +88,7 @@ export async function render(raiz) {
       </div>
       <button class="btn btn-dorado" id="sellos-buscar" type="submit">Buscar clienta</button>
     </form>
-    <p class="nota sellos-nota-buscar">La búsqueda no crea clientas nuevas.</p>
+    <p class="nota sellos-nota-buscar">Elige una clienta por su nombre para rellenar el teléfono, o escríbelo directamente. La búsqueda no crea clientas nuevas.</p>
     <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
     <div id="sellos-aviso-sello"></div>
     <div id="sellos-contenido">
@@ -432,21 +442,97 @@ export async function render(raiz) {
     actualizarBotones();
   }
 
-  $("#sellos-form-buscar", raiz).onsubmit = (evento) => {
-    evento.preventDefault();
+  let temporizadorNombre = null;
+  let turnoNombre = 0;
+
+  function cerrarSugerencias() {
+    turnoNombre += 1;
+    const zona = $("#sellos-sugerencias", raiz);
+    zona.hidden = true;
+    zona.innerHTML = "";
+  }
+
+  function buscarPorTelefono(valor) {
     if (ocupado) return;
-    const valor = $("#sellos-telefono", raiz).value.trim();
-    if (!valor) {
+    const numero = String(valor || "").trim();
+    if (!numero) {
       mostrarError({ message: "Escribe el teléfono de una clienta registrada." });
       return;
     }
-    telefono = valor;
+    telefono = numero;
     datos = null;
     avisoSello = null;
     operaciones.clear();
     pintarAvisoSello();
     pintar();
     ejecutar(recargar, () => { datos = null; pintar(); });
+  }
+
+  function elegirClienta(nombre, numero) {
+    $("#sellos-nombre", raiz).value = nombre;
+    cerrarSugerencias();
+    if (!numero) {
+      mostrarError({
+        message: "Esa clienta no tiene teléfono registrado. Añádelo en su ficha para buscarla aquí.",
+      });
+      return;
+    }
+    // Solo se rellena el teléfono: la búsqueda se hace al pulsar el botón.
+    $("#sellos-telefono", raiz).value = numero;
+    limpiarError();
+    $("#sellos-telefono", raiz).focus();
+  }
+
+  async function sugerirClientas(texto) {
+    const consulta = texto.trim();
+    const zona = $("#sellos-sugerencias", raiz);
+    if (consulta.length < 2) {
+      cerrarSugerencias();
+      return;
+    }
+    const turno = ++turnoNombre;
+    try {
+      const lista = await get(`/clientes?q=${encodeURIComponent(consulta)}&limit=8`);
+      if (turno !== turnoNombre) return;
+      zona.hidden = false;
+      if (!Array.isArray(lista) || !lista.length) {
+        zona.innerHTML = `<p class="nota sellos-sin-resultados">No hay clientas con ese nombre.</p>`;
+        return;
+      }
+      zona.innerHTML = lista.map((clienta) => `
+        <button class="sellos-sugerencia" type="button" role="option"
+                data-nombre="${e(clienta.nombre)}" data-telefono="${e(clienta.telefono || "")}">
+          <strong>${e(clienta.nombre)}</strong>
+          <span>${e(clienta.telefono || "Sin teléfono")}</span>
+        </button>`).join("");
+      zona.querySelectorAll("[data-nombre]").forEach((boton) => {
+        boton.onclick = () => elegirClienta(boton.dataset.nombre, boton.dataset.telefono);
+      });
+    } catch (error) {
+      if (turno === turnoNombre) {
+        cerrarSugerencias();
+        mostrarError(error);
+      }
+    }
+  }
+
+  const entradaNombre = $("#sellos-nombre", raiz);
+  entradaNombre.oninput = () => {
+    clearTimeout(temporizadorNombre);
+    const texto = entradaNombre.value;
+    if (texto.trim().length < 2) {
+      cerrarSugerencias();
+      return;
+    }
+    temporizadorNombre = setTimeout(() => sugerirClientas(texto), 250);
+  };
+  entradaNombre.onkeydown = (evento) => {
+    if (evento.key === "Escape") cerrarSugerencias();
+  };
+
+  $("#sellos-form-buscar", raiz).onsubmit = (evento) => {
+    evento.preventDefault();
+    buscarPorTelefono($("#sellos-telefono", raiz).value);
   };
 
   actualizarBotones();
