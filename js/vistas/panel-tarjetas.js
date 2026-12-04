@@ -3,7 +3,7 @@
 // admite nuevas activaciones). Pestaña 2: tarjetas de las clientas, con acceso
 // directo a Personal y eliminación definitiva.
 
-import { del, get, patch } from "../api.js?v=49";
+import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
 
 const e = escapeHtml;
@@ -61,19 +61,57 @@ export async function montar(raiz) {
     }
   }
 
-  function htmlIconos(tipo) {
+  function opcionesIcono(nombre, seleccionado) {
     return ICONOS.map((opcion) => `
       <label class="pt-icono">
-        <input type="radio" name="pt-icono-${tipo.id}" value="${opcion.clave}"
-               ${tipo.icono === opcion.clave ? "checked" : ""} />
+        <input type="radio" name="${nombre}" value="${opcion.clave}"
+               ${seleccionado === opcion.clave ? "checked" : ""} />
         <span class="pt-icono-simbolo" aria-hidden="true">${opcion.simbolo}</span>
         <span>${opcion.nombre}</span>
       </label>`).join("");
   }
 
+  function formularioNueva() {
+    return `
+      <form class="pt-tipo pt-nueva oculto" id="pt-nueva-form">
+        <div class="pt-tipo-cab"><strong>Nueva tarjeta</strong></div>
+        <div class="pt-campos">
+          <label class="etiqueta">Nombre
+            <input class="input" name="nombre" maxlength="100" required
+                   placeholder="Ej.: Gel semipermanente" />
+          </label>
+          <label class="etiqueta">Sellos necesarios
+            <input class="input" name="meta" type="number" min="1" max="20"
+                   value="8" required />
+          </label>
+          <label class="etiqueta pt-premio">Premio
+            <input class="input" name="premio" maxlength="200" required
+                   placeholder="Ej.: Diseño de uñas de regalo" />
+          </label>
+        </div>
+        <fieldset class="pt-iconos">
+          <legend class="etiqueta">Imagen del sello</legend>
+          ${opcionesIcono("pt-nueva-icono", "check")}
+        </fieldset>
+        <div class="fila-btns">
+          <button class="btn btn-mini btn-dorado" type="submit">Crear tarjeta</button>
+          <button class="btn btn-mini btn-contorno" id="pt-nueva-cancelar"
+                  type="button">Cancelar</button>
+        </div>
+      </form>`;
+  }
+
   function pintarEditor() {
-    $("#ptab-editar", raiz).innerHTML = tipos.length
-      ? `<div class="pt-tipos">${tipos.map((tipo) => `
+    const zona = $("#ptab-editar", raiz);
+    zona.innerHTML = `
+      <div class="pt-nueva-cab">
+        <button class="btn btn-mini btn-dorado" id="pt-nueva-abrir" type="button">
+          + Nueva tarjeta
+        </button>
+      </div>
+      ${formularioNueva()}
+      ${tipos.length
+        ? `<div class="pt-tipos">${tipos.map((tipo) => `
           <form class="pt-tipo" data-tipo="${tipo.id}">
             <div class="pt-tipo-cab">
               <strong>${e(tipo.nombre)}</strong>
@@ -95,7 +133,7 @@ export async function montar(raiz) {
             </div>
             <fieldset class="pt-iconos">
               <legend class="etiqueta">Imagen del sello</legend>
-              ${htmlIconos(tipo)}
+              ${opcionesIcono(`pt-icono-${tipo.id}`, tipo.icono)}
             </fieldset>
             <label class="pt-activo">
               <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
@@ -104,9 +142,73 @@ export async function montar(raiz) {
             </label>
             <div class="fila-btns">
               <button class="btn btn-mini btn-dorado" type="submit">Guardar cambios</button>
+              <button class="btn btn-mini btn-rojo-contorno" type="button"
+                      data-eliminar-tipo="${tipo.id}">Eliminar</button>
             </div>
           </form>`).join("")}</div>`
-      : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`;
+        : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`}`;
+
+    const formularioNuevo = $("#pt-nueva-form", raiz);
+    $("#pt-nueva-abrir", raiz).onclick = () => {
+      formularioNuevo.classList.remove("oculto");
+      formularioNuevo.querySelector('input[name="nombre"]').focus();
+    };
+    $("#pt-nueva-cancelar", raiz).onclick = () => {
+      formularioNuevo.classList.add("oculto");
+      formularioNuevo.reset();
+    };
+    formularioNuevo.onsubmit = (evento) => {
+      evento.preventDefault();
+      const datos = new FormData(formularioNuevo);
+      const cuerpo = {
+        nombre: String(datos.get("nombre") || "").trim(),
+        premio: String(datos.get("premio") || "").trim(),
+        meta: Number(datos.get("meta")),
+        icono: String(datos.get("pt-nueva-icono") || "check"),
+      };
+      ejecutar(async () => {
+        const creado = await conReintento(() => post("/tarjetas/tipos", cuerpo));
+        await cargarTipos();
+        if (clientesCargadas) cargarTarjetas();
+        aviso(`Tarjeta «${creado.nombre}» creada`, "ok");
+      });
+    };
+
+    raiz.querySelectorAll("[data-eliminar-tipo]").forEach((boton) => {
+      boton.onclick = () => {
+        const tipo = tipos.find(
+          (t) => Number(t.id) === Number(boton.dataset.eliminarTipo)
+        );
+        if (!tipo) return;
+        ejecutar(async () => {
+          // Antes de borrar se comprueba si alguna clienta la está usando.
+          const enUso = await conReintento(() => get(
+            `/tarjetas/staff/tarjetas?slug=${encodeURIComponent(tipo.slug)}`
+          ));
+          if (enUso.length) {
+            const abiertas = enUso.filter((t) => t.estado !== "canjeada").length;
+            aviso(
+              `«${tipo.nombre}» la usan ${enUso.length} clientas ` +
+              `(${abiertas} con la tarjeta abierta). No se puede eliminar: ` +
+              "desactívala para que no se creen más y conservar el historial.",
+              "error"
+            );
+            return;
+          }
+          const seguro = await confirmar(
+            "Eliminar tarjeta",
+            `Se eliminará «${tipo.nombre}» del catálogo. Ninguna clienta la está ` +
+            "usando. Esta acción no se puede deshacer.",
+            "Sí, eliminar"
+          );
+          if (!seguro) return;
+          await conReintento(() => del(`/tarjetas/tipos/${tipo.id}`));
+          await cargarTipos();
+          if (clientesCargadas) cargarTarjetas();
+          aviso(`Se eliminó «${tipo.nombre}».`, "ok");
+        });
+      };
+    });
 
     raiz.querySelectorAll("[data-tipo]").forEach((formulario) => {
       formulario.onsubmit = (evento) => {

@@ -7430,6 +7430,8 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .sellos-solicitud-acciones .input { width: 170px; padding: 7px 9px; font-size: 12px; }
 
 /* Panel de control: editor y listado de tarjetas de sellos */
+.pt-nueva-cab { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.pt-nueva { border-style: dashed; }
 .pt-tipos { display: grid; gap: 14px; }
 .pt-tipo {
   display: grid;
