@@ -4,7 +4,7 @@
 import { del, get, post } from "../api.js?v=49";
 import { apiUrl } from "../config.js?v=50";
 import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=57";
-import { icono } from "../iconos.js?v=65";
+import { icono } from "../iconos.js?v=66";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -64,9 +64,9 @@ export async function render(raiz) {
 
   raiz.innerHTML = `
     <div class="vista-cab">
-      <span class="vista-ico">${icono.etiqueta(22)}</span>
+      <span class="vista-ico">${icono.tarjeta(22)}</span>
       <div class="vista-cab-texto">
-        <h1 class="vista-titulo">Personal · Tarjetas de sellos</h1>
+        <h1 class="vista-titulo">Tarjetas de sellos</h1>
         <p class="vista-sub">Busca una clienta ya registrada para gestionar sus sellos y premios.</p>
       </div>
     </div>

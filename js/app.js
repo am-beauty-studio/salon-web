@@ -6,7 +6,7 @@ import {
   haySesion, esAdmin, esSuperadmin, usuario, cerrarSesion, restaurarSesion,
   iniciarPresencia,
 } from "./auth.js?v=52";
-import { icono } from "./iconos.js?v=65";
+import { icono } from "./iconos.js?v=66";
 import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=58";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
@@ -30,7 +30,7 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=29";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=62";
-import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=2";
+import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=3";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
 const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";
@@ -75,12 +75,12 @@ const CHIPS = [
 
 // Resto de secciones de administración, dentro del menú plegable.
 const PLEGABLE = [
-  { hash: "#/personal", texto: "Personal", ico: icono.etiqueta() },
   { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta() },
   { hash: "#/productos", texto: "Productos", ico: icono.caja() },
   { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico() },
   { hash: "#/estadisticas", texto: "Estadísticas", ico: icono.estadisticas() },
   { hash: "#/cierre", texto: "Cierre", ico: icono.lista() },
+  { hash: "#/personal", texto: "Tarjetas de sellos", ico: icono.tarjeta() },
 ];
 
 function pintarNav() {
