@@ -61,6 +61,8 @@ export async function render(raiz) {
   let avisoSello = null;
   // El UUID sobrevive a un fallo y solo se reutiliza si cita y motivo no cambian.
   const operaciones = new Map();
+  let solicitudes = [];
+  let avisoActivacion = null;
 
   raiz.innerHTML = `
     <div class="vista-cab">
@@ -91,6 +93,20 @@ export async function render(raiz) {
     <p class="nota sellos-nota-buscar">Elige una clienta por su nombre para rellenar el teléfono, o escríbelo directamente. La búsqueda no crea clientas nuevas.</p>
     <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
     <div id="sellos-aviso-sello"></div>
+    <section class="sellos-seccion sellos-estudio">
+      <h2>QR del estudio</h2>
+      <p class="nota">Las clientas lo escanean para solicitar su tarjeta. La activación la haces tú desde esta página.</p>
+      <div class="sellos-estudio-cuerpo">
+        <img id="sellos-qr-estudio" src="" width="150" height="150"
+             alt="QR para solicitar tarjetas de sellos" loading="lazy" />
+        <a class="btn btn-contorno btn-mini" id="sellos-enlace-estudio" href="#"
+           target="_blank" rel="noopener noreferrer">Abrir formulario</a>
+      </div>
+    </section>
+    <section class="sellos-seccion">
+      <h2>Solicitudes pendientes <span id="sellos-solicitudes-total"></span></h2>
+      <div id="sellos-solicitudes"><div class="vacio">Cargando solicitudes…</div></div>
+    </section>
     <div id="sellos-contenido">
       <div class="vacio">Introduce un teléfono para consultar sus tarjetas.</div>
     </div>`;
@@ -145,6 +161,112 @@ export async function render(raiz) {
   async function recargar() {
     datos = await get(`/tarjetas/staff/buscar?telefono=${encodeURIComponent(telefono)}`);
     pintar();
+  }
+
+  async function cargarEstudio() {
+    $("#sellos-qr-estudio", raiz).src = `${apiUrl()}/tarjetas/studio/qr`;
+    try {
+      const estudio = await get("/tarjetas/studio/enlace");
+      const enlaceEstudio = enlaceSeguro(estudio.enlace);
+      const boton = $("#sellos-enlace-estudio", raiz);
+      if (enlaceEstudio) {
+        boton.href = enlaceEstudio;
+      } else {
+        boton.hidden = true;
+      }
+    } catch {
+      $("#sellos-enlace-estudio", raiz).hidden = true;
+    }
+  }
+
+  function pintarSolicitudes() {
+    const zona = $("#sellos-solicitudes", raiz);
+    $("#sellos-solicitudes-total", raiz).textContent = solicitudes.length
+      ? `(${solicitudes.length})` : "";
+    const whatsapp = avisoActivacion ? enlaceSeguro(avisoActivacion.whatsapp, true) : "";
+    const enlace = avisoActivacion ? enlaceSeguro(avisoActivacion.enlace) : "";
+    const avisoHtml = avisoActivacion ? `
+      <div class="sellos-aviso sellos-aviso-premio">
+        <strong>Tarjeta activada para ${e(avisoActivacion.nombre)}</strong>
+        <span class="fila-btns">
+          ${whatsapp ? `<a class="btn btn-verde btn-mini" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">Enviar acceso por WhatsApp</a>` : ""}
+          ${enlace ? `<a class="btn btn-contorno btn-mini" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">Abrir tarjeta</a>` : ""}
+        </span>
+      </div>` : "";
+    if (!solicitudes.length) {
+      zona.innerHTML = `${avisoHtml}<div class="vacio">No hay solicitudes pendientes.</div>`;
+      return;
+    }
+    zona.innerHTML = `${avisoHtml}<div class="sellos-solicitudes-lista">${solicitudes.map((s) => {
+      const id = Number(s.id);
+      return `
+        <article class="sellos-solicitud">
+          <div class="sellos-solicitud-info">
+            <strong>${e(s.cliente_nombre)}</strong>
+            <span>${e(s.tipo_nombre)} · ${e(s.cliente_telefono || "Sin teléfono")}</span>
+            <span>${e(fechaHora(s.creada_en))}</span>
+          </div>
+          <div class="sellos-solicitud-acciones">
+            <button class="btn btn-mini btn-dorado" type="button" data-aprobar="${id}">Activar tarjeta</button>
+            <input class="input" id="sellos-motivo-rechazo-${id}" maxlength="300"
+                   aria-label="Motivo de rechazo" placeholder="Motivo de rechazo" />
+            <button class="btn btn-mini btn-rojo-contorno" type="button" data-rechazar="${id}">Rechazar</button>
+          </div>
+        </article>`;
+    }).join("")}</div>`;
+
+    zona.querySelectorAll("[data-aprobar]").forEach((boton) => {
+      boton.onclick = async () => {
+        const id = Number(boton.dataset.aprobar);
+        const solicitud = solicitudes.find((s) => Number(s.id) === id);
+        if (!(await confirmar("Activar tarjeta",
+          `Se activará la tarjeta ${solicitud?.tipo_nombre || ""} para ${solicitud?.cliente_nombre || "la clienta"}.`,
+          "Sí, activar"))) return;
+        ejecutar(async () => {
+          const respuesta = await post(`/tarjetas/staff/solicitudes/${id}/activar`);
+          avisoActivacion = {
+            nombre: solicitud?.cliente_nombre || "la clienta",
+            whatsapp: respuesta.whatsapp,
+            enlace: respuesta.enlace,
+          };
+          await cargarSolicitudes();
+          if (datos) await recargar();
+          aviso("Tarjeta activada. Envía el acceso por WhatsApp.", "ok");
+        });
+      };
+    });
+
+    zona.querySelectorAll("[data-rechazar]").forEach((boton) => {
+      boton.onclick = async () => {
+        const id = Number(boton.dataset.rechazar);
+        const motivo = $(`#sellos-motivo-rechazo-${id}`, raiz).value.trim();
+        if (motivo.length < 3) {
+          mostrarError({ message: "Indica un motivo de al menos 3 caracteres para rechazar." });
+          return;
+        }
+        if (!(await confirmar("Rechazar solicitud",
+          "La solicitud quedará rechazada y no se activará ninguna tarjeta.",
+          "Sí, rechazar"))) return;
+        ejecutar(async () => {
+          await post(`/tarjetas/staff/solicitudes/${id}/rechazar`, { motivo });
+          avisoActivacion = null;
+          await cargarSolicitudes();
+          aviso("Solicitud rechazada", "ok");
+        });
+      };
+    });
+  }
+
+  async function cargarSolicitudes() {
+    try {
+      solicitudes = await get("/tarjetas/staff/solicitudes?estado=pendiente");
+    } catch (error) {
+      solicitudes = [];
+      $("#sellos-solicitudes", raiz).innerHTML =
+        `<p class="error-txt">${e(error?.message || "No se pudieron cargar las solicitudes.")}</p>`;
+      return;
+    }
+    pintarSolicitudes();
   }
 
   function htmlTarjeta(tarjeta) {
@@ -535,5 +657,7 @@ export async function render(raiz) {
     buscarPorTelefono($("#sellos-telefono", raiz).value);
   };
 
+  cargarEstudio();
+  cargarSolicitudes();
   actualizarBotones();
 }

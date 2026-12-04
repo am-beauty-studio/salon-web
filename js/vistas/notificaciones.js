@@ -3,7 +3,7 @@
 
 import { get, patch, del } from "../api.js?v=49";
 import { esAdmin } from "../auth.js?v=52";
-import { icono } from "../iconos.js?v=65";
+import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=58";
 import { $, aviso, escapeHtml } from "../util.js?v=57";
@@ -15,6 +15,7 @@ const ICONO_TIPO = {
   cita_archivada: icono.archivo(18),
   cita_adicional: icono.mas(18),
   cita_pendiente: icono.reloj(18),
+  tarjeta_solicitud: icono.tarjeta(18),
 };
 
 // Tipos que cada usuaria puede activar o desactivar en su cuenta.
@@ -55,6 +56,12 @@ const AJUSTES = [
     clave: "cita_adicional",
     titulo: "Servicios adicionales",
     detalle: "Cuando se suman extras a una cita ya agendada.",
+  },
+  {
+    clave: "tarjeta_solicitud",
+    titulo: "Solicitudes de tarjetas",
+    detalle: "Cuando una clienta pide su tarjeta desde el QR del estudio.",
+    soloAdmin: true,
   },
 ];
 
@@ -143,7 +150,7 @@ function filaCita(n, puedeBorrar) {
   return `
     <div class="notif-fila notif-cita ${n.leida ? "leida" : "sin-leer"} con-accion">
       <button class="notif-abrir" type="button"
-              data-notif="${n.id}" data-cita="${n.cita_id ?? ""}">
+              data-notif="${n.id}" data-cita="${n.cita_id ?? ""}" data-tipo="${n.tipo}">
         ${cuerpo}
       </button>${acciones.length ? `<div class="notif-acciones">${acciones.join("")}</div>` : ""}
     </div>`;
@@ -370,6 +377,8 @@ async function pintar(raiz) {
       }
       if (citaId) {
         location.hash = `#/cita/${citaId}`;
+      } else if (fila.dataset.tipo === "tarjeta_solicitud") {
+        location.hash = "#/personal";
       } else {
         await pintar(raiz);
       }

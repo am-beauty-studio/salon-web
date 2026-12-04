@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#FDF7F9" />
   <title>Mi tarjeta · AM Luxury Beauty Studio</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/tarjeta-publica.css?v=2" />
-  <script type="module" src="js/tarjeta-publica.js?v=2"></script>
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=4" />
+  <script type="module" src="js/tarjeta-publica.js?v=4"></script>
 </head>
 <body>
   <main class="tp-pagina">
@@ -34,6 +34,26 @@
         <button id="tp-ver" type="button">Ver tarjeta</button>
       </div>
     </section>
+
+    <section class="tp-registro" id="tp-registro" aria-label="Solicitar mi tarjeta" hidden>
+      <h2>Solicita tu tarjeta</h2>
+      <p class="tp-registro-intro">Déjanos tus datos y elige tu tarjeta. Te avisaremos por WhatsApp cuando esté lista.</p>
+      <form id="tp-form-registro">
+        <label for="tp-nombre">Tu nombre</label>
+        <input id="tp-nombre" type="text" maxlength="100" autocomplete="name" required />
+        <label for="tp-telefono">Tu teléfono (WhatsApp)</label>
+        <input id="tp-telefono" type="tel" maxlength="30" autocomplete="tel" required />
+        <label for="tp-tipo">Tarjeta que quieres</label>
+        <select id="tp-tipo" required></select>
+        <div class="tp-trampa" aria-hidden="true">
+          <label for="tp-empresa">Empresa</label>
+          <input id="tp-empresa" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button id="tp-solicitar" type="submit">Solicitar mi tarjeta</button>
+      </form>
+    </section>
+    <p class="tp-registro-ok" id="tp-registro-ok" role="status" hidden></p>
+    <button class="tp-enlace" id="tp-nueva" type="button">¿Primera vez? Solicita tu tarjeta</button>
 
     <p class="tp-cargando" id="tp-cargando" role="status" hidden>Abriendo tu tarjeta…</p>
     <p class="tp-error" id="tp-error" role="alert" hidden></p>

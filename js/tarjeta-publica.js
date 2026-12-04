@@ -91,6 +91,93 @@ async function iniciar() {
   const boton = document.getElementById("tp-ver");
   entrada.value = codigoInicial;
 
+  const seccionAcceso = document.querySelector(".tp-acceso");
+  const registro = document.getElementById("tp-registro");
+  const formulario = document.getElementById("tp-form-registro");
+  const seleccionTipo = document.getElementById("tp-tipo");
+  const botonSolicitar = document.getElementById("tp-solicitar");
+  const confirmacion = document.getElementById("tp-registro-ok");
+  const botonNueva = document.getElementById("tp-nueva");
+  let tiposCargados = false;
+
+  async function cargarTipos() {
+    if (tiposCargados) return;
+    tiposCargados = true;
+    try {
+      const respuesta = await fetch(`${api}/tarjetas/publico/tipos`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      if (!respuesta.ok) throw new Error("tipos");
+      const lista = await respuesta.json();
+      const tipos = Array.isArray(lista) ? lista : [];
+      if (!tipos.length) throw new Error("tipos");
+      seleccionTipo.replaceChildren();
+      tipos.forEach((tipo) => {
+        const opcion = nodo("option", "", `${tipo.nombre} · ${tipo.meta} sellos`);
+        opcion.value = tipo.slug;
+        seleccionTipo.appendChild(opcion);
+      });
+    } catch {
+      tiposCargados = false;
+      error.textContent = "No pudimos cargar las tarjetas. Inténtalo más tarde.";
+      error.hidden = false;
+    }
+  }
+
+  function mostrarRegistro() {
+    registro.hidden = false;
+    seccionAcceso.hidden = true;
+    contenido.hidden = true;
+    botonNueva.hidden = true;
+    confirmacion.hidden = true;
+    error.hidden = true;
+    cargarTipos();
+  }
+
+  botonNueva.addEventListener("click", mostrarRegistro);
+
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (botonSolicitar.disabled) return;
+    const nombre = document.getElementById("tp-nombre").value.trim();
+    const telefono = document.getElementById("tp-telefono").value.trim();
+    botonSolicitar.disabled = true;
+    error.hidden = true;
+    try {
+      const respuesta = await fetch(`${api}/tarjetas/publico/solicitud`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          nombre,
+          telefono,
+          tipo: seleccionTipo.value,
+          empresa: document.getElementById("tp-empresa").value,
+        }),
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
+        const detalle = typeof datos.detail === "string" ? datos.detail : "";
+        throw new Error(detalle || "No pudimos enviar tu solicitud. Inténtalo más tarde.");
+      }
+      registro.hidden = true;
+      confirmacion.textContent = datos.mensaje || "Recibimos tu solicitud.";
+      confirmacion.hidden = false;
+      seccionAcceso.hidden = false;
+      botonNueva.hidden = false;
+    } catch (fallo) {
+      error.textContent = fallo.message || "No pudimos enviar tu solicitud.";
+      error.hidden = false;
+    } finally {
+      botonSolicitar.disabled = false;
+    }
+  });
+
   async function consultar(codigo) {
     if (boton.disabled) return;
     if (!codigo) {
@@ -119,6 +206,7 @@ async function iniciar() {
       lista.replaceChildren();
       tarjetas.forEach((tarjeta) => lista.appendChild(crearTarjeta(tarjeta)));
       document.getElementById("tp-vacio").hidden = tarjetas.length > 0;
+      registro.hidden = true;
       contenido.hidden = false;
     } catch {
       error.textContent = MENSAJE_ERROR;
@@ -134,6 +222,7 @@ async function iniciar() {
   entrada.addEventListener("keydown", (evento) => {
     if (evento.key === "Enter") consultar(entrada.value.trim());
   });
+  if (parametros.get("nueva") === "1") mostrarRegistro();
   if (codigoInicial) await consultar(codigoInicial);
 }
 
