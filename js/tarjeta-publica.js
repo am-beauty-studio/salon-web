@@ -32,7 +32,7 @@ function estadoVisible(estado) {
   return "Tarjeta de sellos";
 }
 
-function crearTarjeta(tarjeta) {
+function crearTarjeta(tarjeta, clienta = {}) {
   const meta = Math.max(0, Number(tarjeta.meta) || 0);
   const sellos = Math.max(0, Number(tarjeta.sellos) || 0);
   const estado = ["activa", "completa", "canjeada"].includes(tarjeta.estado)
@@ -46,6 +46,17 @@ function crearTarjeta(tarjeta) {
     nodo("p", "tp-tarjeta-etiqueta", "TARJETA DE SELLOS"),
     nodo("h2", "tp-tarjeta-nombre", tarjeta.nombre || "Mi tarjeta")
   );
+  const nombreClienta = String(clienta.nombre || "").trim();
+  const telefonoClienta = String(clienta.telefono || "").trim();
+  if (nombreClienta) {
+    // Debajo del nombre del servicio: a quién pertenece la tarjeta.
+    const ficha = nodo("p", "tp-tarjeta-clienta");
+    ficha.append(nodo("span", "tp-clienta-nombre", nombreClienta));
+    if (telefonoClienta) {
+      ficha.append(nodo("span", "tp-clienta-telefono", telefonoClienta));
+    }
+    titulos.appendChild(ficha);
+  }
   cabecera.append(titulos, nodo("span", "tp-estado", estadoVisible(tarjeta.estado)));
 
   const progresoTexto = nodo("div", "tp-progreso-texto");
@@ -203,11 +214,15 @@ async function iniciar() {
       const datos = await respuesta.json();
       const tarjetas = Array.isArray(datos.tarjetas) ? datos.tarjetas : [];
       const primerNombre = String(datos.nombre || "Clienta").trim().split(/\s+/)[0] || "Clienta";
+      const clienta = {
+        nombre: datos.cliente_nombre || "",
+        telefono: datos.cliente_telefono || "",
+      };
 
       document.getElementById("tp-saludo").textContent = `Hola, ${primerNombre}`;
       const lista = document.getElementById("tp-lista");
       lista.replaceChildren();
-      tarjetas.forEach((tarjeta) => lista.appendChild(crearTarjeta(tarjeta)));
+      tarjetas.forEach((tarjeta) => lista.appendChild(crearTarjeta(tarjeta, clienta)));
       document.getElementById("tp-vacio").hidden = tarjetas.length > 0;
       registro.hidden = true;
       contenido.hidden = false;

@@ -249,6 +249,23 @@ body {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.tp-tarjeta-clienta {
+  display: grid;
+  gap: 1px;
+  margin-top: 6px;
+}
+.tp-clienta-nombre {
+  color: var(--tp-texto);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tp-clienta-telefono {
+  color: var(--tp-muted);
+  font-size: 11px;
+  letter-spacing: .2px;
+}
 .tp-estado {
   flex-shrink: 0;
   padding: 5px 10px;
