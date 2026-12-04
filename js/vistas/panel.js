@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { montar as montarTarjetas } from "./panel-tarjetas.js?v=2";
+import { montar as montarTarjetas } from "./panel-tarjetas.js?v=3";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
@@ -1389,6 +1389,12 @@ export async function render(raiz) {
     }, 60000);
   }
 
-  await cargar();
+  try {
+    await cargar();
+  } catch (error) {
+    // Un fallo de conexión no debe borrar todo el panel: se avisa y cada
+    // tarjeta conserva su propio estado.
+    aviso(error?.message || "No se pudieron cargar los datos del panel.", "error");
+  }
   montarTarjetas($("#panel-tarjetas"));
 }

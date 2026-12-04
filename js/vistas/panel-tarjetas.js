@@ -55,7 +55,7 @@ export async function montar(raiz) {
     try {
       await accion();
     } catch (error) {
-      aviso(error?.message || "No se pudo completar la operación.", "error");
+      aviso(mensajeError(error), "error");
     } finally {
       ocupado = false;
     }
@@ -121,7 +121,10 @@ export async function montar(raiz) {
           activo: datos.get("activo") === "on",
         };
         ejecutar(async () => {
-          const actualizado = await patch(`/tarjetas/tipos/${tipoId}`, cambios);
+          // Es una asignación completa: repetirla es seguro si se corta la red.
+          const actualizado = await conReintento(
+            () => patch(`/tarjetas/tipos/${tipoId}`, cambios)
+          );
           tipos = tipos.map((t) => (Number(t.id) === tipoId ? actualizado : t));
           pintarEditor();
           pintarOpcionesTipos();
@@ -183,22 +186,86 @@ export async function montar(raiz) {
     });
   }
 
+  /**
+   * Repite una lectura cuando la petición se queda sin respuesta (Render
+   * despertando o red lenta). `api.js` ya reintenta los errores de red, pero no
+   * los tiempos de espera agotados, que es el fallo más habitual aquí.
+   */
+  async function conReintento(accion, intentos = 2) {
+    let ultimo = null;
+    for (let i = 0; i < intentos; i += 1) {
+      try {
+        return await accion();
+      } catch (error) {
+        ultimo = error;
+        if (error?.status !== 0) throw error;
+        if (i < intentos - 1) await new Promise((listo) => setTimeout(listo, 2000));
+      }
+    }
+    throw ultimo;
+  }
+
+  function mensajeError(error) {
+    if (error?.status === 404) {
+      return "Esta sección necesita la versión nueva de la API. Actualiza el servidor y vuelve a intentarlo.";
+    }
+    if (error?.status === 0) {
+      return "El servidor no respondió. A veces tarda en despertar; espera unos segundos y pulsa Reintentar.";
+    }
+    return error?.message || "No se pudo cargar el control de tarjetas.";
+  }
+
+  function pintarError(zona, error, reintentar) {
+    zona.innerHTML = `
+      <div class="dash-vacio pt-error">
+        <p>${e(mensajeError(error))}</p>
+        <button class="btn btn-mini btn-contorno" type="button">Reintentar</button>
+      </div>`;
+    zona.querySelector("button").onclick = reintentar;
+  }
+
+  function zonaCargando(zona, texto) {
+    zona.innerHTML = `<div class="dash-vacio">${e(texto)}</div>`;
+  }
+
   async function cargarTipos() {
-    tipos = await get("/tarjetas/tipos?todas=true");
+    const zona = $("#ptab-editar", raiz);
+    try {
+      tipos = await conReintento(() => get("/tarjetas/tipos?todas=true"));
+    } catch (error) {
+      pintarError(zona, error, () => {
+        zonaCargando(zona, "Cargando tarjetas…");
+        cargarTipos();
+      });
+      return;
+    }
     pintarEditor();
     pintarOpcionesTipos();
   }
 
   async function cargarTarjetas() {
+    const zona = $("#pt-lista", raiz);
     const parametros = new URLSearchParams();
     const slug = $("#pt-filtro-tipo", raiz).value;
     const estado = $("#pt-filtro-estado", raiz).value;
     if (slug) parametros.set("slug", slug);
     if (estado) parametros.set("estado", estado);
     const sufijo = parametros.toString() ? `?${parametros}` : "";
-    tarjetas = await get(`/tarjetas/staff/tarjetas${sufijo}`);
+    try {
+      tarjetas = await conReintento(() => get(`/tarjetas/staff/tarjetas${sufijo}`));
+    } catch (error) {
+      pintarError(zona, error, () => {
+        zonaCargando(zona, "Cargando tarjetas…");
+        cargarTarjetas();
+      });
+      return;
+    }
     pintarListado();
   }
+
+  // La pestaña de clientas se carga la primera vez que se abre, para que el
+  // Panel no dispare todas las peticiones a la vez.
+  let clientesCargadas = false;
 
   raiz.querySelectorAll("[data-ptab]").forEach((boton) => {
     boton.onclick = () => {
@@ -210,6 +277,11 @@ export async function montar(raiz) {
       });
       $("#ptab-editar", raiz).classList.toggle("oculto", activa !== "editar");
       $("#ptab-clientes", raiz).classList.toggle("oculto", activa !== "clientes");
+      if (activa === "clientes" && !clientesCargadas) {
+        clientesCargadas = true;
+        zonaCargando($("#pt-lista", raiz), "Cargando tarjetas…");
+        cargarTarjetas();
+      }
     };
   });
 
@@ -217,15 +289,5 @@ export async function montar(raiz) {
   $("#pt-filtro-tipo", raiz).onchange = () => ejecutar(cargarTarjetas);
   $("#pt-filtro-estado", raiz).onchange = () => ejecutar(cargarTarjetas);
 
-  try {
-    await cargarTipos();
-    await cargarTarjetas();
-  } catch (error) {
-    // Si la API todavía no tiene estas rutas, se explica sin un "Not Found".
-    const mensaje = error?.status === 404
-      ? "Esta sección necesita la versión nueva de la API. Actualiza el servidor y vuelve a intentarlo."
-      : error?.message || "No se pudo cargar el control de tarjetas.";
-    $("#ptab-editar", raiz).innerHTML = `<div class="dash-vacio">${e(mensaje)}</div>`;
-    $("#pt-lista", raiz).innerHTML = `<div class="dash-vacio">${e(mensaje)}</div>`;
-  }
+  await cargarTipos();
 }
