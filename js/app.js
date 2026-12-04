@@ -14,7 +14,7 @@ import { apiUrl } from "./config.js?v=50";
 import { render as vistaLogin } from "./vistas/login.js?v=63";
 import { render as vistaAgenda } from "./vistas/agenda.js?v=64";
 import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=63";
-import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=84";
+import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=85";
 import { render as vistaClientes } from "./vistas/clientes.js?v=52";
 import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=64";
 import { render as vistaServicios } from "./vistas/servicios.js?v=64";
@@ -30,6 +30,7 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=29";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=62";
+import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=1";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
 const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";
@@ -45,6 +46,7 @@ const RUTAS = [
   { patron: /^\/clientes$/, vista: vistaClientes },
   { patron: /^\/clientes\/nueva$/, vista: vistaClienteFicha, modo: "nueva" },
   { patron: /^\/clientes\/(\d+)$/, vista: vistaClienteFicha, params: ["id"] },
+  { patron: /^\/personal$/, vista: vistaTarjetasSellos, soloAdmin: true },
   { patron: /^\/servicios$/, vista: vistaServicios, soloAdmin: true },
   { patron: /^\/servicios\/nuevo$/, vista: vistaServicioForm, soloAdmin: true, modo: "nuevo" },
   { patron: /^\/servicios\/(\d+)$/, vista: vistaServicioForm, soloAdmin: true, params: ["id"] },
@@ -73,6 +75,7 @@ const CHIPS = [
 
 // Resto de secciones de administración, dentro del menú plegable.
 const PLEGABLE = [
+  { hash: "#/personal", texto: "Personal", ico: icono.etiqueta() },
   { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta() },
   { hash: "#/productos", texto: "Productos", ico: icono.caja() },
   { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico() },

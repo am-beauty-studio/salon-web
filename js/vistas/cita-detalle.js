@@ -124,6 +124,10 @@ export async function render(raiz, params, query) {
     const extras = (cita.adicionales || []).join(", ");
     const subtipoTxt = textoSubtipo(cita.subtipo);
     const reprogCita = cita.estado === "programada" && (cita.reprogramada || esReprogramada(cita.id));
+    // Una reserva enlazada solo lo es con dos o más citas. Si se eliminó una
+    // compañera, la cita se trata como individual y no se pintan los botones
+    // de reserva (antes se intentaban conectar y el elemento no existía).
+    const enReserva = Boolean(grupo && grupo.length > 1);
 
     raiz.innerHTML = `
       <div class="vista-cab">
@@ -136,7 +140,7 @@ export async function render(raiz, params, query) {
         <div class="cita-cab">
           <span class="cita-hora">${icono.reloj(15)}${hora(cita.inicio)}–${hora(cita.fin)}</span>
           <span class="cita-etiquetas">
-            ${cita.archivada ? `<span class="badge badge-dorado">Archivada</span>` : cita.grupo_id ? `<span class="badge badge-dorado">Enlazada</span>` : ""}
+            ${cita.archivada ? `<span class="badge badge-dorado">Archivada</span>` : enReserva ? `<span class="badge badge-dorado">Enlazada</span>` : ""}
             ${reprogCita
               ? `<span class="badge badge-reprogramada">Reprogramada</span>`
               : badgeCita(cita)}
@@ -161,7 +165,7 @@ export async function render(raiz, params, query) {
         ${cita.notas ? `<div class="cita-nota">“${escapeHtml(cita.notas)}”</div>` : ""}
       </div>
 
-      ${grupo && grupo.length > 1 ? `
+      ${enReserva ? `
         <section class="form-seccion reserva-grupo">
           <div class="form-seccion-cab">
             <span class="form-seccion-ico">${icono.lista(17)}</span>
@@ -207,7 +211,7 @@ export async function render(raiz, params, query) {
       <div id="zona-reprogramar"></div>`;
 
     // Acciones sobre TODA la reserva enlazada
-    if (puedeEditar && grupo?.some((g) => g.estado === "programada")) {
+    if (puedeEditar && enReserva && grupo.some((g) => g.estado === "programada")) {
       const pendientes = grupo.filter((g) => g.estado === "programada").length;
       $("#btn-completar-reserva").onclick = async () => {
         if (!(await confirmar("Completar reserva",

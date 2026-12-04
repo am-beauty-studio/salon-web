@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://salon-api-u08l.onrender.com; connect-src http://127.0.0.1:8000 http://localhost:8000 https://salon-api-u08l.onrender.com; font-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="theme-color" content="#FDF7F9" />
+  <title>Mi tarjeta · AM Luxury Beauty Studio</title>
+  <link rel="icon" type="image/png" href="img/logo.png" />
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=2" />
+  <script type="module" src="js/tarjeta-publica.js?v=2"></script>
+</head>
+<body>
+  <main class="tp-pagina">
+    <header class="tp-marca">
+      <img class="tp-logo" src="img/logo.png" alt="AM Luxury Beauty Studio" width="76" height="76" />
+      <p class="tp-nombre-marca">AM LUXURY</p>
+      <p class="tp-sub-marca">Beauty Studio</p>
+    </header>
+
+    <section class="tp-bienvenida" aria-labelledby="tp-saludo">
+      <p class="tp-eyebrow">TU RINCÓN DE BELLEZA</p>
+      <h1 id="tp-saludo">Mi tarjeta de sellos</h1>
+      <p class="tp-intro">Cada visita suma un detalle. Completa tus sellos y disfruta del premio que preparamos para ti.</p>
+    </section>
+
+    <section class="tp-acceso" aria-label="Consultar con código personal">
+      <label for="tp-codigo">Tu código personal</label>
+      <div class="tp-acceso-fila">
+        <input id="tp-codigo" type="text" maxlength="64" autocapitalize="off"
+               autocomplete="off" spellcheck="false" placeholder="Escríbelo aquí" />
+        <button id="tp-ver" type="button">Ver tarjeta</button>
+      </div>
+    </section>
+
+    <p class="tp-cargando" id="tp-cargando" role="status" hidden>Abriendo tu tarjeta…</p>
+    <p class="tp-error" id="tp-error" role="alert" hidden></p>
+    <section class="tp-contenido" id="tp-contenido" aria-label="Mis tarjetas" hidden>
+      <div class="tp-lista" id="tp-lista"></div>
+      <p class="tp-vacio" id="tp-vacio" hidden>Aún no tienes tarjetas activas. Te esperamos en tu próxima cita.</p>
+    </section>
+
+    <footer class="tp-pie">
+      <span class="tp-pie-flor" aria-hidden="true">✦</span>
+      <p>Gracias por confiar tu belleza a AM.</p>
+    </footer>
+  </main>
+</body>
+</html>
