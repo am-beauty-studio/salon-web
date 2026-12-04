@@ -1,7 +1,7 @@
 // Administración de tarjetas de sellos: busca clientas existentes y registra
 // activaciones, sellos, canjes y anulaciones sin crear fichas de clientas.
 
-import { get, post } from "../api.js?v=49";
+import { del, get, post } from "../api.js?v=49";
 import { apiUrl } from "../config.js?v=50";
 import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
@@ -212,6 +212,11 @@ export async function render(raiz) {
             }).join("")}
           </div>
         </details>
+
+        <div class="sellos-eliminar">
+          <button class="btn btn-mini btn-rojo-contorno" type="button"
+                  data-eliminar="${id}">${icono.papelera(14)}Eliminar tarjeta</button>
+        </div>
       </article>`;
   }
 
@@ -382,6 +387,26 @@ export async function render(raiz) {
           pintarAvisoSello();
           await recargar();
           aviso("Sello anulado", "ok");
+        });
+      };
+    });
+
+    contenido.querySelectorAll("[data-eliminar]").forEach((boton) => {
+      boton.onclick = async () => {
+        const tarjetaId = Number(boton.dataset.eliminar);
+        const tarjeta = tarjetas.find((item) => Number(item.id) === tarjetaId);
+        const nombre = tarjeta?.nombre || "esta tarjeta";
+        const sellos = Math.max(0, Number(tarjeta?.sellos) || 0);
+        if (!(await confirmar("Eliminar tarjeta",
+          `Se borrarán definitivamente «${nombre}» y sus ${sellos} sello(s), junto con su historial. Esta acción no se puede deshacer.`,
+          "Sí, eliminar"))) return;
+        ejecutar(async () => {
+          await del(`/tarjetas/${tarjetaId}`);
+          avisoSello = null;
+          pintarAvisoSello();
+          operaciones.delete(tarjetaId);
+          await recargar();
+          aviso("Tarjeta eliminada", "ok");
         });
       };
     });

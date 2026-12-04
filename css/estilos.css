@@ -7364,6 +7364,13 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .sellos-anular-sello { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
 .sellos-anular-sello .input { min-width: 0; padding: 7px 9px; font-size: 12px; }
 .sellos-anular-sello .btn { flex-shrink: 0; }
+.sellos-eliminar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
 .sellos-aviso {
   display: flex;
   align-items: center;
