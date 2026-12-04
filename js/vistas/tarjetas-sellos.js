@@ -53,7 +53,7 @@ function citasElegibles(tarjeta, citas) {
   );
 }
 
-export async function render(raiz) {
+export async function render(raiz, params, query) {
   const tipos = await get("/tarjetas/tipos");
   let datos = null;
   let telefono = "";
@@ -659,5 +659,11 @@ export async function render(raiz) {
 
   cargarEstudio();
   cargarSolicitudes();
+  // Desde el Panel se puede llegar con el teléfono ya elegido.
+  const telefonoInicial = query?.get("telefono") || "";
+  if (telefonoInicial) {
+    $("#sellos-telefono", raiz).value = telefonoInicial;
+    buscarPorTelefono(telefonoInicial);
+  }
   actualizarBotones();
 }

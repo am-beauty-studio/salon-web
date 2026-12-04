@@ -1,0 +1,231 @@
+// Panel de control · Tarjetas de sellos.
+// Pestaña 1: editar el catálogo (nombre, premio, meta, imagen del sello y si
+// admite nuevas activaciones). Pestaña 2: tarjetas de las clientas, con acceso
+// directo a Personal y eliminación definitiva.
+
+import { del, get, patch } from "../api.js?v=49";
+import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
+
+const e = escapeHtml;
+
+const ICONOS = [
+  { clave: "check", simbolo: "✓", nombre: "Clásico" },
+  { clave: "estrella", simbolo: "★", nombre: "Estrella" },
+  { clave: "corazon", simbolo: "♥", nombre: "Corazón" },
+];
+const RETIRADOS = new Set(["manicura-spa", "pedicura-spa"]);
+const ESTADOS = {
+  activa: { texto: "Activa", badge: "badge-azul" },
+  completa: { texto: "Completa", badge: "badge-dorado" },
+  canjeada: { texto: "Canjeada", badge: "badge-gris" },
+};
+
+export async function montar(raiz) {
+  let tipos = [];
+  let tarjetas = [];
+  let ocupado = false;
+
+  raiz.innerHTML = `
+    <div class="panel-tabs" role="tablist" aria-label="Control de tarjetas de sellos">
+      <button class="panel-tab activo" type="button" role="tab" data-ptab="editar"
+              aria-selected="true" aria-controls="ptab-editar">Editar mis tarjetas</button>
+      <button class="panel-tab" type="button" role="tab" data-ptab="clientes"
+              aria-selected="false" aria-controls="ptab-clientes">Clientes con tarjetas</button>
+    </div>
+    <div id="ptab-editar" role="tabpanel"><div class="dash-vacio">Cargando tarjetas…</div></div>
+    <div id="ptab-clientes" class="oculto" role="tabpanel">
+      <div class="pt-filtros">
+        <select class="input" id="pt-filtro-tipo" aria-label="Filtrar por tipo">
+          <option value="">Todos los tipos</option>
+        </select>
+        <select class="input" id="pt-filtro-estado" aria-label="Filtrar por estado">
+          <option value="">Todos los estados</option>
+          <option value="activa">Activas</option>
+          <option value="completa">Completas</option>
+          <option value="canjeada">Canjeadas</option>
+        </select>
+        <button class="btn btn-mini btn-contorno" id="pt-recargar" type="button">Actualizar</button>
+      </div>
+      <div id="pt-lista"><div class="dash-vacio">Cargando tarjetas…</div></div>
+    </div>`;
+
+  async function ejecutar(accion) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      await accion();
+    } catch (error) {
+      aviso(error?.message || "No se pudo completar la operación.", "error");
+    } finally {
+      ocupado = false;
+    }
+  }
+
+  function htmlIconos(tipo) {
+    return ICONOS.map((opcion) => `
+      <label class="pt-icono">
+        <input type="radio" name="pt-icono-${tipo.id}" value="${opcion.clave}"
+               ${tipo.icono === opcion.clave ? "checked" : ""} />
+        <span class="pt-icono-simbolo" aria-hidden="true">${opcion.simbolo}</span>
+        <span>${opcion.nombre}</span>
+      </label>`).join("");
+  }
+
+  function pintarEditor() {
+    $("#ptab-editar", raiz).innerHTML = tipos.length
+      ? `<div class="pt-tipos">${tipos.map((tipo) => `
+          <form class="pt-tipo" data-tipo="${tipo.id}">
+            <div class="pt-tipo-cab">
+              <strong>${e(tipo.nombre)}</strong>
+              <span class="badge ${tipo.activo ? "badge-azul" : "badge-gris"}">
+                ${tipo.activo ? "Activa" : "Retirada"}
+              </span>
+            </div>
+            <div class="pt-campos">
+              <label class="etiqueta">Nombre
+                <input class="input" name="nombre" maxlength="100" value="${e(tipo.nombre)}" required />
+              </label>
+              <label class="etiqueta">Sellos necesarios
+                <input class="input" name="meta" type="number" min="1" max="20"
+                       value="${Number(tipo.meta) || 1}" required />
+              </label>
+              <label class="etiqueta pt-premio">Premio
+                <input class="input" name="premio" maxlength="200" value="${e(tipo.premio)}" required />
+              </label>
+            </div>
+            <fieldset class="pt-iconos">
+              <legend class="etiqueta">Imagen del sello</legend>
+              ${htmlIconos(tipo)}
+            </fieldset>
+            <label class="pt-activo">
+              <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
+                     ${RETIRADOS.has(tipo.slug) ? "disabled" : ""} />
+              Permitir nuevas activaciones
+            </label>
+            <div class="fila-btns">
+              <button class="btn btn-mini btn-dorado" type="submit">Guardar cambios</button>
+            </div>
+          </form>`).join("")}</div>`
+      : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`;
+
+    raiz.querySelectorAll("[data-tipo]").forEach((formulario) => {
+      formulario.onsubmit = (evento) => {
+        evento.preventDefault();
+        const tipoId = Number(formulario.dataset.tipo);
+        const datos = new FormData(formulario);
+        const cambios = {
+          nombre: String(datos.get("nombre") || "").trim(),
+          premio: String(datos.get("premio") || "").trim(),
+          meta: Number(datos.get("meta")),
+          icono: String(datos.get(`pt-icono-${tipoId}`) || "check"),
+          activo: datos.get("activo") === "on",
+        };
+        ejecutar(async () => {
+          const actualizado = await patch(`/tarjetas/tipos/${tipoId}`, cambios);
+          tipos = tipos.map((t) => (Number(t.id) === tipoId ? actualizado : t));
+          pintarEditor();
+          pintarOpcionesTipos();
+          aviso("Tarjeta actualizada", "ok");
+        });
+      };
+    });
+  }
+
+  function pintarOpcionesTipos() {
+    const seleccion = $("#pt-filtro-tipo", raiz);
+    const actual = seleccion.value;
+    seleccion.innerHTML = `<option value="">Todos los tipos</option>` + tipos
+      .map((tipo) => `<option value="${e(tipo.slug)}">${e(tipo.nombre)}</option>`)
+      .join("");
+    seleccion.value = actual;
+  }
+
+  function pintarListado() {
+    const zona = $("#pt-lista", raiz);
+    if (!tarjetas.length) {
+      zona.innerHTML = `<div class="dash-vacio">No hay tarjetas con esos filtros.</div>`;
+      return;
+    }
+    zona.innerHTML = `<div class="pt-listado">${tarjetas.map((t) => {
+      const id = Number(t.id);
+      const estado = ESTADOS[t.estado] || { texto: t.estado, badge: "badge-gris" };
+      const telefono = t.cliente_telefono || "";
+      return `
+        <article class="pt-fila">
+          <div class="pt-fila-info">
+            <strong>${e(t.cliente_nombre)}</strong>
+            <span>${e(t.nombre)} · ${Number(t.sellos) || 0}/${Number(t.meta) || 0} sellos</span>
+            <span>${e(telefono || "Sin teléfono")}</span>
+          </div>
+          <span class="badge ${estado.badge}">${e(estado.texto)}</span>
+          <div class="pt-fila-acciones">
+            ${telefono ? `<a class="btn btn-mini btn-contorno"
+               href="#/personal?telefono=${encodeURIComponent(telefono)}">Ver tarjeta</a>` : ""}
+            <button class="btn btn-mini btn-rojo-contorno" type="button"
+                    data-eliminar="${id}">Eliminar</button>
+          </div>
+        </article>`;
+    }).join("")}</div>`;
+
+    zona.querySelectorAll("[data-eliminar]").forEach((boton) => {
+      boton.onclick = async () => {
+        const id = Number(boton.dataset.eliminar);
+        const tarjeta = tarjetas.find((t) => Number(t.id) === id);
+        if (!(await confirmar("Eliminar tarjeta",
+          `Se borrarán definitivamente la tarjeta de ${tarjeta?.cliente_nombre || "la clienta"} y sus sellos. Esta acción no se puede deshacer.`,
+          "Sí, eliminar"))) return;
+        ejecutar(async () => {
+          await del(`/tarjetas/${id}`);
+          await cargarTarjetas();
+          aviso("Tarjeta eliminada", "ok");
+        });
+      };
+    });
+  }
+
+  async function cargarTipos() {
+    tipos = await get("/tarjetas/tipos?todas=true");
+    pintarEditor();
+    pintarOpcionesTipos();
+  }
+
+  async function cargarTarjetas() {
+    const parametros = new URLSearchParams();
+    const slug = $("#pt-filtro-tipo", raiz).value;
+    const estado = $("#pt-filtro-estado", raiz).value;
+    if (slug) parametros.set("slug", slug);
+    if (estado) parametros.set("estado", estado);
+    const sufijo = parametros.toString() ? `?${parametros}` : "";
+    tarjetas = await get(`/tarjetas/staff/tarjetas${sufijo}`);
+    pintarListado();
+  }
+
+  raiz.querySelectorAll("[data-ptab]").forEach((boton) => {
+    boton.onclick = () => {
+      const activa = boton.dataset.ptab;
+      raiz.querySelectorAll("[data-ptab]").forEach((otro) => {
+        const seleccionado = otro.dataset.ptab === activa;
+        otro.classList.toggle("activo", seleccionado);
+        otro.setAttribute("aria-selected", String(seleccionado));
+      });
+      $("#ptab-editar", raiz).classList.toggle("oculto", activa !== "editar");
+      $("#ptab-clientes", raiz).classList.toggle("oculto", activa !== "clientes");
+    };
+  });
+
+  $("#pt-recargar", raiz).onclick = () => ejecutar(cargarTarjetas);
+  $("#pt-filtro-tipo", raiz).onchange = () => ejecutar(cargarTarjetas);
+  $("#pt-filtro-estado", raiz).onchange = () => ejecutar(cargarTarjetas);
+
+  try {
+    await cargarTipos();
+    await cargarTarjetas();
+  } catch (error) {
+    // Si la API todavía no tiene estas rutas, se explica sin un "Not Found".
+    const mensaje = error?.status === 404
+      ? "Esta sección necesita la versión nueva de la API. Actualiza el servidor y vuelve a intentarlo."
+      : error?.message || "No se pudo cargar el control de tarjetas.";
+    $("#ptab-editar", raiz).innerHTML = `<div class="dash-vacio">${e(mensaje)}</div>`;
+    $("#pt-lista", raiz).innerHTML = `<div class="dash-vacio">${e(mensaje)}</div>`;
+  }
+}

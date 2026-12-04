@@ -23,6 +23,8 @@ function nodo(etiqueta, clase = "", texto = "") {
   return elemento;
 }
 
+const SIMBOLOS_SELLO = { check: "✓", estrella: "★", corazon: "♥" };
+
 function estadoVisible(estado) {
   if (estado === "activa") return "En progreso";
   if (estado === "completa") return "Premio listo";
@@ -54,10 +56,11 @@ function crearTarjeta(tarjeta) {
 
   const puntos = nodo("div", "tp-puntos");
   puntos.setAttribute("aria-label", `${sellos} de ${meta} sellos`);
+  const simbolo = SIMBOLOS_SELLO[tarjeta.icono] || "✓";
   for (let indice = 0; indice < meta; indice += 1) {
     const punto = nodo("span", `tp-punto${indice < sellos ? " tp-conseguido" : ""}`);
     punto.setAttribute("aria-hidden", "true");
-    if (indice < sellos) punto.textContent = "✓";
+    if (indice < sellos) punto.textContent = simbolo;
     puntos.appendChild(punto);
   }
 

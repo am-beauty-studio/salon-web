@@ -7428,6 +7428,55 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .sellos-solicitud-info span { color: var(--muted); font-size: 11.5px; }
 .sellos-solicitud-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .sellos-solicitud-acciones .input { width: 170px; padding: 7px 9px; font-size: 12px; }
+
+/* Panel de control: editor y listado de tarjetas de sellos */
+.pt-tipos { display: grid; gap: 14px; }
+.pt-tipo {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.pt-tipo-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pt-campos { display: grid; grid-template-columns: 1fr 130px; gap: 10px; }
+.pt-campos .etiqueta { display: grid; gap: 5px; }
+.pt-premio { grid-column: 1 / -1; }
+.pt-iconos { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; }
+.pt-iconos legend { margin-bottom: 6px; }
+.pt-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.pt-icono:has(input:checked) { border-color: var(--gold); background: #fbedf2; }
+.pt-icono input { accent-color: var(--gold); }
+.pt-icono-simbolo { color: var(--gold-dark); font-size: 16px; }
+.pt-activo { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.pt-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pt-filtros .input { width: auto; min-width: 150px; }
+.pt-listado { display: grid; gap: 10px; }
+.pt-fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+}
+.pt-fila-info { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 180px; }
+.pt-fila-info strong { font-size: 13px; }
+.pt-fila-info span { color: var(--muted); font-size: 11.5px; }
+.pt-fila-acciones { display: flex; flex-wrap: wrap; gap: 7px; }
+@media (max-width: 650px) { .pt-campos { grid-template-columns: 1fr; } }
 .sellos-aviso {
   display: flex;
   align-items: center;
