@@ -13,6 +13,7 @@ const ICONOS = [
   { clave: "estrella", simbolo: "★", nombre: "Estrella" },
   { clave: "corazon", simbolo: "♥", nombre: "Corazón" },
 ];
+const SIMBOLO = Object.fromEntries(ICONOS.map((i) => [i.clave, i.simbolo]));
 const RETIRADOS = new Set(["manicura-spa", "pedicura-spa"]);
 const ESTADOS = {
   activa: { texto: "Activa", badge: "badge-azul" },
@@ -71,6 +72,16 @@ export async function montar(raiz) {
       </label>`).join("");
   }
 
+  /** Puntos de la vista previa; el primero muestra la imagen del sello. */
+  function puntosVista(meta, icono) {
+    const simbolo = SIMBOLO[icono] || "✓";
+    const total = Math.min(20, Math.max(1, Number(meta) || 1));
+    return Array.from({ length: total }, (_, indice) => (
+      `<span class="pt-vista-punto${indice === 0 ? " pt-vista-lleno" : ""}">` +
+      `${indice === 0 ? simbolo : ""}</span>`
+    )).join("");
+  }
+
   function formularioNueva() {
     return `
       <form class="pt-tipo pt-nueva oculto" id="pt-nueva-form">
@@ -112,40 +123,61 @@ export async function montar(raiz) {
       ${formularioNueva()}
       ${tipos.length
         ? `<div class="pt-tipos">${tipos.map((tipo) => `
-          <form class="pt-tipo" data-tipo="${tipo.id}">
-            <div class="pt-tipo-cab">
-              <strong>${e(tipo.nombre)}</strong>
-              <span class="badge ${tipo.activo ? "badge-azul" : "badge-gris"}">
-                ${tipo.activo ? "Activa" : "Retirada"}
-              </span>
+          <article class="pt-tipo">
+            <div class="pt-vista" aria-hidden="true">
+              <div class="pt-vista-cab">
+                <div class="pt-vista-titulos">
+                  <span class="pt-vista-etiqueta">TARJETA DE SELLOS</span>
+                  <strong class="pt-vista-nombre" data-vista="nombre">${e(tipo.nombre)}</strong>
+                </div>
+                <span class="pt-vista-estado${tipo.activo ? "" : " pt-vista-estado-off"}">
+                  ${tipo.activo ? "Activa" : "Retirada"}
+                </span>
+              </div>
+              <div class="pt-vista-progreso">
+                <strong data-vista="progreso">0/${Math.min(20, Math.max(1, Number(tipo.meta) || 1))}</strong>
+                <span>sellos conseguidos</span>
+              </div>
+              <div class="pt-vista-puntos" data-vista="puntos">
+                ${puntosVista(tipo.meta, tipo.icono)}
+              </div>
+              <div class="pt-vista-premio">
+                <span class="pt-vista-premio-ico" aria-hidden="true">✦</span>
+                <span class="pt-vista-premio-textos">
+                  <span class="pt-vista-premio-etiqueta">PREMIO</span>
+                  <span class="pt-vista-premio-nombre" data-vista="premio">${e(tipo.premio)}</span>
+                </span>
+              </div>
             </div>
-            <div class="pt-campos">
-              <label class="etiqueta">Nombre
-                <input class="input" name="nombre" maxlength="100" value="${e(tipo.nombre)}" required />
+            <form class="pt-form" data-tipo="${tipo.id}">
+              <div class="pt-campos">
+                <label class="etiqueta">Nombre
+                  <input class="input" name="nombre" maxlength="100" value="${e(tipo.nombre)}" required />
+                </label>
+                <label class="etiqueta">Sellos necesarios
+                  <input class="input" name="meta" type="number" min="1" max="20"
+                         value="${Number(tipo.meta) || 1}" required />
+                </label>
+                <label class="etiqueta pt-premio">Premio
+                  <input class="input" name="premio" maxlength="200" value="${e(tipo.premio)}" required />
+                </label>
+              </div>
+              <fieldset class="pt-iconos">
+                <legend class="etiqueta">Imagen del sello</legend>
+                ${opcionesIcono(`pt-icono-${tipo.id}`, tipo.icono)}
+              </fieldset>
+              <label class="pt-activo">
+                <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
+                       ${RETIRADOS.has(tipo.slug) ? "disabled" : ""} />
+                Permitir nuevas activaciones
               </label>
-              <label class="etiqueta">Sellos necesarios
-                <input class="input" name="meta" type="number" min="1" max="20"
-                       value="${Number(tipo.meta) || 1}" required />
-              </label>
-              <label class="etiqueta pt-premio">Premio
-                <input class="input" name="premio" maxlength="200" value="${e(tipo.premio)}" required />
-              </label>
-            </div>
-            <fieldset class="pt-iconos">
-              <legend class="etiqueta">Imagen del sello</legend>
-              ${opcionesIcono(`pt-icono-${tipo.id}`, tipo.icono)}
-            </fieldset>
-            <label class="pt-activo">
-              <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
-                     ${RETIRADOS.has(tipo.slug) ? "disabled" : ""} />
-              Permitir nuevas activaciones
-            </label>
-            <div class="fila-btns">
-              <button class="btn btn-mini btn-dorado" type="submit">Guardar cambios</button>
-              <button class="btn btn-mini btn-rojo-contorno" type="button"
-                      data-eliminar-tipo="${tipo.id}">Eliminar</button>
-            </div>
-          </form>`).join("")}</div>`
+              <div class="fila-btns">
+                <button class="btn btn-mini btn-dorado" type="submit">Guardar cambios</button>
+                <button class="btn btn-mini btn-rojo-contorno" type="button"
+                        data-eliminar-tipo="${tipo.id}">Eliminar</button>
+              </div>
+            </form>
+          </article>`).join("")}</div>`
         : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`}`;
 
     const formularioNuevo = $("#pt-nueva-form", raiz);
@@ -211,6 +243,43 @@ export async function montar(raiz) {
     });
 
     raiz.querySelectorAll("[data-tipo]").forEach((formulario) => {
+      // La vista previa se actualiza mientras se escribe, para ver exactamente
+      // cómo quedará la tarjeta de la clienta.
+      const articulo = formulario.closest(".pt-tipo");
+      const vistaNombre = articulo?.querySelector('[data-vista="nombre"]');
+      const vistaPremio = articulo?.querySelector('[data-vista="premio"]');
+      const vistaPuntos = articulo?.querySelector('[data-vista="puntos"]');
+      const vistaProgreso = articulo?.querySelector('[data-vista="progreso"]');
+      const vistaEstado = articulo?.querySelector(".pt-vista-estado");
+      const refrescarVista = () => {
+        const datos = new FormData(formulario);
+        if (vistaNombre) {
+          vistaNombre.textContent =
+            String(datos.get("nombre") || "").trim() || "Tarjeta sin nombre";
+        }
+        if (vistaPremio) {
+          vistaPremio.textContent =
+            String(datos.get("premio") || "").trim() || "Premio por definir";
+        }
+        if (vistaPuntos) {
+          const icono = String(
+            datos.get(`pt-icono-${formulario.dataset.tipo}`) || "check"
+          );
+          vistaPuntos.innerHTML = puntosVista(datos.get("meta"), icono);
+        }
+        if (vistaProgreso) {
+          const total = Math.min(20, Math.max(1, Number(datos.get("meta")) || 1));
+          vistaProgreso.textContent = `0/${total}`;
+        }
+        if (vistaEstado) {
+          const activo = datos.get("activo") === "on";
+          vistaEstado.textContent = activo ? "Activa" : "Retirada";
+          vistaEstado.classList.toggle("pt-vista-estado-off", !activo);
+        }
+      };
+      formulario.addEventListener("input", refrescarVista);
+      formulario.addEventListener("change", refrescarVista);
+
       formulario.onsubmit = (evento) => {
         evento.preventDefault();
         const tipoId = Number(formulario.dataset.tipo);

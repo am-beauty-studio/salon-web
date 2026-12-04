@@ -7432,14 +7432,125 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 /* Panel de control: editor y listado de tarjetas de sellos */
 .pt-nueva-cab { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .pt-nueva { border-style: dashed; }
-.pt-tipos { display: grid; gap: 14px; }
+/* Dos tarjetas por fila en PC; una en móvil. */
+.pt-tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .pt-tipo {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--card);
+}
+/* Vista previa: imita la tarjeta que abre la clienta. */
+.pt-vista {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--border-fuerte);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(206, 124, 148, .14), transparent 9rem),
+    linear-gradient(150deg, #fff 30%, #fff8fa);
+  box-shadow: 0 10px 24px rgba(83, 47, 60, .07);
+}
+.pt-vista-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pt-vista-titulos { display: grid; gap: 2px; min-width: 0; }
+.pt-vista-etiqueta {
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.pt-vista-nombre {
+  color: var(--gold-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.pt-vista-estado {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #fbedf2;
+  color: var(--gold-dark);
+  font-size: 10px;
+  font-weight: 700;
+}
+.pt-vista-estado-off { background: #f1eef0; color: var(--muted); }
+.pt-vista-progreso {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 12px;
+}
+.pt-vista-progreso strong { font-size: 19px; line-height: 1; }
+.pt-vista-progreso span { color: var(--muted); font-size: 11px; }
+.pt-vista-puntos {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 7px;
+  margin: 13px 0;
+}
+.pt-vista-punto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1.5px dashed var(--border);
+  border-radius: 50%;
+  background: #fffafb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.pt-vista-lleno {
+  border-style: solid;
+  border-color: var(--gold);
+  background: var(--gold);
+  box-shadow: 0 3px 8px rgba(206, 124, 148, .25);
+}
+.pt-vista-premio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(206, 124, 148, .22);
+  border-radius: 14px;
+  background: linear-gradient(120deg, #fff8fa, #fbedf2);
+}
+.pt-vista-premio-ico { color: var(--gold); font-size: 18px; }
+.pt-vista-premio-textos { display: grid; min-width: 0; }
+.pt-vista-premio-etiqueta {
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+.pt-vista-premio-nombre {
+  margin-top: 1px;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.pt-form { display: grid; gap: 10px; }
+@media (max-width: 900px) {
+  .pt-tipos { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .pt-vista { padding: 14px 13px 12px; border-radius: 18px; }
+  .pt-vista-nombre { font-size: 21px; }
+  .pt-vista-puntos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pt-vista-punto { font-size: 16px; }
+  .pt-vista-premio { padding: 9px 10px; }
 }
 .pt-tipo-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pt-campos { display: grid; grid-template-columns: 1fr 130px; gap: 10px; }
