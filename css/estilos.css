@@ -7633,6 +7633,8 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   background-color: transparent;
   border-color: transparent;
 }
+/* La cubierta adorna los sellos pendientes; los conseguidos llevan el símbolo. */
+.pt-vista-punto[class*="pt-capa-"] { box-shadow: 0 3px 8px rgba(83, 47, 60, .08); }
 .pt-capa-confianza { background-position: 0% 0%; }
 .pt-capa-siempre-bella { background-position: 50% 0%; }
 .pt-capa-pasion { background-position: 100% 0%; }

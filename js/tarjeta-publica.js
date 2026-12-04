@@ -76,11 +76,11 @@ function crearTarjeta(tarjeta, clienta = {}) {
   for (let indice = 0; indice < meta; indice += 1) {
     const lleno = indice < sellos;
     const clases = `tp-punto${lleno ? " tp-conseguido" : ""}` +
-      `${lleno && capa ? ` tp-capa-${capa}` : ""}`;
+      `${!lleno && capa ? ` tp-capa-${capa}` : ""}`;
     const punto = nodo("span", clases);
     punto.setAttribute("aria-hidden", "true");
-    // Con cubierta, el sello es la imagen; sin ella, el símbolo elegido.
-    if (lleno && !capa) punto.textContent = simbolo;
+    // Los conseguidos llevan siempre el símbolo; la cubierta es para los pendientes.
+    if (lleno) punto.textContent = simbolo;
     puntos.appendChild(punto);
   }
 

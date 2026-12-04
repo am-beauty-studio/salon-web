@@ -14,14 +14,15 @@ const ICONOS = [
   { clave: "corazon", simbolo: "♥", nombre: "Corazón" },
 ];
 const SIMBOLO = Object.fromEntries(ICONOS.map((i) => [i.clave, i.simbolo]));
-// Cubiertas de img/sellos.png: 3 columnas x 2 filas.
+// Cubiertas de img/sellos.png: 3 columnas x 2 filas. Adornan los sellos
+// pendientes; los conseguidos mantienen el símbolo elegido (check/estrella/corazon).
 const CAPAS = [
-  { clave: "confianza", nombre: "Gracias por tu confianza", col: 0, fila: 0 },
-  { clave: "siempre-bella", nombre: "Siempre bella", col: 1, fila: 0 },
-  { clave: "pasion", nombre: "Tu belleza, nuestra pasión", col: 2, fila: 0 },
-  { clave: "inspira", nombre: "Belleza que inspira", col: 0, fila: 1 },
-  { clave: "gracias", nombre: "Gracias", col: 1, fila: 1 },
-  { clave: "disfruta", nombre: "Disfruta tu belleza", col: 2, fila: 1 },
+  { clave: "confianza", nombre: "Marfil y lirios", col: 0, fila: 0 },
+  { clave: "siempre-bella", nombre: "Rosas en marfil", col: 1, fila: 0 },
+  { clave: "pasion", nombre: "Rosa y lirio", col: 2, fila: 0 },
+  { clave: "inspira", nombre: "Flores en marfil", col: 0, fila: 1 },
+  { clave: "gracias", nombre: "Rosa intenso", col: 1, fila: 1 },
+  { clave: "disfruta", nombre: "Flores y dorado", col: 2, fila: 1 },
 ];
 const CAPA_VALIDA = new Set(CAPAS.map((c) => c.clave));
 const RETIRADOS = new Set(["manicura-spa", "pedicura-spa"]);
@@ -99,15 +100,15 @@ export async function montar(raiz) {
       </label>`).join("");
   }
 
-  /** Puntos de la vista previa; el primero muestra el sello elegido. */
+  /** Puntos de la vista previa; el primero muestra el símbolo conseguido. */
   function puntosVista(meta, icono, capa) {
     const simbolo = SIMBOLO[icono] || "✓";
     const cubierta = CAPA_VALIDA.has(capa) ? capa : "";
     const total = Math.min(20, Math.max(1, Number(meta) || 1));
     return Array.from({ length: total }, (_, indice) => {
-      if (indice !== 0) return `<span class="pt-vista-punto"></span>`;
-      const clases = `pt-vista-punto pt-vista-lleno${cubierta ? ` pt-capa-${cubierta}` : ""}`;
-      return `<span class="${clases}">${cubierta ? "" : simbolo}</span>`;
+      // El primero es un sello conseguido (símbolo); los pendientes llevan cubierta.
+      if (indice === 0) return `<span class="pt-vista-punto pt-vista-lleno">${simbolo}</span>`;
+      return `<span class="pt-vista-punto${cubierta ? ` pt-capa-${cubierta}` : ""}"></span>`;
     }).join("");
   }
 
@@ -134,7 +135,7 @@ export async function montar(raiz) {
           ${opcionesIcono("pt-nueva-icono", "check")}
         </fieldset>
         <fieldset class="pt-cubiertas">
-          <legend class="etiqueta">Cubierta del sello (opcional)</legend>
+          <legend class="etiqueta">Cubierta de los sellos pendientes (opcional)</legend>
           ${opcionesCapa("pt-nueva-capa", "")}
         </fieldset>
         <div class="fila-btns">
@@ -204,7 +205,7 @@ export async function montar(raiz) {
                 ${opcionesIcono(`pt-icono-${tipo.id}`, tipo.icono)}
               </fieldset>
               <fieldset class="pt-cubiertas">
-                <legend class="etiqueta">Cubierta del sello (opcional)</legend>
+                <legend class="etiqueta">Cubierta de los sellos pendientes (opcional)</legend>
                 ${opcionesCapa(`pt-capa-${tipo.id}`, tipo.capa || "")}
               </fieldset>
               <label class="pt-activo">
