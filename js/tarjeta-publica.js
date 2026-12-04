@@ -24,6 +24,10 @@ function nodo(etiqueta, clase = "", texto = "") {
 }
 
 const SIMBOLOS_SELLO = { check: "✓", estrella: "★", corazon: "♥" };
+// Cubiertas de img/sellos.png (3 columnas x 2 filas).
+const CAPAS_SELLO = new Set([
+  "confianza", "siempre-bella", "pasion", "inspira", "gracias", "disfruta",
+]);
 
 function estadoVisible(estado) {
   if (estado === "activa") return "En progreso";
@@ -68,10 +72,15 @@ function crearTarjeta(tarjeta, clienta = {}) {
   const puntos = nodo("div", "tp-puntos");
   puntos.setAttribute("aria-label", `${sellos} de ${meta} sellos`);
   const simbolo = SIMBOLOS_SELLO[tarjeta.icono] || "✓";
+  const capa = CAPAS_SELLO.has(tarjeta.capa) ? tarjeta.capa : "";
   for (let indice = 0; indice < meta; indice += 1) {
-    const punto = nodo("span", `tp-punto${indice < sellos ? " tp-conseguido" : ""}`);
+    const lleno = indice < sellos;
+    const clases = `tp-punto${lleno ? " tp-conseguido" : ""}` +
+      `${lleno && capa ? ` tp-capa-${capa}` : ""}`;
+    const punto = nodo("span", clases);
     punto.setAttribute("aria-hidden", "true");
-    if (indice < sellos) punto.textContent = simbolo;
+    // Con cubierta, el sello es la imagen; sin ella, el símbolo elegido.
+    if (lleno && !capa) punto.textContent = simbolo;
     puntos.appendChild(punto);
   }
 

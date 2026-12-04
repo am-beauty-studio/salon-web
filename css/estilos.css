@@ -7584,6 +7584,61 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .pt-icono:has(input:checked) { border-color: var(--gold); background: #fbedf2; }
 .pt-icono input { accent-color: var(--gold); }
 .pt-icono-simbolo { color: var(--gold-dark); font-size: 16px; }
+/* Cubiertas del sello: sprite img/sellos.png (3 columnas x 2 filas). */
+.pt-cubiertas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pt-cubiertas legend { margin-bottom: 6px; }
+.pt-capa-opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pt-capa-opcion:has(input:checked) { border-color: var(--gold); background: #fbedf2; }
+.pt-capa-opcion input { flex-shrink: 0; accent-color: var(--gold); }
+.pt-capa-opcion span:last-child { min-width: 0; }
+.pt-capa-mini {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(83, 47, 60, .12);
+}
+.pt-capa-mini.pt-capa-sin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.pt-capa-mini:not(.pt-capa-sin),
+.pt-vista-punto[class*="pt-capa-"] {
+  background-image: url("../img/sellos.png");
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  border-color: transparent;
+}
+.pt-capa-confianza { background-position: 0% 0%; }
+.pt-capa-siempre-bella { background-position: 50% 0%; }
+.pt-capa-pasion { background-position: 100% 0%; }
+.pt-capa-inspira { background-position: 0% 100%; }
+.pt-capa-gracias { background-position: 50% 100%; }
+.pt-capa-disfruta { background-position: 100% 100%; }
 .pt-activo { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
 .pt-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .pt-filtros .input { width: auto; min-width: 150px; }

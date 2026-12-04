@@ -14,6 +14,16 @@ const ICONOS = [
   { clave: "corazon", simbolo: "♥", nombre: "Corazón" },
 ];
 const SIMBOLO = Object.fromEntries(ICONOS.map((i) => [i.clave, i.simbolo]));
+// Cubiertas de img/sellos.png: 3 columnas x 2 filas.
+const CAPAS = [
+  { clave: "confianza", nombre: "Gracias por tu confianza", col: 0, fila: 0 },
+  { clave: "siempre-bella", nombre: "Siempre bella", col: 1, fila: 0 },
+  { clave: "pasion", nombre: "Tu belleza, nuestra pasión", col: 2, fila: 0 },
+  { clave: "inspira", nombre: "Belleza que inspira", col: 0, fila: 1 },
+  { clave: "gracias", nombre: "Gracias", col: 1, fila: 1 },
+  { clave: "disfruta", nombre: "Disfruta tu belleza", col: 2, fila: 1 },
+];
+const CAPA_VALIDA = new Set(CAPAS.map((c) => c.clave));
 const RETIRADOS = new Set(["manicura-spa", "pedicura-spa"]);
 const ESTADOS = {
   activa: { texto: "Activa", badge: "badge-azul" },
@@ -72,14 +82,33 @@ export async function montar(raiz) {
       </label>`).join("");
   }
 
-  /** Puntos de la vista previa; el primero muestra la imagen del sello. */
-  function puntosVista(meta, icono) {
+  function opcionesCapa(nombre, seleccionada) {
+    const sinCubierta = `
+      <label class="pt-capa-opcion">
+        <input type="radio" name="${nombre}" value=""
+               ${seleccionada ? "" : "checked"} />
+        <span class="pt-capa-mini pt-capa-sin" aria-hidden="true">✓</span>
+        <span>Sin cubierta</span>
+      </label>`;
+    return sinCubierta + CAPAS.map((capa) => `
+      <label class="pt-capa-opcion" title="${e(capa.nombre)}">
+        <input type="radio" name="${nombre}" value="${capa.clave}"
+               ${seleccionada === capa.clave ? "checked" : ""} />
+        <span class="pt-capa-mini pt-capa-${capa.clave}" aria-hidden="true"></span>
+        <span>${e(capa.nombre)}</span>
+      </label>`).join("");
+  }
+
+  /** Puntos de la vista previa; el primero muestra el sello elegido. */
+  function puntosVista(meta, icono, capa) {
     const simbolo = SIMBOLO[icono] || "✓";
+    const cubierta = CAPA_VALIDA.has(capa) ? capa : "";
     const total = Math.min(20, Math.max(1, Number(meta) || 1));
-    return Array.from({ length: total }, (_, indice) => (
-      `<span class="pt-vista-punto${indice === 0 ? " pt-vista-lleno" : ""}">` +
-      `${indice === 0 ? simbolo : ""}</span>`
-    )).join("");
+    return Array.from({ length: total }, (_, indice) => {
+      if (indice !== 0) return `<span class="pt-vista-punto"></span>`;
+      const clases = `pt-vista-punto pt-vista-lleno${cubierta ? ` pt-capa-${cubierta}` : ""}`;
+      return `<span class="${clases}">${cubierta ? "" : simbolo}</span>`;
+    }).join("");
   }
 
   function formularioNueva() {
@@ -103,6 +132,10 @@ export async function montar(raiz) {
         <fieldset class="pt-iconos">
           <legend class="etiqueta">Imagen del sello</legend>
           ${opcionesIcono("pt-nueva-icono", "check")}
+        </fieldset>
+        <fieldset class="pt-cubiertas">
+          <legend class="etiqueta">Cubierta del sello (opcional)</legend>
+          ${opcionesCapa("pt-nueva-capa", "")}
         </fieldset>
         <div class="fila-btns">
           <button class="btn btn-mini btn-dorado" type="submit">Crear tarjeta</button>
@@ -143,7 +176,7 @@ export async function montar(raiz) {
                 <span>sellos conseguidos</span>
               </div>
               <div class="pt-vista-puntos" data-vista="puntos">
-                ${puntosVista(tipo.meta, tipo.icono)}
+                ${puntosVista(tipo.meta, tipo.icono, tipo.capa)}
               </div>
               <div class="pt-vista-premio">
                 <span class="pt-vista-premio-ico" aria-hidden="true">✦</span>
@@ -169,6 +202,10 @@ export async function montar(raiz) {
               <fieldset class="pt-iconos">
                 <legend class="etiqueta">Imagen del sello</legend>
                 ${opcionesIcono(`pt-icono-${tipo.id}`, tipo.icono)}
+              </fieldset>
+              <fieldset class="pt-cubiertas">
+                <legend class="etiqueta">Cubierta del sello (opcional)</legend>
+                ${opcionesCapa(`pt-capa-${tipo.id}`, tipo.capa || "")}
               </fieldset>
               <label class="pt-activo">
                 <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
@@ -201,6 +238,7 @@ export async function montar(raiz) {
         premio: String(datos.get("premio") || "").trim(),
         meta: Number(datos.get("meta")),
         icono: String(datos.get("pt-nueva-icono") || "check"),
+        capa: String(datos.get("pt-nueva-capa") || "") || null,
       };
       ejecutar(async () => {
         const creado = await conReintento(() => post("/tarjetas/tipos", cuerpo));
@@ -269,7 +307,10 @@ export async function montar(raiz) {
           const icono = String(
             datos.get(`pt-icono-${formulario.dataset.tipo}`) || "check"
           );
-          vistaPuntos.innerHTML = puntosVista(datos.get("meta"), icono);
+          const capa = String(
+            datos.get(`pt-capa-${formulario.dataset.tipo}`) || ""
+          );
+          vistaPuntos.innerHTML = puntosVista(datos.get("meta"), icono, capa);
         }
         if (vistaProgreso) {
           const total = Math.min(20, Math.max(1, Number(datos.get("meta")) || 1));
@@ -293,6 +334,7 @@ export async function montar(raiz) {
           premio: String(datos.get("premio") || "").trim(),
           meta: Number(datos.get("meta")),
           icono: String(datos.get(`pt-icono-${tipoId}`) || "check"),
+          capa: String(datos.get(`pt-capa-${tipoId}`) || "") || null,
           activo: datos.get("activo") === "on",
         };
         ejecutar(async () => {

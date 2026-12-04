@@ -313,6 +313,20 @@ body {
   box-shadow: 0 4px 10px rgba(206, 124, 148, .25);
 }
 .tp-canjeada .tp-conseguido { border-color: var(--tp-verde); background: var(--tp-verde); }
+/* Cubiertas del sello: sprite img/sellos.png (3 columnas x 2 filas). */
+.tp-punto.tp-conseguido[class*="tp-capa-"] {
+  background-image: url("../img/sellos.png");
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  border-color: transparent;
+}
+.tp-capa-confianza { background-position: 0% 0%; }
+.tp-capa-siempre-bella { background-position: 50% 0%; }
+.tp-capa-pasion { background-position: 100% 0%; }
+.tp-capa-inspira { background-position: 0% 100%; }
+.tp-capa-gracias { background-position: 50% 100%; }
+.tp-capa-disfruta { background-position: 100% 100%; }
 
 .tp-premio {
   display: flex;
