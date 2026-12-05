@@ -7596,7 +7596,7 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 }
 .sellos-enlace-estudio { margin-top: 14px; }
 
-/* QR ampliado para escanear desde lejos */
+/* QR ampliado para escanear desde lejos: tarjeta rosa clara */
 .sellos-modal {
   position: fixed;
   inset: 0;
@@ -7610,7 +7610,8 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgba(58, 43, 49, .55);
+  background: rgba(58, 43, 49, .48);
+  backdrop-filter: blur(3px);
   cursor: zoom-out;
 }
 .sellos-modal-caja {
@@ -7618,38 +7619,128 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   z-index: 1;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  width: min(92vw, 460px);
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background: var(--card);
+  gap: 11px;
+  width: min(94vw, 430px);
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  padding: 20px 20px 22px;
+  border: 1px solid #F2CFDB;
+  border-radius: 26px;
+  overflow-y: auto;
+  background:
+    radial-gradient(105% 70% at 50% 0, #FFFFFF 0%, rgba(255, 255, 255, .55) 40%, transparent 72%),
+    linear-gradient(165deg, #FFF8FA 0%, #FDEBF2 52%, #FBE3EC 100%);
   text-align: center;
-  box-shadow: 0 30px 70px rgba(40, 20, 28, .35);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .9),
+    0 26px 64px rgba(120, 48, 72, .30);
 }
-.sellos-modal-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-.sellos-modal-cab h2 { display: flex; align-items: center; gap: 7px; color: var(--gold-dark); font-size: 17px; }
+/* Filo interior, como una tarjeta de invitación */
+.sellos-modal-caja::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(206, 124, 148, .26);
+  border-radius: 19px;
+  pointer-events: none;
+}
+.sellos-modal-cab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+}
+.sellos-modal-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid #F0C6D5;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #FFFFFF, #FBE7EE);
+  color: var(--gold-dark);
+  box-shadow: 0 5px 14px rgba(150, 64, 92, .12);
+}
+.sellos-modal-titulo { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.sellos-modal-eyebrow {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.sellos-modal-titulo h2 { color: var(--gold-dark); font-size: 19px; line-height: 1.15; }
 .sellos-modal-x {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   padding: 0;
-  border: 0;
+  border: 1px solid rgba(206, 124, 148, .35);
   border-radius: 50%;
-  background: rgba(206, 124, 148, .13);
+  background: rgba(255, 255, 255, .75);
   color: var(--gold-dark);
   cursor: pointer;
 }
-.sellos-modal-x:hover { background: rgba(206, 124, 148, .24); }
-.sellos-modal-caja img {
-  width: min(70vw, 320px);
+.sellos-modal-x:hover { border-color: var(--gold); background: #fff; }
+.sellos-modal-x:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+
+/* El QR, sobre un marco blanco con un anillo de puntos */
+.sellos-qr-lienzo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: 3px;
+  padding: 13px;
+  border: 1px solid #F2CFDB;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 26px rgba(150, 64, 92, .14);
+}
+.sellos-qr-lienzo::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed rgba(206, 124, 148, .45);
+  border-radius: 16px;
+  pointer-events: none;
+}
+.sellos-qr-lienzo img {
+  display: block;
+  width: min(62vw, 300px);
   height: auto;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
   image-rendering: pixelated;
 }
-.sellos-modal-caja p { max-width: 340px; color: var(--muted); font-size: 12.5px; }
+.sellos-modal-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 12px;
+  border: 1px solid rgba(206, 124, 148, .3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--gold-dark);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.sellos-modal-nota .ico { flex-shrink: 0; color: var(--gold); }
+.sellos-modal-texto { max-width: 330px; color: var(--muted); font-size: 12.5px; }
+.sellos-modal-enlace { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  .sellos-modal { animation: sellos-modal-fondo-entra .18s ease-out; }
+  .sellos-modal-caja { animation: sellos-modal-caja-entra .24s ease-out; }
+}
+@keyframes sellos-modal-fondo-entra { from { opacity: 0; } }
+@keyframes sellos-modal-caja-entra {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+}
 
 /* Solicitudes pendientes */
 .sellos-solicitudes-lista { display: grid; gap: 10px; margin-top: 14px; }
@@ -7981,5 +8072,36 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   .sellos-aviso { align-items: stretch; flex-direction: column; text-align: center; }
   .sellos-buscador-linea { align-items: stretch; flex-direction: column; }
   .sellos-buscador-linea .btn { justify-content: center; }
+  .sellos-modal { padding: 14px; }
+  .sellos-modal-caja { gap: 10px; padding: 17px 15px 19px; border-radius: 23px; }
+  .sellos-modal-caja::before { inset: 7px; border-radius: 17px; }
+  .sellos-modal-ico { width: 40px; height: 40px; border-radius: 12px; }
+  .sellos-modal-titulo h2 { font-size: 17px; }
+  .sellos-qr-lienzo { padding: 11px; }
+  .sellos-qr-lienzo img { width: min(66vw, 280px); }
+}
+
+/* Pantallas bajas (móvil horizontal): QR a la izquierda, texto a la derecha */
+@media (max-height: 560px) and (min-width: 560px) {
+  .sellos-modal-caja {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "cab cab"
+      "qr nota"
+      "qr texto"
+      "qr enlace";
+    align-items: center;
+    justify-items: start;
+    column-gap: 18px;
+    row-gap: 8px;
+    width: min(94vw, 620px);
+    padding: 16px 18px;
+  }
+  .sellos-modal-cab { grid-area: cab; }
+  .sellos-qr-lienzo { grid-area: qr; align-self: center; margin-top: 0; padding: 10px; }
+  .sellos-qr-lienzo img { width: min(32vw, 190px); }
+  .sellos-modal-nota { grid-area: nota; margin-top: 0; }
+  .sellos-modal-texto { grid-area: texto; max-width: none; text-align: left; }
+  .sellos-modal-enlace { grid-area: enlace; }
 }
 

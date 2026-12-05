@@ -180,12 +180,19 @@ export async function render(raiz, params, query) {
       <button class="sellos-modal-fondo" type="button" data-cerrar-qr aria-label="Cerrar el QR ampliado"></button>
       <div class="sellos-modal-caja">
         <div class="sellos-modal-cab">
-          <h2 id="sellos-qr-modal-titulo">${icoQr(18)} QR del estudio</h2>
+          <span class="sellos-modal-ico" aria-hidden="true">${icoQr(21)}</span>
+          <div class="sellos-modal-titulo">
+            <span class="sellos-modal-eyebrow">Tarjetas de sellos</span>
+            <h2 id="sellos-qr-modal-titulo">QR del estudio</h2>
+          </div>
           <button class="sellos-modal-x" type="button" data-cerrar-qr aria-label="Cerrar">${icono.equis(18)}</button>
         </div>
-        <img id="sellos-qr-grande" alt="QR ampliado para solicitar tarjetas de sellos" />
-        <p>Muéstralo o compártelo: la clienta escanea, elige su tarjeta y tú apruebas la solicitud.</p>
-        <a class="btn btn-contorno" id="sellos-enlace-grande" href="#" target="_blank"
+        <div class="sellos-qr-lienzo">
+          <img id="sellos-qr-grande" alt="QR ampliado para solicitar tarjetas de sellos" />
+        </div>
+        <p class="sellos-modal-nota">${icono.camara(15)} Acerca la cámara del teléfono al código.</p>
+        <p class="sellos-modal-texto">Muéstralo o compártelo: la clienta escanea, elige su tarjeta y tú apruebas la solicitud.</p>
+        <a class="btn btn-contorno sellos-modal-enlace" id="sellos-enlace-grande" href="#" target="_blank"
            rel="noopener noreferrer">${icono.ojo(15)} Abrir formulario</a>
       </div>
     </div>`;
