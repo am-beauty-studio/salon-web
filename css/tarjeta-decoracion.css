@@ -218,7 +218,9 @@
 /* Pendiente con cubierta (sprite img/sellos.png, 3 x 2) */
 .tj-sello[class*="tj-capa-"] {
   border-color: transparent;
-  background: url("../img/sellos.png") no-repeat transparent;
+  background-color: transparent;
+  background-image: url("../img/sellos.png");
+  background-repeat: no-repeat;
   background-size: 300% 200%;
   box-shadow: 0 3px 8px rgba(83, 47, 60, .1);
 }

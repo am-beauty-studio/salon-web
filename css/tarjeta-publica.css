@@ -1,4 +1,4 @@
-@import url("tarjeta-decoracion.css");
+@import url("tarjeta-decoracion.css?v=2");
 
 /* Tarjeta pública de la clienta: hoja aislada, sin dependencias externas. */
 :root {
