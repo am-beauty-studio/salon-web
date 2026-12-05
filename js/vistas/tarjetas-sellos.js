@@ -26,6 +26,22 @@ const ESTADOS = {
 
 const e = escapeHtml;
 
+// Iconos propios de esta vista, con el mismo trazo que js/iconos.js.
+function icoQr(t = 16) {
+  return `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><path d="M14 14h3v3h-3zM20 14v.01M20 17v.01M14 20v.01M17 20h4"/></svg>`;
+}
+
+function icoAmpliar(t = 16) {
+  return `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
+}
+
+/** Iniciales para el avatar de una solicitud (máximo dos letras). */
+function iniciales(nombre) {
+  const partes = String(nombre || "").trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return "?";
+  return partes.slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
+}
+
 function fechaHora(iso) {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return String(iso || "—");
@@ -77,43 +93,101 @@ export async function render(raiz, params, query) {
         <p class="vista-sub">Busca una clienta ya registrada para gestionar sus sellos y premios.</p>
       </div>
     </div>
-    <div class="sellos-nombre">
-      <label class="etiqueta" for="sellos-nombre">Filtrar por nombre</label>
-      <div class="campo-ico">
-        ${icono.lupa()}
-        <input class="input" id="sellos-nombre" type="search" autocomplete="off"
-               placeholder="Nombre de la clienta" aria-label="Buscar clienta por nombre" />
+    <section class="sellos-filtros" aria-labelledby="sellos-filtros-titulo">
+      <div class="sellos-panel-cab">
+        <span class="sellos-panel-ico">${icono.lupa(20)}</span>
+        <div>
+          <h2 id="sellos-filtros-titulo">Buscar clienta</h2>
+          <p>Por nombre o por teléfono. Abriremos su tarjeta activa o, si no tiene, la opción de activarla.</p>
+        </div>
       </div>
-      <div class="sellos-sugerencias" id="sellos-sugerencias"
-           role="listbox" aria-label="Clientas encontradas" hidden></div>
-    </div>
-    <form class="sellos-buscador" id="sellos-form-buscar">
-      <div class="campo-ico">
-        ${icono.lupa()}
-        <input class="input" id="sellos-telefono" type="tel" autocomplete="tel"
-               placeholder="Teléfono de la clienta" aria-label="Teléfono de la clienta" required />
+      <div class="sellos-filtros-campos">
+        <div class="sellos-nombre">
+          <label class="etiqueta" for="sellos-nombre">Nombre</label>
+          <div class="campo-ico">
+            ${icono.lupa()}
+            <input class="input" id="sellos-nombre" type="search" autocomplete="off"
+                   placeholder="Nombre de la clienta" aria-label="Buscar clienta por nombre" />
+          </div>
+          <div class="sellos-sugerencias" id="sellos-sugerencias"
+               role="listbox" aria-label="Clientas encontradas" hidden></div>
+        </div>
+        <form class="sellos-buscador" id="sellos-form-buscar">
+          <label class="etiqueta" for="sellos-telefono">Teléfono</label>
+          <div class="sellos-buscador-linea">
+            <div class="campo-ico">
+              ${icono.telefono()}
+              <input class="input" id="sellos-telefono" type="tel" autocomplete="tel"
+                     placeholder="Teléfono de la clienta" aria-label="Teléfono de la clienta" required />
+            </div>
+            <button class="btn btn-dorado" id="sellos-buscar" type="submit">${icono.lupa(15)} Buscar</button>
+          </div>
+        </form>
       </div>
-      <button class="btn btn-dorado" id="sellos-buscar" type="submit">Buscar clienta</button>
-    </form>
-    <p class="nota sellos-nota-buscar">Elige una clienta por su nombre o escribe su teléfono. Abriremos su tarjeta activa o, si no tiene, la opción de activarla.</p>
-    <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
+      <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
+    </section>
+
     <div id="sellos-aviso-sello"></div>
-    <section class="sellos-seccion sellos-estudio">
-      <h2>QR del estudio</h2>
-      <p class="nota">Las clientas lo escanean para solicitar su tarjeta. La activación la haces tú desde esta página.</p>
-      <div class="sellos-estudio-cuerpo">
-        <img id="sellos-qr-estudio" src="" width="150" height="150"
-             alt="QR para solicitar tarjetas de sellos" loading="lazy" />
-        <a class="btn btn-contorno btn-mini" id="sellos-enlace-estudio" href="#"
-           target="_blank" rel="noopener noreferrer">Abrir formulario</a>
-      </div>
-    </section>
-    <section class="sellos-seccion">
-      <h2>Solicitudes pendientes <span id="sellos-solicitudes-total"></span></h2>
-      <div id="sellos-solicitudes"><div class="vacio">Cargando solicitudes…</div></div>
-    </section>
+
     <div id="sellos-contenido">
-      <div class="vacio">Introduce un teléfono para consultar sus tarjetas.</div>
+      <div class="sellos-vacio">
+        <span class="sellos-vacio-ico">${icono.lupa(20)}</span>
+        <p>Busca una clienta para empezar</p>
+        <span>Escribe su nombre o teléfono y abriremos su tarjeta.</span>
+      </div>
+    </div>
+
+    <div class="sellos-herramientas">
+      <section class="sellos-panel" aria-labelledby="sellos-estudio-titulo">
+        <div class="sellos-panel-cab">
+          <span class="sellos-panel-ico">${icoQr(20)}</span>
+          <div>
+            <h2 id="sellos-estudio-titulo">QR del estudio</h2>
+            <p>Las clientas lo escanean para solicitar su tarjeta.</p>
+          </div>
+        </div>
+        <div class="sellos-estudio-cuerpo">
+          <button class="sellos-qr-marco" type="button" id="sellos-qr-ampliar"
+                  aria-label="Ampliar el QR del estudio" title="Ampliar el QR">
+            <img id="sellos-qr-estudio" src="" width="150" height="150"
+                 alt="QR para solicitar tarjetas de sellos" loading="lazy" />
+            <span class="sellos-qr-lupa">${icoAmpliar(12)} Ampliar</span>
+          </button>
+          <ol class="sellos-pasos">
+            <li><span>1</span>La clienta escanea el QR.</li>
+            <li><span>2</span>Elige su tarjeta y deja nombre y teléfono.</li>
+            <li><span>3</span>Tú apruebas la solicitud aquí al lado.</li>
+          </ol>
+        </div>
+        <a class="btn btn-contorno btn-mini sellos-enlace-estudio" id="sellos-enlace-estudio" href="#"
+           target="_blank" rel="noopener noreferrer">${icono.ojo(14)} Abrir formulario</a>
+      </section>
+
+      <section class="sellos-panel" aria-labelledby="sellos-pendientes-titulo">
+        <div class="sellos-panel-cab">
+          <span class="sellos-panel-ico">${icono.campana(20)}</span>
+          <div>
+            <h2 id="sellos-pendientes-titulo">Solicitudes pendientes <span class="sellos-contador" id="sellos-solicitudes-total"></span></h2>
+            <p>Aprueba o rechaza lo que llega desde el QR.</p>
+          </div>
+        </div>
+        <div id="sellos-solicitudes"><div class="vacio">Cargando solicitudes…</div></div>
+      </section>
+    </div>
+
+    <div class="sellos-modal" id="sellos-qr-modal" hidden role="dialog" aria-modal="true"
+         aria-labelledby="sellos-qr-modal-titulo">
+      <button class="sellos-modal-fondo" type="button" data-cerrar-qr aria-label="Cerrar el QR ampliado"></button>
+      <div class="sellos-modal-caja">
+        <div class="sellos-modal-cab">
+          <h2 id="sellos-qr-modal-titulo">${icoQr(18)} QR del estudio</h2>
+          <button class="sellos-modal-x" type="button" data-cerrar-qr aria-label="Cerrar">${icono.equis(18)}</button>
+        </div>
+        <img id="sellos-qr-grande" alt="QR ampliado para solicitar tarjetas de sellos" />
+        <p>Muéstralo o compártelo: la clienta escanea, elige su tarjeta y tú apruebas la solicitud.</p>
+        <a class="btn btn-contorno" id="sellos-enlace-grande" href="#" target="_blank"
+           rel="noopener noreferrer">${icono.ojo(15)} Abrir formulario</a>
+      </div>
     </div>`;
 
   function actualizarBotones() {
@@ -189,52 +263,68 @@ export async function render(raiz, params, query) {
 
   async function cargarEstudio() {
     $("#sellos-qr-estudio", raiz).src = `${apiUrl()}/tarjetas/studio/qr`;
+    $("#sellos-qr-grande", raiz).src = `${apiUrl()}/tarjetas/studio/qr`;
     try {
       const estudio = await get("/tarjetas/studio/enlace");
       const enlaceEstudio = enlaceSeguro(estudio.enlace);
       const boton = $("#sellos-enlace-estudio", raiz);
+      const botonGrande = $("#sellos-enlace-grande", raiz);
       if (enlaceEstudio) {
         boton.href = enlaceEstudio;
+        botonGrande.href = enlaceEstudio;
       } else {
         boton.hidden = true;
+        botonGrande.hidden = true;
       }
     } catch {
       $("#sellos-enlace-estudio", raiz).hidden = true;
+      $("#sellos-enlace-grande", raiz).hidden = true;
     }
   }
 
   function pintarSolicitudes() {
     const zona = $("#sellos-solicitudes", raiz);
     $("#sellos-solicitudes-total", raiz).textContent = solicitudes.length
-      ? `(${solicitudes.length})` : "";
+      ? String(solicitudes.length) : "";
     const whatsapp = avisoActivacion ? enlaceSeguro(avisoActivacion.whatsapp, true) : "";
     const enlace = avisoActivacion ? enlaceSeguro(avisoActivacion.enlace) : "";
     const avisoHtml = avisoActivacion ? `
       <div class="sellos-aviso sellos-aviso-premio">
-        <strong>Tarjeta activada para ${e(avisoActivacion.nombre)}</strong>
+        <strong>${icono.check(16)} Tarjeta activada para ${e(avisoActivacion.nombre)}</strong>
         <span class="fila-btns">
           ${whatsapp ? `<a class="btn btn-verde btn-mini" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">Enviar acceso por WhatsApp</a>` : ""}
           ${enlace ? `<a class="btn btn-contorno btn-mini" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">Abrir tarjeta</a>` : ""}
         </span>
       </div>` : "";
     if (!solicitudes.length) {
-      zona.innerHTML = `${avisoHtml}<div class="vacio">No hay solicitudes pendientes.</div>`;
+      zona.innerHTML = `${avisoHtml}
+        <div class="sellos-vacio">
+          <span class="sellos-vacio-ico">${icono.check(20)}</span>
+          <p>No hay solicitudes pendientes</p>
+          <span>Cuando una clienta escanee el QR aparecerá aquí.</span>
+        </div>`;
       return;
     }
     zona.innerHTML = `${avisoHtml}<div class="sellos-solicitudes-lista">${solicitudes.map((s) => {
       const id = Number(s.id);
       return `
         <article class="sellos-solicitud">
-          <div class="sellos-solicitud-info">
-            <strong>${e(s.cliente_nombre)}</strong>
-            <span>${e(s.tipo_nombre)} · ${e(s.cliente_telefono || "Sin teléfono")}</span>
-            <span>${e(fechaHora(s.creada_en))}</span>
+          <div class="sellos-solicitud-cab">
+            <span class="sellos-avatar" aria-hidden="true">${e(iniciales(s.cliente_nombre))}</span>
+            <div class="sellos-solicitud-info">
+              <strong>${e(s.cliente_nombre)}</strong>
+              <span class="sellos-solicitud-meta">${icono.telefono(13)}${e(s.cliente_telefono || "Sin teléfono")}</span>
+              <span class="sellos-solicitud-meta">${icono.reloj(13)}${e(fechaHora(s.creada_en))}</span>
+            </div>
+            <span class="sellos-solicitud-tipo">${icono.tarjeta(13)}${e(s.tipo_nombre)}</span>
           </div>
           <div class="sellos-solicitud-acciones">
-            <button class="btn btn-mini btn-dorado" type="button" data-aprobar="${id}">Activar tarjeta</button>
-            <input class="input" id="sellos-motivo-rechazo-${id}" maxlength="300"
-                   aria-label="Motivo de rechazo" placeholder="Motivo de rechazo" />
-            <button class="btn btn-mini btn-rojo-contorno" type="button" data-rechazar="${id}">Rechazar</button>
+            <button class="btn btn-mini btn-dorado" type="button" data-aprobar="${id}">${icono.check(14)} Activar tarjeta</button>
+            <div class="sellos-solicitud-rechazo">
+              <input class="input" id="sellos-motivo-rechazo-${id}" maxlength="300"
+                     aria-label="Motivo de rechazo" placeholder="Motivo de rechazo" />
+              <button class="btn btn-mini btn-rojo-contorno" type="button" data-rechazar="${id}">${icono.equis(14)} Rechazar</button>
+            </div>
           </div>
         </article>`;
     }).join("")}</div>`;
@@ -559,7 +649,12 @@ export async function render(raiz, params, query) {
   function pintar() {
     const contenido = $("#sellos-contenido", raiz);
     if (!datos) {
-      contenido.innerHTML = `<div class="vacio">Introduce un teléfono para consultar sus tarjetas.</div>`;
+      contenido.innerHTML = `
+        <div class="sellos-vacio">
+          <span class="sellos-vacio-ico">${icono.lupa(20)}</span>
+          <p>Busca una clienta para empezar</p>
+          <span>Escribe su nombre o teléfono y abriremos su tarjeta.</span>
+        </div>`;
       return;
     }
     const clienteId = Number(datos.cliente.id);
@@ -573,9 +668,9 @@ export async function render(raiz, params, query) {
         <div class="sellos-clienta-icono">${icono.usuario(23)}</div>
         <div>
           <h2>${e(datos.cliente.nombre)}</h2>
-          <p>${e(datos.cliente.telefono || "Sin teléfono")}</p>
+          <p>${icono.telefono(13)}${e(datos.cliente.telefono || "Sin teléfono")}</p>
         </div>
-        <a class="btn btn-mini btn-contorno" href="#/clientes/${clienteId}">Ver ficha</a>
+        <a class="btn btn-mini btn-contorno" href="#/clientes/${clienteId}">${icono.usuario(14)} Ver ficha</a>
       </section>
 
       <section class="sellos-acceso">
@@ -584,29 +679,31 @@ export async function render(raiz, params, query) {
           <span>Código: <code>${e(datos.codigo)}</code></span>
         </div>
         <div class="sellos-acceso-datos">
-          <h2>Acceso de la clienta</h2>
+          <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.candado(15)}</span>Acceso de la clienta</h2>
           <p>Puede abrir su tarjeta con este enlace privado o escaneando el QR.</p>
           <div class="fila-btns">
-            ${enlace ? `<a class="btn btn-contorno" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">Abrir tarjeta pública</a>` : ""}
-            ${whatsapp ? `<a class="btn btn-verde" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">Enviar su tarjeta por WhatsApp</a>` : `<span class="nota">No hay WhatsApp disponible.</span>`}
+            ${enlace ? `<a class="btn btn-contorno" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">${icono.ojo(15)} Abrir tarjeta pública</a>` : ""}
+            ${whatsapp ? `<a class="btn btn-verde" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">${icono.telefono(15)} Enviar su tarjeta por WhatsApp</a>` : `<span class="nota">No hay WhatsApp disponible.</span>`}
           </div>
           <div class="sellos-regenerar">
             <label class="etiqueta" for="sellos-motivo-regenerar">Motivo para regenerar el código</label>
             <input class="input" id="sellos-motivo-regenerar" maxlength="300"
                    placeholder="Por ejemplo: enlace compartido por error" />
-            <button class="btn btn-mini btn-rojo-contorno" id="sellos-regenerar" type="button">Regenerar código</button>
+            <button class="btn btn-mini btn-rojo-contorno" id="sellos-regenerar" type="button">${icono.repetir(14)} Regenerar código</button>
             <p class="nota">El código y el QR anteriores dejarán de funcionar.</p>
           </div>
         </div>
       </section>
 
       <section class="sellos-seccion" id="sellos-activar">
-        <h2>Activar una tarjeta</h2>
+        <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.mas(15)}</span>Activar una tarjeta</h2>
         <div class="sellos-tipos">
           ${tipos.map((tipo) => {
             const enCurso = tarjetas.some((tarjeta) => tarjeta.slug === tipo.slug && tarjeta.estado !== "canjeada");
+            const medallon = iconosServicio({ slug: tipo.slug, nombre: tipo.nombre })[0];
             return `
               <div class="sellos-tipo">
+                <img class="sellos-tipo-ico" src="img/ico-${e(medallon)}.webp" alt="" width="42" height="42" loading="lazy" />
                 <div><strong>${e(tipo.nombre)}</strong><span>${e(tipo.meta)} sellos · ${e(tipo.premio)}</span></div>
                 <button class="btn btn-mini ${enCurso ? "btn-contorno" : "btn-dorado"}" type="button"
                         data-activar="${e(tipo.slug)}" data-deshabilitado="${enCurso}" ${enCurso ? "disabled" : ""}>${enCurso ? "En curso" : "Activar"}</button>
@@ -616,10 +713,14 @@ export async function render(raiz, params, query) {
       </section>
 
       <section class="sellos-seccion" id="sellos-tarjetas">
-        <h2>Tarjetas de la clienta</h2>
+        <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.tarjeta(15)}</span>Tarjetas de la clienta</h2>
         ${tarjetas.length
           ? `<div class="sellos-lista">${tarjetas.map(htmlTarjeta).join("")}</div>`
-          : `<div class="vacio">Todavía no tiene tarjetas. Activa un tipo para empezar.</div>`}
+          : `<div class="sellos-vacio">
+               <span class="sellos-vacio-ico">${icono.tarjeta(20)}</span>
+               <p>Todavía no tiene tarjetas</p>
+               <span>Activa un tipo arriba para empezar.</span>
+             </div>`}
       </section>`;
 
     contenido.querySelectorAll("[data-activar]").forEach((boton) => {
@@ -724,8 +825,11 @@ export async function render(raiz, params, query) {
       zona.innerHTML = lista.map((clienta) => `
         <button class="sellos-sugerencia" type="button" role="option"
                 data-nombre="${e(clienta.nombre)}" data-telefono="${e(clienta.telefono || "")}">
-          <strong>${e(clienta.nombre)}</strong>
-          <span>${e(clienta.telefono || "Sin teléfono")}</span>
+          <span class="sellos-sugerencia-ico" aria-hidden="true">${icono.usuario(15)}</span>
+          <span class="sellos-sugerencia-texto">
+            <strong>${e(clienta.nombre)}</strong>
+            <span>${e(clienta.telefono || "Sin teléfono")}</span>
+          </span>
         </button>`).join("");
       zona.querySelectorAll("[data-nombre]").forEach((boton) => {
         boton.onclick = () => elegirClienta(boton.dataset.nombre, boton.dataset.telefono);
@@ -766,6 +870,36 @@ export async function render(raiz, params, query) {
   $("#sellos-form-buscar", raiz).onsubmit = (evento) => {
     evento.preventDefault();
     buscarPorTelefono($("#sellos-telefono", raiz).value);
+  };
+
+  // Lupa del QR del estudio: se abre en grande para escanear desde lejos.
+  const modalQr = $("#sellos-qr-modal", raiz);
+  let focoAntesQr = null;
+
+  function abrirQr() {
+    focoAntesQr = document.activeElement;
+    modalQr.hidden = false;
+    modalQr.querySelector(".sellos-modal-x")?.focus();
+  }
+
+  function cerrarQr() {
+    if (modalQr.hidden) return;
+    modalQr.hidden = true;
+    const anterior = focoAntesQr && document.contains(focoAntesQr)
+      ? focoAntesQr
+      : $("#sellos-qr-ampliar", raiz);
+    anterior?.focus({ preventScroll: true });
+  }
+
+  $("#sellos-qr-ampliar", raiz).onclick = abrirQr;
+  modalQr.querySelectorAll("[data-cerrar-qr]").forEach((boton) => {
+    boton.onclick = cerrarQr;
+  });
+  modalQr.onkeydown = (evento) => {
+    if (evento.key === "Escape") {
+      evento.preventDefault();
+      cerrarQr();
+    }
   };
 
   cargarEstudio();
