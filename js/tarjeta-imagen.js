@@ -458,7 +458,10 @@ export async function compartirImagen(imagen, mensaje, whatsapp) {
   }
   descargarImagen(imagen);
   if (whatsapp) {
-    window.open(whatsapp, "_blank", "noopener");
+    const win = window.open(whatsapp, "_blank", "noopener");
+    if (!win) {
+      return "whatsapp-bloqueado";
+    }
     return "descargada";
   }
   return "sin-whatsapp";
