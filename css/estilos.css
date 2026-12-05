@@ -8055,6 +8055,29 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .sellos-aviso:empty { display: none; }
 .sellos-aviso strong { display: inline-flex; align-items: center; gap: 6px; }
 .sellos-aviso-premio { border-color: var(--gold); background: #fbedf2; color: var(--gold-dark); }
+.sellos-aviso-tarjeta { align-items: stretch; flex-direction: column; }
+.sellos-aviso-cab { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; }
+.sellos-aviso-texto { display: grid; gap: 3px; min-width: 0; }
+.sellos-aviso-texto > span { color: var(--muted); font-size: 12px; }
+.sellos-aviso-mini {
+  flex-shrink: 0;
+  width: 180px;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(83, 47, 60, .14);
+}
+.sellos-aviso-acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 0;
+}
+.sellos-aviso-acciones .btn { width: 100%; min-width: 0; justify-content: center; flex: none; }
+.sellos-aviso-acciones .sellos-aviso-ancho { grid-column: 1 / -1; }
+.sellos-aviso-tarjeta .nota { color: var(--muted); font-size: 11px; }
 
 @media (max-width: 900px) {
   .sellos-herramientas { grid-template-columns: 1fr; }
@@ -8083,6 +8106,9 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   .sellos-punto { width: 29px; height: 29px; }
   .sellos-anular-sello { align-items: stretch; flex-direction: column; }
   .sellos-aviso { align-items: stretch; flex-direction: column; text-align: center; }
+  .sellos-aviso-cab { flex-direction: column-reverse; }
+  .sellos-aviso-mini { width: 100%; max-width: 100%; }
+  .sellos-aviso-acciones { grid-template-columns: 1fr; }
   .sellos-buscador-linea { align-items: stretch; flex-direction: column; }
   .sellos-buscador-linea .btn { justify-content: center; }
   .sellos-modal { padding: 14px; }

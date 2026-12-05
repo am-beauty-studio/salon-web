@@ -8,6 +8,9 @@ import { icono } from "../iconos.js?v=66";
 import {
   CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,
 } from "../tarjeta-visual.js?v=1";
+import {
+  compartirImagen, crearImagenTarjeta, descargarImagen, liberarImagen,
+} from "../tarjeta-imagen.js?v=2";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -62,6 +65,16 @@ function enlaceSeguro(valor, soloWhatsapp = false) {
     return protocoloValido && hostValido ? url.href : "";
   } catch {
     return "";
+  }
+}
+
+/** Enlace público sin el código personal, para imprimirlo en la foto. */
+function urlPublica(enlace) {
+  try {
+    const url = new URL(enlace);
+    return `${url.host}${url.pathname}`;
+  } catch {
+    return "tarjeta.html";
   }
 }
 
@@ -289,19 +302,63 @@ export async function render(raiz, params, query) {
     }
   }
 
+  function enlazarAvisoActivacion(zona) {
+    const botonCompartir = zona.querySelector("[data-compartir-tarjeta]");
+    if (botonCompartir) {
+      botonCompartir.onclick = async () => {
+        const imagen = avisoActivacion?.imagen;
+        if (!imagen) return;
+        botonCompartir.disabled = true;
+        try {
+          const resultado = await compartirImagen(
+            imagen,
+            avisoActivacion.mensaje || "",
+            enlaceSeguro(avisoActivacion.whatsapp, true),
+          );
+          if (resultado === "descargada") {
+            aviso("Descargamos la foto. Adjúntala en WhatsApp: el mensaje ya lleva el enlace.", "ok");
+          } else if (resultado === "sin-whatsapp") {
+            aviso("Foto descargada. Compártela con la clienta.", "ok");
+          }
+        } catch (error) {
+          mostrarError(error);
+        } finally {
+          botonCompartir.disabled = false;
+        }
+      };
+    }
+    const botonDescargar = zona.querySelector("[data-descargar-tarjeta]");
+    if (botonDescargar) {
+      botonDescargar.onclick = () => {
+        if (avisoActivacion?.imagen) descargarImagen(avisoActivacion.imagen);
+      };
+    }
+  }
+
   function pintarSolicitudes() {
     const zona = $("#sellos-solicitudes", raiz);
     $("#sellos-solicitudes-total", raiz).textContent = solicitudes.length
       ? String(solicitudes.length) : "";
     const whatsapp = avisoActivacion ? enlaceSeguro(avisoActivacion.whatsapp, true) : "";
     const enlace = avisoActivacion ? enlaceSeguro(avisoActivacion.enlace) : "";
+    const imagen = avisoActivacion?.imagen?.url || "";
     const avisoHtml = avisoActivacion ? `
-      <div class="sellos-aviso sellos-aviso-premio">
-        <strong>${icono.check(16)} Tarjeta activada para ${e(avisoActivacion.nombre)}</strong>
-        <span class="fila-btns">
-          ${whatsapp ? `<a class="btn btn-verde btn-mini" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">Enviar acceso por WhatsApp</a>` : ""}
-          ${enlace ? `<a class="btn btn-contorno btn-mini" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">Abrir tarjeta</a>` : ""}
-        </span>
+      <div class="sellos-aviso sellos-aviso-premio sellos-aviso-tarjeta">
+        <div class="sellos-aviso-cab">
+          <div class="sellos-aviso-texto">
+            <strong>${icono.check(16)} Tarjeta activada para ${e(avisoActivacion.nombre)}</strong>
+            <span>La foto de su tarjeta está lista para enviarla con el mensaje y el enlace.</span>
+          </div>
+          ${imagen ? `<img class="sellos-aviso-mini" src="${e(imagen)}" width="180" height="116"
+                       alt="Vista previa de la tarjeta de ${e(avisoActivacion.nombre)}" />` : ""}
+        </div>
+        <div class="fila-btns sellos-aviso-acciones">
+          ${imagen && whatsapp ? `<button class="btn btn-verde btn-mini sellos-aviso-ancho" type="button" data-compartir-tarjeta>${icono.telefono(14)} Enviar tarjeta por WhatsApp</button>` : ""}
+          ${whatsapp ? `<a class="btn ${imagen ? "btn-contorno" : "btn-verde"} btn-mini" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">Solo el enlace</a>` : ""}
+          ${imagen ? `<button class="btn btn-contorno btn-mini" type="button" data-descargar-tarjeta>${icono.camara(14)} Descargar foto</button>` : ""}
+          ${enlace ? `<a class="btn btn-contorno btn-mini sellos-aviso-ancho" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">Abrir tarjeta</a>` : ""}
+        </div>
+        ${imagen ? `<span class="nota">Si el navegador no abre la hoja de compartir, se descargará la foto para adjuntarla en WhatsApp.</span>` : ""}
       </div>` : "";
     if (!solicitudes.length) {
       zona.innerHTML = `${avisoHtml}
@@ -310,6 +367,7 @@ export async function render(raiz, params, query) {
           <p>No hay solicitudes pendientes</p>
           <span>Cuando una clienta escanee el QR aparecerá aquí.</span>
         </div>`;
+      enlazarAvisoActivacion(zona);
       return;
     }
     zona.innerHTML = `${avisoHtml}<div class="sellos-solicitudes-lista">${solicitudes.map((s) => {
@@ -335,6 +393,7 @@ export async function render(raiz, params, query) {
           </div>
         </article>`;
     }).join("")}</div>`;
+    enlazarAvisoActivacion(zona);
 
     zona.querySelectorAll("[data-aprobar]").forEach((boton) => {
       boton.onclick = async () => {
@@ -345,14 +404,42 @@ export async function render(raiz, params, query) {
           "Sí, activar"))) return;
         ejecutar(async () => {
           const respuesta = await post(`/tarjetas/staff/solicitudes/${id}/activar`);
+          const tarjeta = respuesta.tarjeta || {};
+          const nombreClienta = respuesta.cliente_nombre
+            || solicitud?.cliente_nombre || "la clienta";
+          let imagen = null;
+          try {
+            imagen = await crearImagenTarjeta({
+              cliente: nombreClienta,
+              telefono: respuesta.cliente_telefono || solicitud?.cliente_telefono || "",
+              nombre: tarjeta.nombre || solicitud?.tipo_nombre || "Tarjeta de sellos",
+              slug: tarjeta.slug || solicitud?.tipo || "",
+              meta: tarjeta.meta,
+              premio: tarjeta.premio || "",
+              icono: tarjeta.icono || "check",
+              capa: tarjeta.capa || "",
+              sellos: tarjeta.sellos || 0,
+              urlPublica: urlPublica(respuesta.enlace || ""),
+            });
+          } catch {
+            imagen = null;
+          }
+          liberarImagen(avisoActivacion?.imagen);
           avisoActivacion = {
-            nombre: solicitud?.cliente_nombre || "la clienta",
+            nombre: nombreClienta,
             whatsapp: respuesta.whatsapp,
             enlace: respuesta.enlace,
+            mensaje: respuesta.mensaje || "",
+            imagen,
           };
           await cargarSolicitudes();
           if (datos) await recargar();
-          aviso("Tarjeta activada. Envía el acceso por WhatsApp.", "ok");
+          aviso(
+            imagen
+              ? "Tarjeta activada. La foto está lista para enviarla por WhatsApp."
+              : "Tarjeta activada. Envía el acceso por WhatsApp.",
+            "ok",
+          );
         });
       };
     });
