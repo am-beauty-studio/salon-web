@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { montar as montarTarjetas } from "./panel-tarjetas.js?v=9";
+import { montar as montarTarjetas } from "./panel-tarjetas.js?v=10";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
@@ -416,12 +416,14 @@ export async function render(raiz) {
     </div>
 
     <div class="dash-card">
-      <div class="dash-cab">
-        <div>
-          <h2>Control de tarjetas de sellos</h2>
-          <p>Edita premios, sellos y catálogo, y revisa las tarjetas de tus clientas.</p>
+      <div class="dash-cab dash-cab-banda">
+        <div class="dash-cab-titulo">
+          <span class="dash-kpi-ico">${icono.tarjeta(19)}</span>
+          <div>
+            <h2>Control de tarjetas de sellos</h2>
+            <p>Revisa las tarjetas de tus clientas y edita premios, sellos y catálogo.</p>
+          </div>
         </div>
-        <a class="btn btn-mini btn-contorno" href="#/personal">${icono.tarjeta(14)} Ir a Personal</a>
       </div>
       <div id="panel-tarjetas"><div class="dash-vacio">Cargando tarjetas…</div></div>
     </div>

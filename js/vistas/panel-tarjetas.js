@@ -1,8 +1,8 @@
 // Panel de control · Tarjetas de sellos.
-// Pestaña 1: editar el catálogo DIRECTAMENTE SOBRE cada tarjeta (nombre, sellos,
-// premio, símbolo, cubierta y si admite nuevas activaciones), con la misma
-// decoración que ve la clienta. Pestaña 2: tarjetas de las clientas, con acceso
-// directo a Personal y eliminación definitiva.
+// Pestaña 1 (inicial): tarjetas de las clientas, con acceso directo a Personal
+// y eliminación definitiva. Pestaña 2: editar el catálogo DIRECTAMENTE SOBRE
+// cada tarjeta (nombre, sellos, premio, símbolo, cubierta y si admite nuevas
+// activaciones), con la misma decoración que ve la clienta.
 
 import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
@@ -47,13 +47,12 @@ export async function montar(raiz) {
 
   raiz.innerHTML = `
     <div class="panel-tabs" role="tablist" aria-label="Control de tarjetas de sellos">
-      <button class="panel-tab activo" type="button" role="tab" data-ptab="editar"
-              aria-selected="true" aria-controls="ptab-editar">Editar mis tarjetas</button>
-      <button class="panel-tab" type="button" role="tab" data-ptab="clientes"
-              aria-selected="false" aria-controls="ptab-clientes">Clientes con tarjetas</button>
+      <button class="panel-tab activo" type="button" role="tab" data-ptab="clientes"
+              aria-selected="true" aria-controls="ptab-clientes">Clientes con tarjetas</button>
+      <button class="panel-tab" type="button" role="tab" data-ptab="editar"
+              aria-selected="false" aria-controls="ptab-editar">Editar mis tarjetas</button>
     </div>
-    <div id="ptab-editar" role="tabpanel"><div class="dash-vacio">Cargando tarjetas…</div></div>
-    <div id="ptab-clientes" class="oculto" role="tabpanel">
+    <div id="ptab-clientes" role="tabpanel">
       <div class="pt-filtros pe-filtros">
         <select class="input" id="pt-filtro-tipo" aria-label="Filtrar por tipo">
           <option value="">Todos los tipos</option>
@@ -67,7 +66,8 @@ export async function montar(raiz) {
         <button class="btn btn-mini btn-contorno" id="pt-recargar" type="button">Actualizar</button>
       </div>
       <div id="pt-lista"><div class="dash-vacio">Cargando tarjetas…</div></div>
-    </div>`;
+    </div>
+    <div id="ptab-editar" class="oculto" role="tabpanel"><div class="dash-vacio">Cargando tarjetas…</div></div>`;
 
   async function ejecutar(accion) {
     if (ocupado) return;
@@ -482,9 +482,10 @@ export async function montar(raiz) {
     pintarListado();
   }
 
-  // La pestaña de clientas se carga la primera vez que se abre, para que el
-  // Panel no dispare todas las peticiones a la vez.
+  // Pestaña inicial: clientes con tarjeta. Se pide al abrir el Panel junto con
+  // los tipos del catálogo, que alimentan el filtro y el editor.
   let clientesCargadas = false;
+  let tiposCargados = false;
 
   raiz.querySelectorAll("[data-ptab]").forEach((boton) => {
     boton.onclick = () => {
@@ -494,12 +495,17 @@ export async function montar(raiz) {
         otro.classList.toggle("activo", seleccionado);
         otro.setAttribute("aria-selected", String(seleccionado));
       });
-      $("#ptab-editar", raiz).classList.toggle("oculto", activa !== "editar");
       $("#ptab-clientes", raiz).classList.toggle("oculto", activa !== "clientes");
+      $("#ptab-editar", raiz).classList.toggle("oculto", activa !== "editar");
       if (activa === "clientes" && !clientesCargadas) {
         clientesCargadas = true;
         zonaCargando($("#pt-lista", raiz), "Cargando tarjetas…");
         cargarTarjetas();
+      }
+      if (activa === "editar" && !tiposCargados) {
+        tiposCargados = true;
+        zonaCargando($("#ptab-editar", raiz), "Cargando tarjetas…");
+        cargarTipos();
       }
     };
   });
@@ -508,5 +514,8 @@ export async function montar(raiz) {
   $("#pt-filtro-tipo", raiz).onchange = () => ejecutar(cargarTarjetas);
   $("#pt-filtro-estado", raiz).onchange = () => ejecutar(cargarTarjetas);
 
-  await cargarTipos();
+  clientesCargadas = true;
+  tiposCargados = true;
+  zonaCargando($("#pt-lista", raiz), "Cargando tarjetas…");
+  await Promise.all([cargarTarjetas(), cargarTipos()]);
 }
