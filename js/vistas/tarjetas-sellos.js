@@ -10,7 +10,7 @@ import {
 } from "../tarjeta-visual.js?v=1";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, liberarImagen,
-} from "../tarjeta-imagen.js?v=2";
+} from "../tarjeta-imagen.js?v=3";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -89,6 +89,8 @@ export async function render(raiz, params, query) {
   const tipos = await get("/tarjetas/tipos");
   let datos = null;
   let telefono = "";
+  // Cuando se llega desde un aviso de sello automático se busca por cita.
+  let citaActual = null;
   let ocupado = false;
   let avisoSello = null;
   // El UUID sobrevive a un fallo y solo se reutiliza si cita y motivo no cambian.
@@ -258,7 +260,10 @@ export async function render(raiz, params, query) {
   }
 
   async function recargar() {
-    datos = await get(`/tarjetas/staff/buscar?telefono=${encodeURIComponent(telefono)}`);
+    const url = citaActual
+      ? `/tarjetas/staff/buscar?cita_id=${encodeURIComponent(citaActual)}`
+      : `/tarjetas/staff/buscar?telefono=${encodeURIComponent(telefono)}`;
+    datos = await get(url);
     pintar();
   }
 
@@ -319,6 +324,8 @@ export async function render(raiz, params, query) {
             aviso("Descargamos la foto. Adjúntala en WhatsApp: el mensaje ya lleva el enlace.", "ok");
           } else if (resultado === "sin-whatsapp") {
             aviso("Foto descargada. Compártela con la clienta.", "ok");
+          } else if (resultado === "whatsapp-bloqueado") {
+            aviso("El bloqueador de ventanas impidió abrir WhatsApp. Por favor, permite pop-ups para este sitio o haz clic en el enlace de WhatsApp manualmente.", "warning");
           }
         } catch (error) {
           mostrarError(error);
@@ -868,6 +875,7 @@ export async function render(raiz, params, query) {
       mostrarError({ message: "Escribe el teléfono de una clienta registrada." });
       return;
     }
+    citaActual = null;
     telefono = numero;
     datos = null;
     avisoSello = null;
@@ -881,6 +889,31 @@ export async function render(raiz, params, query) {
     }, () => {
       destinoAlCargar = false;
       datos = null;
+      pintar();
+    });
+  }
+
+  // Llega desde un aviso de sello automático: abre la clienta de esa cita.
+  function buscarPorCita(valor) {
+    if (ocupado) return;
+    const id = Number(valor) || 0;
+    if (!id) return;
+    citaActual = id;
+    datos = null;
+    avisoSello = null;
+    operaciones.clear();
+    pintarAvisoSello();
+    pintar();
+    destinoAlCargar = true;
+    ejecutar(async () => {
+      await recargar();
+      telefono = datos?.cliente?.telefono || "";
+      if (telefono) $("#sellos-telefono", raiz).value = telefono;
+      irAlDestino();
+    }, () => {
+      destinoAlCargar = false;
+      datos = null;
+      citaActual = null;
       pintar();
     });
   }
@@ -998,9 +1031,13 @@ export async function render(raiz, params, query) {
 
   cargarEstudio();
   cargarSolicitudes();
-  // Desde el Panel se puede llegar con el teléfono ya elegido.
+  // Desde el Panel se puede llegar con el teléfono ya elegido; desde un aviso
+  // de sello automático se llega con la cita para abrir la clienta.
+  const citaInicial = query?.get("cita") || "";
   const telefonoInicial = query?.get("telefono") || "";
-  if (telefonoInicial) {
+  if (citaInicial) {
+    buscarPorCita(citaInicial);
+  } else if (telefonoInicial) {
     $("#sellos-telefono", raiz).value = telefonoInicial;
     buscarPorTelefono(telefonoInicial);
   }

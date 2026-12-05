@@ -16,6 +16,7 @@ const ICONO_TIPO = {
   cita_adicional: icono.mas(18),
   cita_pendiente: icono.reloj(18),
   tarjeta_solicitud: icono.tarjeta(18),
+  tarjeta_sello: icono.check(18),
 };
 
 // Tipos que cada usuaria puede activar o desactivar en su cuenta.
@@ -61,6 +62,12 @@ const AJUSTES = [
     clave: "tarjeta_solicitud",
     titulo: "Solicitudes de tarjetas",
     detalle: "Cuando una clienta pide su tarjeta desde el QR del estudio.",
+    soloAdmin: true,
+  },
+  {
+    clave: "tarjeta_sello",
+    titulo: "Sellos automáticos",
+    detalle: "Mostrar avisos cuando se añaden sellos automáticamente por citas completadas.",
     soloAdmin: true,
   },
 ];
@@ -375,10 +382,13 @@ async function pintar(raiz) {
           await patch(`/notificaciones/${id}/leer`, {});
         } catch { /* si falla, igual se abre la cita */ }
       }
-      if (citaId) {
-        location.hash = `#/cita/${citaId}`;
+      if (fila.dataset.tipo === "tarjeta_sello" && citaId) {
+        // Sello automático: abrir Personal con la clienta de esa cita cargada.
+        location.hash = `#/personal?cita=${citaId}`;
       } else if (fila.dataset.tipo === "tarjeta_solicitud") {
         location.hash = "#/personal";
+      } else if (citaId) {
+        location.hash = `#/cita/${citaId}`;
       } else {
         await pintar(raiz);
       }
