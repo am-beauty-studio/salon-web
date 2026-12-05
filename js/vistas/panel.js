@@ -428,10 +428,13 @@ export async function render(raiz) {
 
     ${esSuper ? `
     <div class="dash-card panel-accesos-card">
-      <div class="dash-cab">
-        <div>
-          <h2>Control de acceso</h2>
-          <p>Quién está en línea y cuántas veces se ha entrado hoy. El contador se reinicia a las 0:00.</p>
+      <div class="dash-cab dash-cab-banda">
+        <div class="dash-cab-titulo">
+          <span class="dash-kpi-ico">${icono.escudo(19)}</span>
+          <div>
+            <h2>Control de acceso</h2>
+            <p>Quién está en línea y cuántas veces se ha entrado hoy. El contador se reinicia a las 0:00.</p>
+          </div>
         </div>
         <div class="acceso-cab-acciones">
           <button class="btn btn-mini btn-suave" id="panel-accesos-refresh" type="button">
@@ -448,10 +451,13 @@ export async function render(raiz) {
     </div>` : ""}
 
     <div class="dash-card">
-      <div class="dash-cab">
-        <div>
-          <h2>Buscar citas</h2>
-          <p>Filtra por categoría y busca la cita que quieras reabrir o eliminar.</p>
+      <div class="dash-cab dash-cab-banda">
+        <div class="dash-cab-titulo">
+          <span class="dash-kpi-ico">${icono.lupa(19)}</span>
+          <div>
+            <h2>Buscar citas</h2>
+            <p>Filtra por categoría y busca la cita que quieras reabrir o eliminar.</p>
+          </div>
         </div>
         <span class="contador" id="panel-contador" aria-live="polite"></span>
       </div>
