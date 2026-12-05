@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#FDF7F9" />
   <title>Mi tarjeta · AM Luxury Beauty Studio</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/tarjeta-publica.css?v=11" />
-  <script type="module" src="js/tarjeta-publica.js?v=11"></script>
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=12" />
+  <script type="module" src="js/tarjeta-publica.js?v=12"></script>
 </head>
 <body>
   <main class="tp-pagina">
@@ -55,11 +55,27 @@
       <p class="tp-registro-intro">Déjanos tus datos y elige tu tarjeta. Te avisaremos por WhatsApp cuando esté lista.</p>
       <form id="tp-form-registro">
         <label for="tp-nombre">Tu nombre</label>
-        <input id="tp-nombre" type="text" maxlength="100" autocomplete="name" required />
+        <div class="tp-control">
+          <span class="tp-control-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="3.6" />
+              <path d="M4.8 19.4c.7-3.1 3.7-5 7.2-5s6.5 1.9 7.2 5" />
+            </svg>
+          </span>
+          <input id="tp-nombre" type="text" maxlength="100" autocomplete="name" placeholder="Ej.: Ana María Pérez" required />
+        </div>
         <label for="tp-telefono">Tu teléfono (WhatsApp)</label>
-        <input id="tp-telefono" type="tel" maxlength="30" autocomplete="tel" required />
-        <label for="tp-tipo">Tarjeta que quieres</label>
-        <select id="tp-tipo" required></select>
+        <div class="tp-control">
+          <span class="tp-control-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.4 3.6h2.1l1.2 3.4-1.8 1.3a11.5 11.5 0 0 0 5 5l1.3-1.8 3.4 1.2v2.1c0 2.4-1.9 4.3-4.3 4.3A13.3 13.3 0 0 1 4.1 7.9c0-2.4 1.9-4.3 4.3-4.3Z" />
+            </svg>
+          </span>
+          <input id="tp-telefono" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Ej.: +53 5551 2345" required />
+        </div>
+        <span class="tp-campo-etq" id="tp-tipo-etq">Tarjeta que quieres</span>
+        <div class="tp-tipos" id="tp-tipos" role="radiogroup" aria-labelledby="tp-tipo-etq"></div>
+        <p class="tp-tipos-espera" id="tp-tipos-espera">Cargando tarjetas…</p>
         <div class="tp-trampa" aria-hidden="true">
           <label for="tp-empresa">Empresa</label>
           <input id="tp-empresa" type="text" tabindex="-1" autocomplete="off" />

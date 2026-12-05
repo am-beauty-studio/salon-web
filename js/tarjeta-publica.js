@@ -176,7 +176,8 @@ async function iniciar() {
   const seccionAcceso = document.querySelector(".tp-acceso");
   const registro = document.getElementById("tp-registro");
   const formulario = document.getElementById("tp-form-registro");
-  const seleccionTipo = document.getElementById("tp-tipo");
+  const contenedorTipos = document.getElementById("tp-tipos");
+  const esperaTipos = document.getElementById("tp-tipos-espera");
   const medallonesRegistro = document.getElementById("tp-registro-medallones");
   const premioRegistro = document.getElementById("tp-registro-premio");
   const botonSolicitar = document.getElementById("tp-solicitar");
@@ -185,9 +186,14 @@ async function iniciar() {
   let tiposCargados = false;
   let catalogo = [];
 
+  function tipoElegido() {
+    const marcado = contenedorTipos.querySelector('input[name="tipo"]:checked');
+    return marcado ? marcado.value : "";
+  }
+
   // La solicitud se muestra como una tarjeta: medallón del servicio y su premio.
   function pintarSolicitud() {
-    const tipo = catalogo.find((t) => t.slug === seleccionTipo.value) || catalogo[0] || null;
+    const tipo = catalogo.find((t) => t.slug === tipoElegido()) || catalogo[0] || null;
     const iconos = tipo ? iconosServicio(tipo) : ["full-service"];
     medallonesRegistro.replaceChildren();
     iconos.forEach((nombre) => {
@@ -199,7 +205,7 @@ async function iniciar() {
     medallonesRegistro.classList.toggle("tj-doble", iconos.length > 1);
     premioRegistro.textContent = (tipo && tipo.premio) || "Un detalle especial para ti";
   }
-  seleccionTipo.addEventListener("change", pintarSolicitud);
+  contenedorTipos.addEventListener("change", pintarSolicitud);
 
   async function cargarTipos() {
     if (tiposCargados) return;
@@ -216,15 +222,38 @@ async function iniciar() {
       const tipos = Array.isArray(lista) ? lista : [];
       if (!tipos.length) throw new Error("tipos");
       catalogo = tipos;
-      seleccionTipo.replaceChildren();
-      tipos.forEach((tipo) => {
-        const opcion = nodo("option", "", `${tipo.nombre} · ${tipo.meta} sellos`);
-        opcion.value = tipo.slug;
-        seleccionTipo.appendChild(opcion);
+      contenedorTipos.replaceChildren();
+      tipos.forEach((tipo, indice) => {
+        // Cada opción es una tarjeta pequeña con el medallón del servicio.
+        const etiqueta = nodo("label", "tp-tipo");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "tipo";
+        radio.value = tipo.slug;
+        radio.required = true;
+        radio.checked = indice === 0;
+        const caja = nodo("span", "tp-tipo-caja");
+        const medallones = nodo("span", "tp-tipo-medallones");
+        iconosServicio(tipo).forEach((nombre) => {
+          const medallon = nodo("img");
+          medallon.src = `img/ico-${nombre}.webp`;
+          medallon.alt = "";
+          medallones.appendChild(medallon);
+        });
+        const textos = nodo("span", "tp-tipo-textos");
+        textos.append(
+          nodo("strong", "", tipo.nombre),
+          nodo("span", "", `${tipo.meta} sellos`)
+        );
+        caja.append(medallones, textos);
+        etiqueta.append(radio, caja);
+        contenedorTipos.appendChild(etiqueta);
       });
+      esperaTipos.hidden = true;
       pintarSolicitud();
     } catch {
       tiposCargados = false;
+      esperaTipos.hidden = true;
       error.textContent = "No pudimos cargar las tarjetas. Inténtalo más tarde.";
       error.hidden = false;
     }
@@ -256,7 +285,7 @@ async function iniciar() {
         body: JSON.stringify({
           nombre,
           telefono,
-          tipo: seleccionTipo.value,
+          tipo: tipoElegido(),
           empresa: document.getElementById("tp-empresa").value,
         }),
         cache: "no-store",
