@@ -297,7 +297,7 @@ body::before, body::after {
 }
 
 /* Tarjetas auxiliares (acceso, registro, avisos): papel con marco dorado y rosa en la esquina */
-.tp-acceso, .tp-registro, .tp-registro-ok, .tp-cargando, .tp-error, .tp-vacio {
+.tp-acceso, .tp-registro-ok, .tp-cargando, .tp-error, .tp-vacio {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(217, 181, 90, .55);
@@ -305,7 +305,7 @@ body::before, body::after {
   background: linear-gradient(155deg, #fffdfb 0%, #fff6f9 60%, #fdecf2 100%);
   box-shadow: 0 14px 30px rgba(83, 47, 60, .09);
 }
-.tp-acceso::before, .tp-registro::before {
+.tp-acceso::before {
   position: absolute;
   top: -16px;
   right: -14px;
@@ -316,7 +316,7 @@ body::before, body::after {
   content: "";
   pointer-events: none;
 }
-.tp-acceso::after, .tp-registro::after {
+.tp-acceso::after {
   position: absolute;
   bottom: -10px;
   left: -10px;
@@ -328,10 +328,8 @@ body::before, body::after {
   content: "";
   pointer-events: none;
 }
-.tp-acceso > *, .tp-registro > * { position: relative; z-index: 1; }
+.tp-acceso > * { position: relative; z-index: 1; }
 .tp-acceso { padding: 18px 18px 20px; }
-.tp-registro { padding: 22px 20px 24px; }
-.tp-registro h2 { padding-right: 36px; }
 .tp-acceso input, .tp-registro input, .tp-registro select { border-radius: 13px; }
 
 /* Botones: rosa con brillo dorado */
@@ -401,8 +399,67 @@ body::before, body::after {
 @media (prefers-reduced-motion: no-preference) {
   .tp-marca::before, .tp-marca::after { animation: tj-mecer 6.5s ease-in-out infinite; }
   .tp-marca::after { animation-delay: -2.5s; }
-  .tp-acceso::before, .tp-registro::before { animation: tp-girar 12s ease-in-out infinite; }
+  .tp-acceso::before { animation: tp-girar 12s ease-in-out infinite; }
   @keyframes tp-girar { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
   .tp-cargando::before { animation: tp-latir 1.2s ease-in-out infinite; }
   @keyframes tp-latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+}
+
+/* ============================================================
+   Formulario de solicitud con el mismo aspecto que una tarjeta:
+   papel rosa, marco dorado, hojas, perlas, medallón y premio.
+   ============================================================ */
+.tp-registro.tj {
+  max-width: 520px;
+  margin: 0 auto 18px;
+  padding: 30px 24px 26px;
+  border: 0;
+  border-radius: 28px;
+  background:
+    radial-gradient(110% 70% at 0% 0%, #fff 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(155deg, #fffdfb 0%, #fff6f9 52%, #fdecf2 100%);
+}
+/* Marco dorado: la regla genérica de las tarjetas no basta porque este
+   formulario ya no comparte el bloque de "papel con flor y rama". */
+.tp-registro.tj::after {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 1.6px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, #d9b55a, #f6e7ae 22%, #e9b7c8 48%, #d9b55a 70%, #f6e7ae);
+  background-size: 260% 260%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  content: "";
+  pointer-events: none;
+}
+.tp-registro.tj::before { display: none; }
+.tp-registro .tj-hoja-sup-der { --tam: 112px; top: -10px; right: -10px; }
+.tp-registro .tj-hoja-inf-izq { --tam: 94px; bottom: -12px; left: -12px; }
+.tp-registro .tj-perlas { left: 36px; right: 36px; opacity: .7; }
+.tp-registro .tj-etq { font-size: 10px; }
+.tp-registro .tj-nombre { font-size: clamp(24px, 5.6vw, 29px); }
+.tp-registro .tj-estado { margin-top: 9px; }
+.tp-registro .tj-medallones { margin-top: 2px; }
+.tp-registro .tj-medallon { width: 66px; height: 66px; }
+.tp-registro-intro { max-width: 92%; margin-top: 9px; }
+.tp-registro form { gap: 6px; margin-top: 16px; }
+.tp-registro label { margin-top: 5px; }
+.tp-registro input, .tp-registro select {
+  padding: 11px 13px;
+  border-color: rgba(227, 188, 204, .9);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .92);
+}
+.tp-registro button[type="submit"] { margin-top: 14px; padding: 13px 16px; border-radius: 13px; font-size: 14px; }
+.tp-registro-premio { margin-top: 15px; }
+.tp-registro-premio .tj-premio-nombre { font-size: 13.5px; }
+
+@media (max-width: 520px) {
+  .tp-registro.tj { padding: 26px 18px 24px; }
+  .tp-registro .tj-hoja-sup-der { --tam: 92px; }
+  .tp-registro .tj-perlas { left: 24px; right: 24px; }
+  .tp-registro .tj-medallon { width: 56px; height: 56px; }
 }

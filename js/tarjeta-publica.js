@@ -177,10 +177,29 @@ async function iniciar() {
   const registro = document.getElementById("tp-registro");
   const formulario = document.getElementById("tp-form-registro");
   const seleccionTipo = document.getElementById("tp-tipo");
+  const medallonesRegistro = document.getElementById("tp-registro-medallones");
+  const premioRegistro = document.getElementById("tp-registro-premio");
   const botonSolicitar = document.getElementById("tp-solicitar");
   const confirmacion = document.getElementById("tp-registro-ok");
   const botonNueva = document.getElementById("tp-nueva");
   let tiposCargados = false;
+  let catalogo = [];
+
+  // La solicitud se muestra como una tarjeta: medallón del servicio y su premio.
+  function pintarSolicitud() {
+    const tipo = catalogo.find((t) => t.slug === seleccionTipo.value) || catalogo[0] || null;
+    const iconos = tipo ? iconosServicio(tipo) : ["full-service"];
+    medallonesRegistro.replaceChildren();
+    iconos.forEach((nombre) => {
+      const medallon = nodo("img", "tj-medallon");
+      medallon.src = `img/ico-${nombre}.webp`;
+      medallon.alt = "";
+      medallonesRegistro.appendChild(medallon);
+    });
+    medallonesRegistro.classList.toggle("tj-doble", iconos.length > 1);
+    premioRegistro.textContent = (tipo && tipo.premio) || "Un detalle especial para ti";
+  }
+  seleccionTipo.addEventListener("change", pintarSolicitud);
 
   async function cargarTipos() {
     if (tiposCargados) return;
@@ -196,12 +215,14 @@ async function iniciar() {
       const lista = await respuesta.json();
       const tipos = Array.isArray(lista) ? lista : [];
       if (!tipos.length) throw new Error("tipos");
+      catalogo = tipos;
       seleccionTipo.replaceChildren();
       tipos.forEach((tipo) => {
         const opcion = nodo("option", "", `${tipo.nombre} · ${tipo.meta} sellos`);
         opcion.value = tipo.slug;
         seleccionTipo.appendChild(opcion);
       });
+      pintarSolicitud();
     } catch {
       tiposCargados = false;
       error.textContent = "No pudimos cargar las tarjetas. Inténtalo más tarde.";

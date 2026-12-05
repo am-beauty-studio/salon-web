@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#FDF7F9" />
   <title>Mi tarjeta · AM Luxury Beauty Studio</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/tarjeta-publica.css?v=10" />
-  <script type="module" src="js/tarjeta-publica.js?v=10"></script>
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=11" />
+  <script type="module" src="js/tarjeta-publica.js?v=11"></script>
 </head>
 <body>
   <main class="tp-pagina">
@@ -35,8 +35,23 @@
       </div>
     </section>
 
-    <section class="tp-registro" id="tp-registro" aria-label="Solicitar mi tarjeta" hidden>
-      <h2>Solicita tu tarjeta</h2>
+    <section class="tp-registro tj" id="tp-registro" aria-label="Solicitar mi tarjeta" hidden>
+      <div class="tj-deco" aria-hidden="true">
+        <span class="tj-hoja tj-hoja-sup-der"></span>
+        <span class="tj-hoja tj-hoja-inf-izq"></span>
+        <span class="tj-perlas tj-perlas-sup"></span>
+        <span class="tj-perlas tj-perlas-inf"></span>
+      </div>
+      <header class="tj-cab">
+        <div class="tj-titulos">
+          <p class="tj-etq">TARJETA DE SELLOS</p>
+          <h2 class="tj-nombre">Solicita tu tarjeta</h2>
+          <span class="tj-estado">Nueva</span>
+        </div>
+        <div class="tj-medallones" id="tp-registro-medallones" aria-hidden="true">
+          <img class="tj-medallon" src="img/ico-full-service.webp" alt="" width="74" height="74" />
+        </div>
+      </header>
       <p class="tp-registro-intro">Déjanos tus datos y elige tu tarjeta. Te avisaremos por WhatsApp cuando esté lista.</p>
       <form id="tp-form-registro">
         <label for="tp-nombre">Tu nombre</label>
@@ -51,6 +66,13 @@
         </div>
         <button id="tp-solicitar" type="submit">Solicitar mi tarjeta</button>
       </form>
+      <div class="tj-premio tp-registro-premio">
+        <span class="tj-premio-icono" aria-hidden="true"></span>
+        <div class="tj-premio-textos">
+          <span class="tj-premio-etiqueta">TU PREMIO</span>
+          <strong class="tj-premio-nombre" id="tp-registro-premio">Un detalle especial para ti</strong>
+        </div>
+      </div>
     </section>
     <p class="tp-registro-ok" id="tp-registro-ok" role="status" hidden></p>
     <button class="tp-enlace" id="tp-nueva" type="button">¿Primera vez? Solicita tu tarjeta</button>
