@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 36">
+<style>.h{animation:p 1.6s ease-in-out infinite;transform-origin:20px 18px}@keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@media (prefers-reduced-motion:reduce){.h{animation:none}}</style>
+<defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc3d3"/><stop offset="1" stop-color="#d9628a"/></linearGradient></defs>
+<path class="h" d="M20 34C4 22 2 12 7 6 12 1 18 3 20 9 22 3 28 1 33 6 38 12 36 22 20 34Z" fill="url(#c)"/></svg>

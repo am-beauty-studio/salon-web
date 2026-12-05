@@ -5,6 +5,9 @@ import { del, get, post } from "../api.js?v=49";
 import { apiUrl } from "../config.js?v=50";
 import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=66";
+import {
+  CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,
+} from "../tarjeta-visual.js?v=1";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -269,87 +272,267 @@ export async function render(raiz, params, query) {
     pintarSolicitudes();
   }
 
+  // Tarjeta visual: los sellos son botones; todo se edita en un panel encima de ella.
   function htmlTarjeta(tarjeta) {
     const id = Number(tarjeta.id);
     const meta = Math.max(0, Number(tarjeta.meta) || 0);
     const sellos = Math.max(0, Number(tarjeta.sellos) || 0);
-    const elegibles = citasElegibles(tarjeta, datos.citas || []);
+    const clave = ["activa", "completa", "canjeada"].includes(tarjeta.estado) ? tarjeta.estado : "activa";
     const estado = ESTADOS[tarjeta.estado] || String(tarjeta.estado || "Sin estado");
     const detalles = Array.isArray(tarjeta.sellos_detalle) ? tarjeta.sellos_detalle : [];
-    return `
-      <article class="sellos-tarjeta sellos-estado-${e(tarjeta.estado)}">
-        <div class="sellos-tarjeta-cab">
-          <div>
-            <h3>${e(tarjeta.nombre)}</h3>
-            <p>${e(sellos)} de ${e(meta)} sellos · Premio: <strong>${e(tarjeta.premio)}</strong></p>
-          </div>
-          <div class="sellos-badges">
-            <span class="badge ${tarjeta.estado === "activa" ? "badge-azul" : tarjeta.estado === "canjeada" ? "badge-gris" : "badge-dorado"}">${e(estado)}</span>
-            ${!tarjeta.tipo_activo ? `<span class="badge badge-gris">Tipo retirado</span>` : ""}
-          </div>
-        </div>
-        <div class="sellos-progreso" aria-label="${e(sellos)} de ${e(meta)} sellos">
-          ${Array.from({ length: meta }, (_, indice) =>
-            `<span class="sellos-punto ${indice < sellos ? "sellos-punto-lleno" : ""}">${indice < sellos ? "✓" : ""}</span>`
-          ).join("")}
-        </div>
-        <p class="sellos-fechas">Creada: ${e(fechaHora(tarjeta.creada_en))}${tarjeta.canjeada_en ? ` · Canjeada: ${e(fechaHora(tarjeta.canjeada_en))}` : ""}</p>
+    const activos = detalles.filter((sello) => !sello.anulado_en);
+    const iconos = iconosServicio(tarjeta);
+    const capa = CAPAS_SELLO.has(tarjeta.capa) ? tarjeta.capa : "";
+    const pct = meta ? Math.min(100, Math.round((sellos / meta) * 100)) : 0;
 
-        ${tarjeta.estado === "activa" ? `
-          <div class="sellos-sellar">
-            <label class="etiqueta" for="sellos-cita-${id}">Añadir sello</label>
-            <select class="input" id="sellos-cita-${id}">
+    const sellosHtml = Array.from({ length: meta }, (_, i) => {
+      if (i < sellos) {
+        const sello = activos[i];
+        const ultimo = i === sellos - 1 && clave === "activa";
+        return `<button class="tj-sello tj-lleno${ultimo ? " tj-ultimo" : ""}" type="button" style="--i:${i}"
+                  data-tj-sello="${i}" ${sello ? `data-sello-id="${Number(sello.id)}"` : ""}
+                  aria-label="Sello ${i + 1}: ver detalle o anular">✓</button>`;
+      }
+      if (i === sellos && clave === "activa") {
+        return `<button class="tj-sello tj-siguiente" type="button" data-tj-nuevo
+                  aria-label="Añadir sello">${icono.mas(18)}</button>`;
+      }
+      return `<span class="tj-sello${capa ? ` tj-capa-${capa}` : ""}" aria-hidden="true"></span>`;
+    }).join("");
+
+    const premioInterior = `
+      <span class="tj-premio-icono" aria-hidden="true"></span>
+      <span class="tj-premio-textos">
+        <span class="tj-premio-etiqueta">${clave === "canjeada" ? "PREMIO CANJEADO" : "PREMIO"}</span>
+        <strong class="tj-premio-nombre">${e(tarjeta.premio)}</strong>
+      </span>`;
+    const premioHtml = clave === "completa"
+      ? `<button class="tj-premio" type="button" data-tj-canjear>${premioInterior}<span class="tj-premio-accion">Canjear</span></button>`
+      : clave === "canjeada"
+        ? `<button class="tj-premio" type="button" data-tj-anular-canje>${premioInterior}<span class="tj-premio-accion">Anular canje</span></button>`
+        : `<div class="tj-premio">${premioInterior}</div>`;
+
+    return `
+      <article class="tj tj-adm tj-${clave}" data-tj="${id}">
+        ${htmlDecoracion(iconos)}
+        ${clave === "completa" ? htmlConfeti() : ""}
+        <div class="tj-cab">
+          <div class="tj-titulos">
+            <p class="tj-etq">TARJETA DE SELLOS</p>
+            <h3 class="tj-nombre">${e(tarjeta.nombre)}</h3>
+            <p class="tj-sub">${e(sellos)} de ${e(meta)} sellos${!tarjeta.tipo_activo ? " · Tipo retirado" : ""}</p>
+            <span class="tj-estado" style="margin-top:8px">${e(estado)}</span>
+          </div>
+          <div class="tj-cab-acciones">
+            <button class="tj-mas" type="button" data-tj-menu aria-label="Más opciones de la tarjeta">${icono.ajustes(16)}</button>
+            ${htmlMedallones(iconos)}
+          </div>
+        </div>
+        <div class="tj-progreso"><strong>${e(sellos)}/${e(meta)}</strong><span>${clave === "activa" ? "Toca + para añadir un sello" : "sellos"}</span></div>
+        <div class="tj-barra" aria-hidden="true"><i style="--pct:${pct}%"></i></div>
+        <div class="tj-sellos" role="group" aria-label="${e(sellos)} de ${e(meta)} sellos">${sellosHtml}</div>
+        ${premioHtml}
+        <p class="tj-pie-fechas">Creada: ${e(fechaHora(tarjeta.creada_en))}${tarjeta.canjeada_en ? ` · Canjeada: ${e(fechaHora(tarjeta.canjeada_en))}` : ""}</p>
+        <div class="tj-pop" hidden role="dialog" aria-label="Editar tarjeta"></div>
+      </article>`;
+  }
+
+  // Edición sobre la tarjeta: un único panel flotante por tarjeta (sin formularios largos).
+  function enlazarTarjetas(contenido, tarjetas) {
+    const cerrarTodos = () => contenido.querySelectorAll(".tj-pop").forEach((panel) => {
+      panel.hidden = true;
+      panel.innerHTML = "";
+      panel.closest(".tj")?.classList.remove("tj-editando");
+    });
+
+    contenido.querySelectorAll(".tj-adm").forEach((art) => {
+      const tarjetaId = Number(art.dataset.tj);
+      const tarjeta = tarjetas.find((item) => Number(item.id) === tarjetaId);
+      if (!tarjeta) return;
+      const pop = art.querySelector(".tj-pop");
+      const detalles = Array.isArray(tarjeta.sellos_detalle) ? tarjeta.sellos_detalle : [];
+      const q = (selector) => pop.querySelector(selector);
+
+      const abrir = (titulo, cuerpo) => {
+        cerrarTodos();
+        pop.innerHTML = `
+          <div class="tj-pop-cab"><strong>${titulo}</strong>
+            <button class="tj-pop-x" type="button" data-tj-cerrar aria-label="Cerrar">${icono.equis(16)}</button>
+          </div>${cuerpo}`;
+        pop.hidden = false;
+        art.classList.add("tj-editando");
+        q("[data-tj-cerrar]").onclick = cerrarTodos;
+        actualizarBotones();
+        const primero = q("select, input:not([hidden]), textarea");
+        if (primero) primero.focus({ preventScroll: true });
+      };
+      art.onkeydown = (evento) => { if (evento.key === "Escape") cerrarTodos(); };
+
+      // + Añadir sello (siguiente casilla)
+      const botonNuevo = art.querySelector("[data-tj-nuevo]");
+      if (botonNuevo) {
+        botonNuevo.onclick = () => {
+          const elegibles = citasElegibles(tarjeta, datos.citas || []);
+          abrir("Añadir sello", `
+            <label class="etiqueta" for="tj-cita-${tarjetaId}">Cita que se sella</label>
+            <select class="input" id="tj-cita-${tarjetaId}">
               <option value="">Elige una cita elegible…</option>
               ${elegibles.map((cita) => `
-                <option value="${e(cita.id)}">${e(fechaHora(cita.inicio))} · ${e(cita.servicio_nombre)} · ${e(cita.categoria)}</option>
-              `).join("")}
-              <option value="excepcional">Sello excepcional, sin cita</option>
+                <option value="${e(cita.id)}">${e(fechaHora(cita.inicio))} · ${e(cita.servicio_nombre)} · ${e(cita.categoria)}</option>`).join("")}
+              <option value="excepcional" ${elegibles.length ? "" : "selected"}>Sello excepcional, sin cita</option>
             </select>
             ${!elegibles.length ? `<p class="nota">No hay citas elegibles sin sellar para esta tarjeta.</p>` : ""}
-            <label class="etiqueta" for="sellos-motivo-${id}">Motivo excepcional (obligatorio sin cita)</label>
-            <textarea class="input" id="sellos-motivo-${id}" maxlength="300"
-                      placeholder="Motivo del sello manual"></textarea>
-            <button class="btn btn-suave-dorado" type="button" data-sellar="${id}">${icono.mas(15)}Añadir sello</button>
-          </div>` : ""}
+            <input class="input" id="tj-motivo-${tarjetaId}" maxlength="300"
+                   placeholder="Motivo del sello excepcional (obligatorio)" ${elegibles.length ? "hidden" : ""} />
+            <button class="btn btn-dorado" type="button" data-tj-sellar>${icono.mas(15)}Añadir sello</button>`);
+          const seleccionar = q("select");
+          const motivoEntrada = q(`#tj-motivo-${tarjetaId}`);
+          seleccionar.onchange = () => {
+            motivoEntrada.hidden = seleccionar.value !== "excepcional";
+            if (!motivoEntrada.hidden) motivoEntrada.focus({ preventScroll: true });
+          };
+          q("[data-tj-sellar]").onclick = () => {
+            const seleccion = seleccionar.value;
+            const motivo = motivoEntrada.value.trim();
+            const citaId = seleccion && seleccion !== "excepcional" ? Number(seleccion) : null;
+            if (!citaId && !(seleccion === "excepcional" && motivo)) {
+              mostrarError({ message: "Elige una cita elegible o indica el motivo del sello excepcional." });
+              return;
+            }
+            const motivoFinal = citaId ? null : motivo;
+            const huella = JSON.stringify([citaId, motivoFinal]);
+            let operacion = operaciones.get(tarjetaId);
+            if (!operacion || operacion.huella !== huella) {
+              operacion = { huella, uuid: crypto.randomUUID() };
+              operaciones.set(tarjetaId, operacion);
+            }
+            ejecutar(async () => {
+              const respuesta = await post(`/tarjetas/${tarjetaId}/sello`, {
+                cita_id: citaId,
+                operacion_id: operacion.uuid,
+                motivo: motivoFinal,
+              });
+              avisoSello = { tarjetaId, completa: Boolean(respuesta.completa), whatsapp: respuesta.whatsapp };
+              pintarAvisoSello();
+              await recargar();
+              operaciones.delete(tarjetaId);
+              aviso(respuesta.completa ? "¡Tarjeta completa!" : "Sello añadido", "ok");
+            });
+          };
+        };
+      }
 
-        ${tarjeta.estado === "completa" ? `
-          <button class="btn btn-verde sellos-canje" type="button" data-canjear="${id}">${icono.check(15)}Canjear premio</button>` : ""}
-        ${tarjeta.estado === "canjeada" ? `
-          <div class="sellos-anulacion">
-            <label class="etiqueta" for="sellos-motivo-canje-${id}">Motivo para anular el canje</label>
-            <input class="input" id="sellos-motivo-canje-${id}" maxlength="300" />
-            <button class="btn btn-suave-peligro" type="button" data-anular-canje="${id}">Anular canje</button>
-          </div>` : ""}
+      // Tocar un sello conseguido: ver detalle y anularlo
+      art.querySelectorAll("[data-tj-sello]").forEach((boton) => {
+        boton.onclick = () => {
+          const selloId = Number(boton.dataset.selloId) || 0;
+          const numero = Number(boton.dataset.tjSello) + 1;
+          const sello = detalles.find((item) => Number(item.id) === selloId);
+          const puedeAnular = selloId && tarjeta.estado !== "canjeada";
+          abrir(`Sello ${numero}`, `
+            <div class="tj-pop-dato">
+              <strong>${sello ? e(fechaHora(sello.fecha)) : "Sello conseguido"}</strong>
+              <span>${sello?.cita_id ? `Cita #${e(sello.cita_id)}` : "Sello excepcional"}${sello?.motivo ? ` · ${e(sello.motivo)}` : ""}</span>
+            </div>
+            ${puedeAnular ? `
+              <input class="input" id="tj-motivo-sello-${selloId}" maxlength="300"
+                     placeholder="Motivo para anular este sello" aria-label="Motivo para anular el sello" />
+              <button class="btn btn-rojo-contorno" type="button" data-tj-anular>Anular sello</button>`
+              : `<p class="nota">${tarjeta.estado === "canjeada" ? "Para anular un sello, primero anula el canje del premio." : "Este sello no se puede anular."}</p>`}`);
+          const anular = q("[data-tj-anular]");
+          if (!anular) return;
+          anular.onclick = async () => {
+            const motivo = q(`#tj-motivo-sello-${selloId}`).value.trim();
+            if (motivo.length < 3) {
+              mostrarError({ message: "Indica un motivo de al menos 3 caracteres para anular el sello." });
+              return;
+            }
+            if (!(await confirmar("Anular sello", "Se restará este sello del progreso de la tarjeta.", "Sí, anular sello"))) return;
+            ejecutar(async () => {
+              await post(`/tarjetas/${tarjetaId}/sellos/${selloId}/anular`, { motivo });
+              avisoSello = null;
+              pintarAvisoSello();
+              await recargar();
+              aviso("Sello anulado", "ok");
+            });
+          };
+        };
+      });
 
-        <details class="sellos-detalle" ${detalles.length ? "" : "hidden"}>
-          <summary>Historial de sellos (${e(detalles.length)})</summary>
-          <div class="sellos-historial">
-            ${detalles.map((sello) => {
-              const selloId = Number(sello.id);
-              return `
-                <div class="sellos-movimiento ${sello.anulado_en ? "sellos-movimiento-anulado" : ""}">
-                  <div class="sellos-movimiento-info">
-                    <strong>${e(fechaHora(sello.fecha))} · ${sello.cita_id ? `Cita #${e(sello.cita_id)}` : "Sello excepcional"}</strong>
-                    ${sello.motivo ? `<span>Motivo: ${e(sello.motivo)}</span>` : ""}
-                    ${sello.anulado_en ? `<span>Anulado: ${e(fechaHora(sello.anulado_en))}${sello.motivo_anulacion ? ` · ${e(sello.motivo_anulacion)}` : ""}</span>` : ""}
-                  </div>
-                  ${!sello.anulado_en && tarjeta.estado !== "canjeada" ? `
-                    <div class="sellos-anular-sello">
-                      <input class="input" id="sellos-motivo-sello-${selloId}" maxlength="300"
-                             aria-label="Motivo para anular el sello ${e(selloId)}" placeholder="Motivo de anulación" />
-                      <button class="btn btn-mini btn-rojo-contorno" type="button"
-                              data-anular-sello="${selloId}" data-tarjeta="${id}">Anular sello</button>
-                    </div>` : ""}
-                </div>`;
-            }).join("")}
-          </div>
-        </details>
+      // Premio: canjear (completa) o anular el canje (canjeada)
+      const botonCanjear = art.querySelector("[data-tj-canjear]");
+      if (botonCanjear) {
+        botonCanjear.onclick = async () => {
+          if (!(await confirmar("Canjear premio",
+            `Se entregará el premio de ${tarjeta.nombre || "la tarjeta"}: ${tarjeta.premio || ""}.`, "Sí, canjear"))) return;
+          ejecutar(async () => {
+            await post(`/tarjetas/${tarjetaId}/canjear`);
+            avisoSello = null;
+            pintarAvisoSello();
+            await recargar();
+            aviso("Premio canjeado", "ok");
+          });
+        };
+      }
+      const botonAnularCanje = art.querySelector("[data-tj-anular-canje]");
+      if (botonAnularCanje) {
+        botonAnularCanje.onclick = () => {
+          abrir("Anular canje", `
+            <p class="nota">La tarjeta volverá a «Completa» y el premio quedará pendiente de canje.</p>
+            <input class="input" id="tj-motivo-canje-${tarjetaId}" maxlength="300" placeholder="Motivo para anular el canje" />
+            <button class="btn btn-suave-peligro" type="button" data-tj-confirmar-canje>Anular canje</button>`);
+          q("[data-tj-confirmar-canje]").onclick = async () => {
+            const motivo = q(`#tj-motivo-canje-${tarjetaId}`).value.trim();
+            if (motivo.length < 3) {
+              mostrarError({ message: "Indica un motivo de al menos 3 caracteres para anular el canje." });
+              return;
+            }
+            if (!(await confirmar("Anular canje",
+              "La tarjeta volverá al estado completa y el premio quedará pendiente de canje.", "Sí, anular canje"))) return;
+            ejecutar(async () => {
+              await post(`/tarjetas/${tarjetaId}/canje/anular`, { motivo });
+              avisoSello = null;
+              pintarAvisoSello();
+              await recargar();
+              aviso("Canje anulado", "ok");
+            });
+          };
+        };
+      }
 
-        <div class="sellos-eliminar">
-          <button class="btn btn-mini btn-rojo-contorno" type="button"
-                  data-eliminar="${id}">${icono.papelera(14)}Eliminar tarjeta</button>
-        </div>
-      </article>`;
+      // ⋯ Opciones: historial y eliminar
+      art.querySelector("[data-tj-menu]").onclick = () => {
+        abrir("Opciones", `
+          <div class="tj-pop-menu">
+            <button class="btn btn-contorno" type="button" data-tj-historial ${detalles.length ? "" : "disabled data-deshabilitado=\"true\""}>${icono.reloj(15)}Historial de sellos (${e(detalles.length)})</button>
+            <button class="btn btn-rojo-contorno" type="button" data-tj-eliminar>${icono.papelera(15)}Eliminar tarjeta</button>
+          </div>`);
+        const historial = q("[data-tj-historial]");
+        if (historial) {
+          historial.onclick = () => abrir("Historial de sellos", `
+            <div class="tj-pop-lista">${detalles.map((sello) => `
+              <div class="tj-pop-mov ${sello.anulado_en ? "anulado" : ""}">
+                <strong>${e(fechaHora(sello.fecha))} · ${sello.cita_id ? `Cita #${e(sello.cita_id)}` : "Sello excepcional"}</strong>
+                ${sello.motivo ? `<span>Motivo: ${e(sello.motivo)}</span>` : ""}
+                ${sello.anulado_en ? `<span>Anulado: ${e(fechaHora(sello.anulado_en))}${sello.motivo_anulacion ? ` · ${e(sello.motivo_anulacion)}` : ""}</span>` : ""}
+              </div>`).join("")}</div>`);
+        }
+        q("[data-tj-eliminar]").onclick = async () => {
+          const sellos = Math.max(0, Number(tarjeta.sellos) || 0);
+          if (!(await confirmar("Eliminar tarjeta",
+            `Se borrarán definitivamente «${tarjeta.nombre || "esta tarjeta"}» y sus ${sellos} sello(s), junto con su historial. Esta acción no se puede deshacer.`,
+            "Sí, eliminar"))) return;
+          ejecutar(async () => {
+            await del(`/tarjetas/${tarjetaId}`);
+            avisoSello = null;
+            pintarAvisoSello();
+            operaciones.delete(tarjetaId);
+            await recargar();
+            aviso("Tarjeta eliminada", "ok");
+          });
+        };
+      };
+    });
   }
 
   function pintar() {
@@ -429,119 +612,7 @@ export async function render(raiz, params, query) {
       });
     });
 
-    contenido.querySelectorAll("[data-sellar]").forEach((boton) => {
-      boton.onclick = () => {
-        const tarjetaId = Number(boton.dataset.sellar);
-        const seleccion = $(`#sellos-cita-${tarjetaId}`, raiz).value;
-        const motivo = $(`#sellos-motivo-${tarjetaId}`, raiz).value.trim();
-        const citaId = seleccion && seleccion !== "excepcional" ? Number(seleccion) : null;
-        if (!citaId && !motivo) {
-          mostrarError({ message: "Elige una cita elegible o indica el motivo del sello excepcional." });
-          return;
-        }
-        const huella = JSON.stringify([citaId, motivo || null]);
-        let operacion = operaciones.get(tarjetaId);
-        if (!operacion || operacion.huella !== huella) {
-          operacion = { huella, uuid: crypto.randomUUID() };
-          operaciones.set(tarjetaId, operacion);
-        }
-        ejecutar(async () => {
-          const respuesta = await post(`/tarjetas/${tarjetaId}/sello`, {
-            cita_id: citaId,
-            operacion_id: operacion.uuid,
-            motivo: motivo || null,
-          });
-          avisoSello = {
-            tarjetaId,
-            completa: Boolean(respuesta.completa),
-            whatsapp: respuesta.whatsapp,
-          };
-          pintarAvisoSello();
-          await recargar();
-          operaciones.delete(tarjetaId);
-          aviso(respuesta.completa ? "¡Tarjeta completa!" : "Sello añadido", "ok");
-        });
-      };
-    });
-
-    contenido.querySelectorAll("[data-canjear]").forEach((boton) => {
-      boton.onclick = async () => {
-        const tarjetaId = Number(boton.dataset.canjear);
-        const tarjeta = tarjetas.find((item) => Number(item.id) === tarjetaId);
-        if (!(await confirmar("Canjear premio",
-          `Se entregará el premio de ${tarjeta?.nombre || "la tarjeta"}: ${tarjeta?.premio || ""}.`,
-          "Sí, canjear"))) return;
-        ejecutar(async () => {
-          await post(`/tarjetas/${tarjetaId}/canjear`);
-          avisoSello = null;
-          pintarAvisoSello();
-          await recargar();
-          aviso("Premio canjeado", "ok");
-        });
-      };
-    });
-
-    contenido.querySelectorAll("[data-anular-canje]").forEach((boton) => {
-      boton.onclick = async () => {
-        const tarjetaId = Number(boton.dataset.anularCanje);
-        const motivo = $(`#sellos-motivo-canje-${tarjetaId}`, raiz).value.trim();
-        if (motivo.length < 3) {
-          mostrarError({ message: "Indica un motivo de al menos 3 caracteres para anular el canje." });
-          return;
-        }
-        if (!(await confirmar("Anular canje",
-          "La tarjeta volverá al estado completa y el premio quedará pendiente de canje.",
-          "Sí, anular canje"))) return;
-        ejecutar(async () => {
-          await post(`/tarjetas/${tarjetaId}/canje/anular`, { motivo });
-          avisoSello = null;
-          pintarAvisoSello();
-          await recargar();
-          aviso("Canje anulado", "ok");
-        });
-      };
-    });
-
-    contenido.querySelectorAll("[data-anular-sello]").forEach((boton) => {
-      boton.onclick = async () => {
-        const selloId = Number(boton.dataset.anularSello);
-        const tarjetaId = Number(boton.dataset.tarjeta);
-        const motivo = $(`#sellos-motivo-sello-${selloId}`, raiz).value.trim();
-        if (motivo.length < 3) {
-          mostrarError({ message: "Indica un motivo de al menos 3 caracteres para anular el sello." });
-          return;
-        }
-        if (!(await confirmar("Anular sello",
-          "Se restará este sello del progreso de la tarjeta.", "Sí, anular sello"))) return;
-        ejecutar(async () => {
-          await post(`/tarjetas/${tarjetaId}/sellos/${selloId}/anular`, { motivo });
-          avisoSello = null;
-          pintarAvisoSello();
-          await recargar();
-          aviso("Sello anulado", "ok");
-        });
-      };
-    });
-
-    contenido.querySelectorAll("[data-eliminar]").forEach((boton) => {
-      boton.onclick = async () => {
-        const tarjetaId = Number(boton.dataset.eliminar);
-        const tarjeta = tarjetas.find((item) => Number(item.id) === tarjetaId);
-        const nombre = tarjeta?.nombre || "esta tarjeta";
-        const sellos = Math.max(0, Number(tarjeta?.sellos) || 0);
-        if (!(await confirmar("Eliminar tarjeta",
-          `Se borrarán definitivamente «${nombre}» y sus ${sellos} sello(s), junto con su historial. Esta acción no se puede deshacer.`,
-          "Sí, eliminar"))) return;
-        ejecutar(async () => {
-          await del(`/tarjetas/${tarjetaId}`);
-          avisoSello = null;
-          pintarAvisoSello();
-          operaciones.delete(tarjetaId);
-          await recargar();
-          aviso("Tarjeta eliminada", "ok");
-        });
-      };
-    });
+    enlazarTarjetas(contenido, tarjetas);
 
     $("#sellos-regenerar", raiz).onclick = async () => {
       const motivo = $("#sellos-motivo-regenerar", raiz).value.trim();

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<style>.l{animation:b 2.8s ease-in-out infinite;transform-origin:24px 18px}@keyframes b{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-2.5px) rotate(-3deg)}60%{transform:translateY(-2.5px) rotate(3deg)}}.d{animation:q 2.8s ease-in-out infinite;transform-origin:24px 44px}@keyframes q{0%,100%{transform:scale(1)}40%,60%{transform:scale(1.03)}}@media (prefers-reduced-motion:reduce){.l,.d{animation:none}}</style>
+<defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4a9bf"/><stop offset="1" stop-color="#c8607f"/></linearGradient>
+<linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3a1"/><stop offset="1" stop-color="#b98d2c"/></linearGradient></defs>
+<g class="d"><rect x="7" y="21" width="34" height="22" rx="3" fill="url(#r)"/><rect x="21" y="21" width="6" height="22" fill="url(#o)"/></g>
+<g class="l"><rect x="5" y="14" width="38" height="9" rx="3" fill="url(#r)"/><rect x="21" y="14" width="6" height="9" fill="url(#o)"/>
+<path d="M24 14C16 3 8 8 14 13 17 15 22 14 24 14ZM24 14C32 3 40 8 34 13 31 15 26 14 24 14Z" fill="none" stroke="url(#o)" stroke-width="3" stroke-linejoin="round"/></g></svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 50">
+<style>.w{animation:a .5s ease-in-out infinite alternate;transform-origin:30px 25px}@keyframes a{from{transform:scaleX(1)}to{transform:scaleX(.3)}}@media (prefers-reduced-motion:reduce){.w{animation:none}}</style>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd0dd"/><stop offset=".6" stop-color="#e88aa8"/><stop offset="1" stop-color="#d9b55a"/></linearGradient></defs>
+<g class="w"><path d="M30 25C22 6 4 4 5 17 6 27 20 29 30 25Z" fill="url(#g)"/><path d="M30 26C21 28 8 32 12 42 17 49 27 38 30 26Z" fill="url(#g)" opacity=".9"/>
+<path d="M30 25C38 6 56 4 55 17 54 27 40 29 30 25Z" fill="url(#g)"/><path d="M30 26C39 28 52 32 48 42 43 49 33 38 30 26Z" fill="url(#g)" opacity=".9"/>
+<circle cx="15" cy="16" r="3" fill="#fff" opacity=".6"/><circle cx="45" cy="16" r="3" fill="#fff" opacity=".6"/></g>
+<ellipse cx="30" cy="27" rx="1.8" ry="9" fill="#7a4a2a"/><path d="M30 18C28 12 25 10 23 9M30 18C32 12 35 10 37 9" stroke="#7a4a2a" stroke-width="1" fill="none" stroke-linecap="round"/></svg>

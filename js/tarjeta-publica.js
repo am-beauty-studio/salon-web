@@ -29,6 +29,44 @@ const CAPAS_SELLO = new Set([
   "confianza", "siempre-bella", "pasion", "inspira", "gracias", "disfruta",
 ]);
 
+// Medallones del servicio (img/ico-<nombre>.webp). Se elige por slug o por nombre.
+function iconosServicio(tarjeta) {
+  const texto = `${tarjeta.slug || ""} ${tarjeta.tipo || ""} ${tarjeta.nombre || ""}`
+    .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const spa = texto.includes("spa");
+  if (texto.includes("ceja") || texto.includes("pesta")) return ["cejas", "pestanas"];
+  if (texto.includes("full") && !texto.includes("pedicura")) return ["full-service"];
+  if (texto.includes("pedicura")) return [spa || texto.includes("full") ? "pedicura-spa" : "pedicura"];
+  if (texto.includes("manicura")) return [spa ? "manicura-spa" : "manicura"];
+  return ["full-service"];
+}
+
+// Capa decorativa: hojas en los bordes, destellos SVG animados y marca de agua.
+function crearDecoracion(iconos) {
+  const capa = nodo("div", "tj-deco");
+  capa.setAttribute("aria-hidden", "true");
+  ["sup-der", "inf-izq", "sup-izq", "inf-der"].forEach((lugar) => {
+    capa.appendChild(nodo("span", `tj-hoja tj-hoja-${lugar}`));
+  });
+  for (let i = 1; i <= 4; i += 1) capa.appendChild(nodo("span", `tj-flor tj-flor-${i}`));
+  capa.append(nodo("span", "tj-perlas tj-perlas-sup"), nodo("span", "tj-perlas tj-perlas-inf"));
+  for (let i = 1; i <= 5; i += 1) capa.appendChild(nodo("span", `tj-chispa tj-chispa-${i}`));
+  capa.appendChild(nodo("span", "tj-mariposa"));
+  for (let i = 1; i <= 4; i += 1) capa.appendChild(nodo("span", `tj-corazon tj-corazon-${i}`));
+  const marca = nodo("img", "tj-marca-agua");
+  marca.src = `img/ico-${iconos[0]}.webp`;
+  marca.alt = "";
+  capa.appendChild(marca);
+  return capa;
+}
+
+function crearConfeti() {
+  const lluvia = nodo("div", "tj-confeti");
+  lluvia.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 8; i += 1) lluvia.appendChild(nodo("span", "tj-petalo"));
+  return lluvia;
+}
+
 function estadoVisible(estado) {
   if (estado === "activa") return "En progreso";
   if (estado === "completa") return "Premio listo";
@@ -42,59 +80,80 @@ function crearTarjeta(tarjeta, clienta = {}) {
   const estado = ["activa", "completa", "canjeada"].includes(tarjeta.estado)
     ? tarjeta.estado
     : "activa";
+  const iconos = iconosServicio(tarjeta);
 
-  const articulo = nodo("article", `tp-tarjeta tp-${estado}`);
-  const cabecera = nodo("div", "tp-tarjeta-cab");
-  const titulos = nodo("div", "tp-titulos");
+  const articulo = nodo("article", `tj tj-${estado}`);
+  articulo.appendChild(crearDecoracion(iconos));
+  if (estado === "completa") articulo.appendChild(crearConfeti());
+
+  const cabecera = nodo("div", "tj-cab");
+  const titulos = nodo("div", "tj-titulos");
   titulos.append(
-    nodo("p", "tp-tarjeta-etiqueta", "TARJETA DE SELLOS"),
-    nodo("h2", "tp-tarjeta-nombre", tarjeta.nombre || "Mi tarjeta")
+    nodo("p", "tj-etq", "TARJETA DE SELLOS"),
+    nodo("h2", "tj-nombre", tarjeta.nombre || "Mi tarjeta")
   );
   const nombreClienta = String(clienta.nombre || "").trim();
   const telefonoClienta = String(clienta.telefono || "").trim();
   if (nombreClienta) {
     // Debajo del nombre del servicio: a quién pertenece la tarjeta.
-    const ficha = nodo("p", "tp-tarjeta-clienta");
-    ficha.append(nodo("span", "tp-clienta-nombre", nombreClienta));
-    if (telefonoClienta) {
-      ficha.append(nodo("span", "tp-clienta-telefono", telefonoClienta));
-    }
+    const ficha = nodo("p", "tj-clienta");
+    ficha.append(nodo("span", "tj-clienta-nombre", nombreClienta));
+    if (telefonoClienta) ficha.append(nodo("span", "tj-clienta-telefono", telefonoClienta));
     titulos.appendChild(ficha);
   }
-  cabecera.append(titulos, nodo("span", "tp-estado", estadoVisible(tarjeta.estado)));
+  titulos.appendChild(nodo("span", "tj-estado", estadoVisible(tarjeta.estado)));
+  titulos.lastChild.style.marginTop = "10px";
 
-  const progresoTexto = nodo("div", "tp-progreso-texto");
-  progresoTexto.append(
+  const medallones = nodo("div", `tj-medallones${iconos.length > 1 ? " tj-doble" : ""}`);
+  iconos.forEach((nombre) => {
+    const medallon = nodo("img", "tj-medallon");
+    medallon.src = `img/ico-${nombre}.webp`;
+    medallon.alt = "";
+    medallones.appendChild(medallon);
+  });
+  cabecera.append(titulos, medallones);
+
+  const progreso = nodo("div", "tj-progreso");
+  progreso.append(
     nodo("strong", "", `${sellos}/${meta}`),
     nodo("span", "", sellos === 1 ? "sello conseguido" : "sellos conseguidos")
   );
+  const barra = nodo("div", "tj-barra");
+  barra.setAttribute("aria-hidden", "true");
+  const relleno = nodo("i");
+  relleno.style.setProperty("--pct", `${meta ? Math.min(100, Math.round((sellos / meta) * 100)) : 0}%`);
+  barra.appendChild(relleno);
 
-  const puntos = nodo("div", "tp-puntos");
+  const puntos = nodo("div", "tj-sellos");
   puntos.setAttribute("aria-label", `${sellos} de ${meta} sellos`);
   const simbolo = SIMBOLOS_SELLO[tarjeta.icono] || "✓";
   const capa = CAPAS_SELLO.has(tarjeta.capa) ? tarjeta.capa : "";
   for (let indice = 0; indice < meta; indice += 1) {
     const lleno = indice < sellos;
-    const clases = `tp-punto${lleno ? " tp-conseguido" : ""}` +
-      `${!lleno && capa ? ` tp-capa-${capa}` : ""}`;
+    const ultimo = lleno && indice === sellos - 1 && estado === "activa";
+    const clases = `tj-sello${lleno ? " tj-lleno" : ""}${ultimo ? " tj-ultimo" : ""}` +
+      `${!lleno && capa ? ` tj-capa-${capa}` : ""}`;
     const punto = nodo("span", clases);
+    punto.style.setProperty("--i", String(indice));
     punto.setAttribute("aria-hidden", "true");
     // Los conseguidos llevan siempre el símbolo; la cubierta es para los pendientes.
     if (lleno) punto.textContent = simbolo;
     puntos.appendChild(punto);
   }
 
-  const premio = nodo("div", "tp-premio");
-  const premioTextos = nodo("div", "tp-premio-textos");
+  const premio = nodo("div", "tj-premio");
+  const premioTextos = nodo("div", "tj-premio-textos");
   premioTextos.append(
-    nodo("span", "tp-premio-etiqueta", estado === "canjeada" ? "TU PREMIO CANJEADO" : "TU PREMIO"),
-    nodo("strong", "tp-premio-nombre", tarjeta.premio || "Un detalle especial para ti")
+    nodo("span", "tj-premio-etiqueta", estado === "canjeada" ? "TU PREMIO CANJEADO" : "TU PREMIO"),
+    nodo("strong", "tj-premio-nombre", tarjeta.premio || "Un detalle especial para ti")
   );
-  premio.append(nodo("span", "tp-premio-icono", "✦"), premioTextos);
+  const iconoPremio = nodo("span", "tj-premio-icono");
+  iconoPremio.setAttribute("aria-hidden", "true");
+  premio.append(iconoPremio, premioTextos);
 
-  articulo.append(cabecera, progresoTexto, puntos, premio);
+  articulo.append(cabecera, progreso, barra, puntos, premio);
   if (estado === "completa") {
-    articulo.appendChild(nodo("p", "tp-mensaje-premio", "¡Lo conseguiste! Muéstranos esta tarjeta en tu próxima cita."));
+    articulo.appendChild(nodo("p", "tj-mensaje-premio", "¡Lo conseguiste! Muéstranos esta tarjeta en tu próxima cita."));
   }
   return articulo;
 }

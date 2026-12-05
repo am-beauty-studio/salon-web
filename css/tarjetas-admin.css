@@ -1,0 +1,85 @@
+/* Panel · tarjetas de sellos editables encima de la propia tarjeta.
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=1" /> */
+@import url("tarjeta-decoracion.css");
+
+.sellos-lista { gap: 22px; }
+.tj-adm { padding-bottom: 20px; }
+
+.tj-cab-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+.tj-adm .tj-cab { align-items: center; }
+.tj-adm .tj-titulos { flex: 1; }
+.tj-sub { margin-top: 4px; color: var(--tj-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.tj-sub strong { color: var(--tj-texto); }
+
+/* Botón ⋯ (historial / eliminar) */
+.tj-mas {
+  display: grid; place-items: center;
+  width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--tj-borde); border-radius: 50%;
+  background: rgba(255, 255, 255, .9); color: var(--tj-rosa-osc); cursor: pointer;
+}
+.tj-mas:hover, .tj-mas:focus-visible { background: var(--tj-rosa-suave); outline: none; }
+
+/* Sellos pulsables */
+.tj-adm .tj-sello { cursor: default; font-family: inherit; }
+.tj-adm button.tj-sello { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+.tj-adm button.tj-sello:hover { transform: translateY(-2px) scale(1.05); }
+.tj-adm button.tj-sello:focus-visible { outline: 2px solid var(--tj-oro); outline-offset: 3px; }
+.tj-siguiente {
+  border: 2px dashed var(--tj-oro); background: rgba(241, 220, 155, .28); color: var(--tj-oro);
+}
+.tj-siguiente svg { width: 46%; height: 46%; }
+@media (prefers-reduced-motion: no-preference) {
+  .tj-siguiente { animation: tj-pulso 1.9s ease-in-out infinite; }
+  @keyframes tj-pulso {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201, 162, 74, .38); }
+    50%      { box-shadow: 0 0 0 9px rgba(201, 162, 74, 0); }
+  }
+}
+.tj-adm .tj-sello[disabled] { opacity: .55; cursor: wait; }
+
+/* Premio pulsable (canjear / anular canje) */
+.tj-adm button.tj-premio { cursor: pointer; }
+.tj-adm button.tj-premio:hover { border-color: var(--tj-rosa); }
+.tj-premio-accion {
+  margin-left: auto; padding: 6px 12px; border-radius: 999px;
+  background: var(--tj-verde); color: #fff; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.tj-canjeada .tj-premio-accion { background: transparent; color: var(--tj-muted); border: 1px solid var(--tj-borde); }
+.tj-pie-fechas { margin-top: 12px; color: var(--tj-muted); font-size: 11px; }
+
+/* Panel de edición que se abre ENCIMA de la tarjeta */
+.tj-pop {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 6;
+  display: grid; gap: 9px; max-height: calc(100% - 20px); overflow: auto;
+  padding: 14px; border: 1px solid var(--tj-borde); border-radius: 20px;
+  background: rgba(255, 255, 255, .97); box-shadow: 0 -4px 36px rgba(83, 47, 60, .26);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  animation: tj-sube .22s ease-out;
+}
+.tj-pop[hidden] { display: none; }
+@keyframes tj-sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.tj-pop-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tj-pop-cab strong { color: var(--tj-rosa-osc); font-family: Georgia, serif; font-size: 16px; font-weight: 600; }
+.tj-pop-x {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--tj-rosa-suave); color: var(--tj-rosa-osc); cursor: pointer;
+}
+.tj-pop .input { width: 100%; }
+.tj-pop .btn { justify-self: start; }
+.tj-pop-dato { display: grid; gap: 2px; padding: 9px 11px; border-radius: 12px; background: var(--tj-rosa-suave); font-size: 12.5px; }
+.tj-pop-dato span { color: var(--tj-muted); overflow-wrap: anywhere; }
+.tj-pop-fila { display: grid; gap: 7px; }
+.tj-pop-lista { display: grid; gap: 6px; max-height: 210px; overflow: auto; }
+.tj-pop-mov { padding: 8px 10px; border: 1px solid var(--tj-borde); border-radius: 11px; font-size: 12px; }
+.tj-pop-mov span { display: block; color: var(--tj-muted); overflow-wrap: anywhere; }
+.tj-pop-mov.anulado { opacity: .6; text-decoration: line-through; }
+.tj-pop-menu { display: grid; gap: 7px; }
+.tj-pop-menu .btn { width: 100%; justify-content: flex-start; }
+.tj-pop [hidden] { display: none; }
+
+@media (max-width: 520px) {
+  .tj-adm .tj-cab { align-items: flex-start; }
+  .tj-cab-acciones { flex-direction: row; align-items: center; }
+  .tj-pop { left: 6px; right: 6px; bottom: 6px; }
+}

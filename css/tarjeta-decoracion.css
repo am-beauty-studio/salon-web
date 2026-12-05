@@ -1,0 +1,447 @@
+/* ============================================================
+   Tarjeta de sellos · aspecto compartido (página pública + panel)
+   Prefijo .tj-  ·  Sin dependencias externas
+   Recursos: img/deco/{rama,destello,petalo,regalo}.svg (animados)
+   ============================================================ */
+
+.tj {
+  --tj-rosa: #ce7c94;
+  --tj-rosa-osc: #96405c;
+  --tj-rosa-suave: #fbedf2;
+  --tj-borde: #e3bccc;
+  --tj-oro: #c9a24a;
+  --tj-oro-claro: #f1dc9b;
+  --tj-verde: #4f8f6b;
+  --tj-texto: #3a2b31;
+  --tj-muted: #8a7680;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 26px 24px 34px;
+  border-radius: 28px;
+  background:
+    radial-gradient(110% 70% at 0% 0%, #fff 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(155deg, #fffdfb 0%, #fff6f9 52%, #fdecf2 100%);
+  box-shadow: 0 22px 48px rgba(83, 47, 60, .12), 0 2px 0 rgba(255, 255, 255, .9) inset;
+  color: var(--tj-texto);
+}
+
+/* Marco dorado con brillo que recorre el borde */
+.tj::after {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 1.6px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, #d9b55a, #f6e7ae 22%, #e9b7c8 48%, #d9b55a 70%, #f6e7ae);
+  background-size: 260% 260%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  content: "";
+  pointer-events: none;
+}
+
+/* Todo el contenido por encima de la decoración */
+.tj > *:not(.tj-deco):not(.tj-confeti):not(.tj-pop) { position: relative; z-index: 2; }
+
+/* ---------- Capa decorativa ---------- */
+.tj-deco, .tj-confeti {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tj-hoja {
+  --fx: 1; --fy: 1;
+  position: absolute;
+  width: var(--tam, 150px);
+  aspect-ratio: 1;
+  background: url("../img/deco/rama.svg") center / contain no-repeat;
+  opacity: .92;
+  filter: drop-shadow(0 4px 5px rgba(60, 90, 60, .14));
+  transform: scale(var(--fx), var(--fy));
+}
+.tj-hoja-sup-izq { --tam: 58px;  top: -4px;    left: -4px; }
+.tj-hoja-sup-der { --tam: 150px; top: -8px;    right: -8px; --fx: -1; }
+.tj-hoja-inf-izq { --tam: 142px; bottom: -8px; left: -8px;  --fy: -1; }
+.tj-hoja-inf-der { --tam: 100px; bottom: -6px; right: -6px; --fx: -1; --fy: -1; }
+
+/* Destellos dorados con SVG animado */
+.tj-chispa {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: url("../img/deco/destello.svg") center / contain no-repeat;
+}
+.tj-chispa-1 { top: 16%; left: 46%; width: 13px; height: 13px; }
+.tj-chispa-2 { top: 40%; right: 6%; width: 18px; height: 18px; }
+.tj-chispa-3 { bottom: 24%; left: 7%; width: 15px; height: 15px; }
+.tj-chispa-4 { bottom: 12%; right: 30%; width: 12px; height: 12px; }
+.tj-chispa-5 { top: 8%; left: 22%; width: 11px; height: 11px; }
+
+/* Marca de agua con el medallón del servicio */
+.tj-marca-agua {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(62%, 290px);
+  opacity: .075;
+  transform: translate(-50%, -42%);
+  filter: saturate(.7);
+}
+
+/* ---------- Cabecera ---------- */
+.tj-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.tj-titulos { min-width: 0; padding-right: 4px; }
+.tj-etq {
+  color: var(--tj-rosa);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+.tj-nombre {
+  margin-top: 3px;
+  color: var(--tj-rosa-osc);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.tj-clienta { display: grid; gap: 1px; margin-top: 8px; }
+.tj-clienta-nombre { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.tj-clienta-telefono { color: var(--tj-muted); font-size: 12px; letter-spacing: .2px; }
+
+/* Medallón(es) del servicio: imagen sugerente + brillo que cruza */
+.tj-medallones { display: flex; flex-shrink: 0; align-items: center; }
+.tj-medallon {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(150, 64, 92, .22));
+  animation: tj-flotar 4.6s ease-in-out infinite;
+}
+.tj-medallones .tj-medallon + .tj-medallon { margin-left: -22px; animation-delay: -2.3s; }
+.tj-medallones.tj-doble .tj-medallon { width: 62px; height: 62px; }
+
+/* ---------- Estado ---------- */
+.tj-estado {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--tj-rosa-suave);
+  color: var(--tj-rosa-osc);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tj-completa .tj-estado { background: var(--tj-rosa); color: #fff; }
+.tj-canjeada .tj-estado { background: rgba(79, 143, 107, .13); color: var(--tj-verde); }
+
+/* ---------- Progreso ---------- */
+.tj-progreso { display: flex; align-items: baseline; gap: 8px; margin-top: 20px; }
+.tj-progreso strong { font-size: 26px; line-height: 1; }
+.tj-progreso span { color: var(--tj-muted); font-size: 12px; }
+.tj-barra {
+  height: 5px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(206, 124, 148, .16);
+}
+.tj-barra > i {
+  display: block;
+  width: var(--pct, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e9b7c8, var(--tj-rosa), #d9b55a);
+  background-size: 200% 100%;
+  animation: tj-llenar 1s cubic-bezier(.2, .8, .2, 1) both, tj-brillo-barra 3.4s linear infinite;
+}
+
+/* ---------- Sellos ---------- */
+.tj-sellos {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(27px, 1fr));
+  gap: 10px;
+  margin: 16px 0 22px;
+}
+.tj-sello {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1.5px dashed var(--tj-borde);
+  border-radius: 50%;
+  background: #fffafb;
+  color: #fff;
+  font: 800 clamp(12px, 3vw, 18px) inherit;
+}
+
+/* Conseguido: sello rosa con aro dorado, rebota al aparecer */
+.tj-lleno {
+  border: 0;
+  background: radial-gradient(circle at 32% 28%, #e9a2b8 0%, var(--tj-rosa) 55%, #b95f7c 100%);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tj-oro), 0 6px 12px rgba(206, 124, 148, .32);
+  animation: tj-sellar .55s cubic-bezier(.3, 1.6, .5, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+.tj-lleno::after {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  background: url("../img/deco/destello.svg") center / contain no-repeat;
+  content: "";
+}
+.tj-canjeada .tj-lleno {
+  background: radial-gradient(circle at 32% 28%, #8cc7a5, var(--tj-verde) 70%);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #9fcbb2, 0 6px 12px rgba(79, 143, 107, .25);
+}
+.tj-ultimo { animation: tj-sellar .55s cubic-bezier(.3, 1.6, .5, 1) both, tj-latido 2.6s ease-in-out 1s infinite; }
+
+/* Pendiente con cubierta (sprite img/sellos.png, 3 x 2) */
+.tj-sello[class*="tj-capa-"] {
+  border-color: transparent;
+  background: url("../img/sellos.png") no-repeat transparent;
+  background-size: 300% 200%;
+  box-shadow: 0 3px 8px rgba(83, 47, 60, .1);
+}
+.tj-capa-confianza     { background-position: 0% 0%; }
+.tj-capa-siempre-bella { background-position: 50% 0%; }
+.tj-capa-pasion        { background-position: 100% 0%; }
+.tj-capa-inspira       { background-position: 0% 100%; }
+.tj-capa-gracias       { background-position: 50% 100%; }
+.tj-capa-disfruta      { background-position: 100% 100%; }
+
+/* ---------- Premio ---------- */
+.tj-premio {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid rgba(206, 124, 148, .22);
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgba(255, 248, 250, .96), rgba(251, 237, 242, .96));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.tj-premio-icono {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  background: url("../img/deco/regalo.svg") center / contain no-repeat;
+}
+.tj-premio-textos { display: flex; flex-direction: column; min-width: 0; }
+.tj-premio-etiqueta { color: var(--tj-rosa); font-size: 9px; font-weight: 800; letter-spacing: 1.4px; }
+.tj-premio-nombre { margin-top: 2px; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.tj-mensaje-premio { margin-top: 14px; color: var(--tj-rosa-osc); font-size: 13px; text-align: center; }
+
+/* ---------- Tarjeta completa: borde más vivo + lluvia de pétalos ---------- */
+.tj-completa::after { animation: tj-brillo-marco 2.4s linear infinite; }
+.tj-activa::after, .tj-canjeada::after { animation: tj-brillo-marco 7s linear infinite; }
+.tj-confeti { z-index: 1; }
+.tj-petalo {
+  position: absolute;
+  top: -40px;
+  left: var(--x, 10%);
+  width: 15px;
+  height: 20px;
+  background: url("../img/deco/petalo.svg") center / contain no-repeat;
+  opacity: 0;
+  animation: tj-caer var(--d, 5s) linear var(--r, 0s) infinite;
+}
+.tj-petalo:nth-child(1) { --x: 6%;  --d: 5.2s; --r: 0s; }
+.tj-petalo:nth-child(2) { --x: 19%; --d: 6.4s; --r: 1.1s; }
+.tj-petalo:nth-child(3) { --x: 31%; --d: 5.6s; --r: 2.3s; }
+.tj-petalo:nth-child(4) { --x: 44%; --d: 6.8s; --r: .6s; }
+.tj-petalo:nth-child(5) { --x: 57%; --d: 5.4s; --r: 3.1s; }
+.tj-petalo:nth-child(6) { --x: 69%; --d: 6.2s; --r: 1.7s; }
+.tj-petalo:nth-child(7) { --x: 81%; --d: 5.8s; --r: 2.8s; }
+.tj-petalo:nth-child(8) { --x: 92%; --d: 6.6s; --r: .3s; }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 520px) {
+  .tj { padding: 22px 16px 30px; border-radius: 24px; }
+  .tj-nombre { font-size: 24px; }
+  .tj-sellos { grid-template-columns: repeat(4, minmax(34px, 1fr)); gap: 12px; }
+  .tj-medallon { width: 62px; height: 62px; }
+  .tj-medallones.tj-doble .tj-medallon { width: 52px; height: 52px; }
+  .tj-hoja-sup-der { --tam: 120px; }
+  .tj-hoja-inf-izq { --tam: 112px; }
+  .tj-hoja-sup-izq { --tam: 48px; }
+  .tj-hoja-inf-der { --tam: 74px; }
+}
+
+/* ---------- Animaciones (solo si la persona no pidió menos movimiento) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* El giro de espejo (--fx/--fy) usa el centro: no cambiar transform-origin */
+  .tj-hoja { animation: tj-mecer 6.5s ease-in-out infinite; }
+  .tj-hoja-sup-der { animation-delay: -1.5s; }
+  .tj-hoja-inf-izq { animation-delay: -3s; }
+  .tj-hoja-inf-der { animation-delay: -4.5s; }
+  .tj-chispa-1 { animation: tj-flotar 5s ease-in-out infinite; }
+  .tj-chispa-3 { animation: tj-flotar 6s ease-in-out -2s infinite; }
+  .tj-marca-agua { animation: tj-marca 9s ease-in-out infinite; }
+
+  @keyframes tj-mecer {
+    0%, 100% { transform: scale(var(--fx), var(--fy)) rotate(0deg); }
+    50%      { transform: scale(var(--fx), var(--fy)) rotate(calc(2.4deg * var(--fx) * var(--fy))); }
+  }
+  @keyframes tj-flotar { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+  @keyframes tj-marca {
+    0%, 100% { transform: translate(-50%, -42%) rotate(-3deg); }
+    50%      { transform: translate(-50%, -45%) rotate(3deg); }
+  }
+  @keyframes tj-sellar {
+    0%   { opacity: 0; transform: scale(.2) rotate(-40deg); }
+    70%  { opacity: 1; transform: scale(1.14) rotate(6deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes tj-latido {
+    0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tj-oro), 0 6px 12px rgba(206, 124, 148, .32); }
+    50%      { box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(201, 162, 74, .28), 0 8px 16px rgba(206, 124, 148, .4); }
+  }
+  @keyframes tj-llenar { from { width: 0; } }
+  @keyframes tj-brillo-barra { to { background-position: -200% 0; } }
+  @keyframes tj-brillo-marco { to { background-position: 260% 0; } }
+  @keyframes tj-caer {
+    0%   { opacity: 0; transform: translate(0, 0) rotate(0); }
+    10%  { opacity: .95; }
+    90%  { opacity: .85; }
+    100% { opacity: 0; transform: translate(26px, 520px) rotate(300deg); }
+  }
+  .tj { animation: tj-aparecer .5s ease-out both; }
+  @keyframes tj-aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tj-petalo, .tj-confeti { display: none; }
+}
+
+/* ---------- Más decoración: flores, perlas, mariposa, corazones, filigrana ---------- */
+.tj-flor {
+  position: absolute;
+  width: var(--tam, 60px);
+  aspect-ratio: 1;
+  background: url("../img/deco/flor.svg") center / contain no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(150, 64, 92, .25));
+}
+.tj-flor-1 { --tam: 64px; top: -20px;    right: -18px; }
+.tj-flor-2 { --tam: 60px; bottom: -20px; left: -18px; }
+.tj-flor-3 { --tam: 34px; top: -16px;    left: -16px; }
+.tj-flor-4 { --tam: 46px; bottom: -16px; right: -14px; }
+
+/* Hilo de perlas doradas siguiendo el borde superior e inferior */
+.tj-perlas {
+  position: absolute;
+  left: 76px;
+  right: 76px;
+  height: 7px;
+  background: radial-gradient(circle at 50% 50%, #fff 0 1px, #ecd9a0 1.6px, #c9a24a 3.2px, transparent 3.8px) 0 0 / 13px 7px repeat-x;
+  opacity: .85;
+}
+.tj-perlas-sup { top: 9px; }
+.tj-perlas-inf { bottom: 9px; }
+
+.tj-mariposa {
+  position: absolute;
+  top: 62%;
+  left: -12%;
+  width: 34px;
+  height: 28px;
+  background: url("../img/deco/mariposa.svg") center / contain no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(150, 64, 92, .2));
+}
+.tj-corazon {
+  position: absolute;
+  bottom: 34%;
+  left: var(--x, 20%);
+  width: 12px;
+  height: 11px;
+  background: url("../img/deco/corazon.svg") center / contain no-repeat;
+  opacity: 0;
+}
+.tj-corazon-1 { --x: 24%; --d: 6.5s; --r: 0s; }
+.tj-corazon-2 { --x: 48%; --d: 7.5s; --r: 2.2s; }
+.tj-corazon-3 { --x: 70%; --d: 6s;   --r: 4.1s; }
+.tj-corazon-4 { --x: 88%; --d: 8s;   --r: 1.3s; }
+
+/* Separador filigrana entre la cabecera y el progreso */
+.tj-progreso { margin-top: 34px; }
+.tj-progreso::before {
+  position: absolute;
+  top: -22px;
+  left: 4%;
+  width: 92%;
+  height: 14px;
+  background: url("../img/deco/filigrana.svg") center / contain no-repeat;
+  content: "";
+}
+/* Corazoncitos a los lados del mensaje de premio */
+.tj-mensaje-premio::before, .tj-mensaje-premio::after {
+  display: inline-block;
+  width: 12px;
+  height: 11px;
+  margin: 0 8px;
+  background: url("../img/deco/corazon.svg") center / contain no-repeat;
+  vertical-align: -1px;
+  content: "";
+}
+/* Destello sobre el icono del premio */
+.tj-premio { position: relative; }
+.tj-premio::after {
+  position: absolute;
+  top: 7px;
+  right: 14px;
+  width: 15px;
+  height: 15px;
+  background: url("../img/deco/destello.svg") center / contain no-repeat;
+  content: "";
+  pointer-events: none;
+}
+.tj-adm .tj-premio::after { right: auto; left: 40px; }
+
+@media (max-width: 520px) {
+  .tj-flor-1 { --tam: 52px; }
+  .tj-flor-2 { --tam: 50px; }
+  .tj-perlas { left: 56px; right: 56px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tj-mariposa { animation: tj-volar 16s ease-in-out infinite; }
+  .tj-corazon { animation: tj-subir var(--d, 7s) ease-out var(--r, 0s) infinite; }
+  @keyframes tj-volar {
+    0%   { left: -12%; top: 66%; transform: rotate(18deg); opacity: 0; }
+    8%   { opacity: 1; }
+    25%  { left: 24%;  top: 48%; transform: rotate(-8deg); }
+    45%  { left: 46%;  top: 62%; transform: rotate(14deg); }
+    65%  { left: 70%;  top: 36%; transform: rotate(-12deg); }
+    90%  { opacity: 1; }
+    100% { left: 108%; top: 20%; transform: rotate(10deg); opacity: 0; }
+  }
+  @keyframes tj-subir {
+    0%   { opacity: 0; transform: translate(0, 0) scale(.6); }
+    15%  { opacity: .85; }
+    100% { opacity: 0; transform: translate(10px, -90px) scale(1.1); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tj-mariposa, .tj-corazon { display: none; }
+}
