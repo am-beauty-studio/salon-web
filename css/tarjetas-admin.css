@@ -78,6 +78,25 @@
 .tj-pop-menu .btn { width: 100%; justify-content: flex-start; }
 .tj-pop [hidden] { display: none; }
 
+/* Al buscar una clienta: la vista salta y resalta su tarjeta o la sección para activar. */
+.sellos-destino {
+  scroll-margin-top: 68px;
+  outline: 2px solid var(--tj-oro);
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+@media (max-width: 960px) {
+  /* La cabecera ocupa dos filas en móvil. */
+  .sellos-destino { scroll-margin-top: 108px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sellos-destino { animation: tj-destino 1.2s ease-out 1; }
+  @keyframes tj-destino {
+    from { outline-color: rgba(206, 124, 148, .95); outline-offset: 9px; }
+    to   { outline-color: var(--tj-oro); outline-offset: 4px; }
+  }
+}
+
 @media (max-width: 520px) {
   .tj-adm .tj-cab { align-items: flex-start; }
   .tj-cab-acciones { flex-direction: row; align-items: center; }

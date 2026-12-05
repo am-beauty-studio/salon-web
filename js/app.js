@@ -30,7 +30,7 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=37";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=63";
-import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=7";
+import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=8";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
 const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";

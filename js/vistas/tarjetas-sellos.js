@@ -66,6 +66,8 @@ export async function render(raiz, params, query) {
   const operaciones = new Map();
   let solicitudes = [];
   let avisoActivacion = null;
+  // Tras una búsqueda, la vista salta a la tarjeta activa o a "Activar una tarjeta".
+  let destinoAlCargar = false;
 
   raiz.innerHTML = `
     <div class="vista-cab">
@@ -93,7 +95,7 @@ export async function render(raiz, params, query) {
       </div>
       <button class="btn btn-dorado" id="sellos-buscar" type="submit">Buscar clienta</button>
     </form>
-    <p class="nota sellos-nota-buscar">Elige una clienta por su nombre para rellenar el teléfono, o escríbelo directamente. La búsqueda no crea clientas nuevas.</p>
+    <p class="nota sellos-nota-buscar">Elige una clienta por su nombre o escribe su teléfono. Abriremos su tarjeta activa o, si no tiene, la opción de activarla.</p>
     <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
     <div id="sellos-aviso-sello"></div>
     <section class="sellos-seccion sellos-estudio">
@@ -164,6 +166,25 @@ export async function render(raiz, params, query) {
   async function recargar() {
     datos = await get(`/tarjetas/staff/buscar?telefono=${encodeURIComponent(telefono)}`);
     pintar();
+  }
+
+  // Lleva la vista a la tarjeta activa de la clienta o, si no tiene, a activar una.
+  function irAlDestino() {
+    if (!destinoAlCargar) return;
+    destinoAlCargar = false;
+    const contenido = $("#sellos-contenido", raiz);
+    const tarjetas = Array.isArray(datos?.tarjetas) ? datos.tarjetas : [];
+    const activa = tarjetas.find((tarjeta) => tarjeta.estado !== "canjeada");
+    const destino = activa
+      ? contenido.querySelector(`.tj-adm[data-tj="${Number(activa.id)}"]`)
+      : $("#sellos-activar", raiz);
+    if (!destino) return;
+    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    destino.classList.add("sellos-destino");
+    destino.setAttribute("tabindex", "-1");
+    destino.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "start" });
+    destino.focus({ preventScroll: true });
+    window.setTimeout(() => destino.classList.remove("sellos-destino"), 2600);
   }
 
   async function cargarEstudio() {
@@ -579,7 +600,7 @@ export async function render(raiz, params, query) {
         </div>
       </section>
 
-      <section class="sellos-seccion">
+      <section class="sellos-seccion" id="sellos-activar">
         <h2>Activar una tarjeta</h2>
         <div class="sellos-tipos">
           ${tipos.map((tipo) => {
@@ -594,7 +615,7 @@ export async function render(raiz, params, query) {
         </div>
       </section>
 
-      <section class="sellos-seccion">
+      <section class="sellos-seccion" id="sellos-tarjetas">
         <h2>Tarjetas de la clienta</h2>
         ${tarjetas.length
           ? `<div class="sellos-lista">${tarjetas.map(htmlTarjeta).join("")}</div>`
@@ -658,7 +679,15 @@ export async function render(raiz, params, query) {
     operaciones.clear();
     pintarAvisoSello();
     pintar();
-    ejecutar(recargar, () => { datos = null; pintar(); });
+    destinoAlCargar = true;
+    ejecutar(async () => {
+      await recargar();
+      irAlDestino();
+    }, () => {
+      destinoAlCargar = false;
+      datos = null;
+      pintar();
+    });
   }
 
   function elegirClienta(nombre, numero) {
@@ -670,10 +699,10 @@ export async function render(raiz, params, query) {
       });
       return;
     }
-    // Solo se rellena el teléfono: la búsqueda se hace al pulsar el botón.
+    // Al elegir por nombre se abre su tarjeta sin pasar por el botón de buscar.
     $("#sellos-telefono", raiz).value = numero;
     limpiarError();
-    $("#sellos-telefono", raiz).focus();
+    buscarPorTelefono(numero);
   }
 
   async function sugerirClientas(texto) {
@@ -720,7 +749,18 @@ export async function render(raiz, params, query) {
     temporizadorNombre = setTimeout(() => sugerirClientas(texto), 250);
   };
   entradaNombre.onkeydown = (evento) => {
-    if (evento.key === "Escape") cerrarSugerencias();
+    if (evento.key === "Escape") {
+      cerrarSugerencias();
+      return;
+    }
+    // Con una única coincidencia, Enter abre su tarjeta directamente.
+    if (evento.key === "Enter") {
+      const opciones = $("#sellos-sugerencias", raiz).querySelectorAll("[data-nombre]");
+      if (opciones.length === 1) {
+        evento.preventDefault();
+        opciones[0].click();
+      }
+    }
   };
 
   $("#sellos-form-buscar", raiz).onsubmit = (evento) => {
