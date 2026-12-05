@@ -1,10 +1,13 @@
 // Panel de control · Tarjetas de sellos.
-// Pestaña 1: editar el catálogo (nombre, premio, meta, imagen del sello y si
-// admite nuevas activaciones). Pestaña 2: tarjetas de las clientas, con acceso
+// Pestaña 1: editar el catálogo DIRECTAMENTE SOBRE cada tarjeta (nombre, sellos,
+// premio, símbolo, cubierta y si admite nuevas activaciones), con la misma
+// decoración que ve la clienta. Pestaña 2: tarjetas de las clientas, con acceso
 // directo a Personal y eliminación definitiva.
 
 import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
+import { icono } from "../iconos.js?v=66";
+import { htmlDecoracion, htmlMedallones, iconosServicio } from "../tarjeta-visual.js?v=1";
 
 const e = escapeHtml;
 
@@ -17,12 +20,12 @@ const SIMBOLO = Object.fromEntries(ICONOS.map((i) => [i.clave, i.simbolo]));
 // Cubiertas de img/sellos.png: 3 columnas x 2 filas. Adornan los sellos
 // pendientes; los conseguidos mantienen el símbolo elegido (check/estrella/corazon).
 const CAPAS = [
-  { clave: "confianza", nombre: "Marfil y lirios", col: 0, fila: 0 },
-  { clave: "siempre-bella", nombre: "Rosas en marfil", col: 1, fila: 0 },
-  { clave: "pasion", nombre: "Rosa y lirio", col: 2, fila: 0 },
-  { clave: "inspira", nombre: "Flores en marfil", col: 0, fila: 1 },
-  { clave: "gracias", nombre: "Rosa intenso", col: 1, fila: 1 },
-  { clave: "disfruta", nombre: "Flores y dorado", col: 2, fila: 1 },
+  { clave: "confianza", nombre: "Marfil y lirios" },
+  { clave: "siempre-bella", nombre: "Rosas en marfil" },
+  { clave: "pasion", nombre: "Rosa y lirio" },
+  { clave: "inspira", nombre: "Flores en marfil" },
+  { clave: "gracias", nombre: "Rosa intenso" },
+  { clave: "disfruta", nombre: "Flores y dorado" },
 ];
 const CAPA_VALIDA = new Set(CAPAS.map((c) => c.clave));
 const RETIRADOS = new Set(["manicura-spa", "pedicura-spa"]);
@@ -31,6 +34,11 @@ const ESTADOS = {
   completa: { texto: "Completa", badge: "badge-dorado" },
   canjeada: { texto: "Canjeada", badge: "badge-gris" },
 };
+const TIPO_NUEVO = {
+  id: "nueva", slug: "", nombre: "", meta: 8, premio: "", icono: "check", capa: null, activo: true,
+};
+
+const limitarMeta = (valor) => Math.min(20, Math.max(1, Math.round(Number(valor)) || 1));
 
 export async function montar(raiz) {
   let tipos = [];
@@ -46,7 +54,7 @@ export async function montar(raiz) {
     </div>
     <div id="ptab-editar" role="tabpanel"><div class="dash-vacio">Cargando tarjetas…</div></div>
     <div id="ptab-clientes" class="oculto" role="tabpanel">
-      <div class="pt-filtros">
+      <div class="pt-filtros pe-filtros">
         <select class="input" id="pt-filtro-tipo" aria-label="Filtrar por tipo">
           <option value="">Todos los tipos</option>
         </select>
@@ -73,75 +81,102 @@ export async function montar(raiz) {
     }
   }
 
-  function opcionesIcono(nombre, seleccionado) {
-    return ICONOS.map((opcion) => `
-      <label class="pt-icono">
-        <input type="radio" name="${nombre}" value="${opcion.clave}"
-               ${seleccionado === opcion.clave ? "checked" : ""} />
-        <span class="pt-icono-simbolo" aria-hidden="true">${opcion.simbolo}</span>
-        <span>${opcion.nombre}</span>
-      </label>`).join("");
-  }
-
-  function opcionesCapa(nombre, seleccionada) {
-    const sinCubierta = `
-      <label class="pt-capa-opcion">
-        <input type="radio" name="${nombre}" value=""
-               ${seleccionada ? "" : "checked"} />
-        <span class="pt-capa-mini pt-capa-sin" aria-hidden="true">✓</span>
-        <span>Sin cubierta</span>
-      </label>`;
-    return sinCubierta + CAPAS.map((capa) => `
-      <label class="pt-capa-opcion" title="${e(capa.nombre)}">
-        <input type="radio" name="${nombre}" value="${capa.clave}"
-               ${seleccionada === capa.clave ? "checked" : ""} />
-        <span class="pt-capa-mini pt-capa-${capa.clave}" aria-hidden="true"></span>
-        <span>${e(capa.nombre)}</span>
-      </label>`).join("");
-  }
-
-  /** Puntos de la vista previa; el primero muestra el símbolo conseguido. */
-  function puntosVista(meta, icono, capa) {
-    const simbolo = SIMBOLO[icono] || "✓";
+  /** Sellos de la vista previa; el primero es uno conseguido (con el símbolo elegido). */
+  function puntosVista(meta, simboloClave, capa) {
+    const simbolo = SIMBOLO[simboloClave] || "✓";
     const cubierta = CAPA_VALIDA.has(capa) ? capa : "";
-    const total = Math.min(20, Math.max(1, Number(meta) || 1));
-    return Array.from({ length: total }, (_, indice) => {
-      // El primero es un sello conseguido (símbolo); los pendientes llevan cubierta.
-      if (indice === 0) return `<span class="pt-vista-punto pt-vista-lleno">${simbolo}</span>`;
-      return `<span class="pt-vista-punto${cubierta ? ` pt-capa-${cubierta}` : ""}"></span>`;
-    }).join("");
+    return Array.from({ length: limitarMeta(meta) }, (_, i) => (i === 0
+      ? `<span class="tj-sello tj-lleno" style="--i:0">${simbolo}</span>`
+      : `<span class="tj-sello${cubierta ? ` tj-capa-${cubierta}` : ""}"></span>`)).join("");
   }
 
-  function formularioNueva() {
+  function opcionesSimbolo(nombre, elegido) {
+    return ICONOS.map((op) => `
+      <label class="pe-ficha">
+        <input type="radio" name="${nombre}" value="${op.clave}" ${elegido === op.clave ? "checked" : ""} />
+        <span class="pe-ficha-simbolo" aria-hidden="true">${op.simbolo}</span><span>${op.nombre}</span>
+      </label>`).join("");
+  }
+
+  function opcionesCubierta(nombre, elegida) {
+    const muestra = (valor, clase, titulo, interior = "") => `
+      <label class="pe-muestra-op" title="${e(titulo)}">
+        <input type="radio" name="${nombre}" value="${valor}" ${(elegida || "") === valor ? "checked" : ""}
+               aria-label="${e(titulo)}" />
+        <span class="tj-sello pe-muestra ${clase}" aria-hidden="true">${interior}</span>
+      </label>`;
+    return muestra("", "", "Sin cubierta", "–")
+      + CAPAS.map((c) => muestra(c.clave, `tj-capa-${c.clave}`, c.nombre)).join("");
+  }
+
+  /** Tarjeta-formulario: todo se edita encima de la propia tarjeta. */
+  function htmlEditor(tipo, nueva = false) {
+    const id = tipo.id;
+    const iconos = iconosServicio(tipo);
+    const meta = limitarMeta(tipo.meta);
     return `
-      <form class="pt-tipo pt-nueva oculto" id="pt-nueva-form">
-        <div class="pt-tipo-cab"><strong>Nueva tarjeta</strong></div>
-        <div class="pt-campos">
-          <label class="etiqueta">Nombre
-            <input class="input" name="nombre" maxlength="100" required
-                   placeholder="Ej.: Gel semipermanente" />
-          </label>
-          <label class="etiqueta">Sellos necesarios
-            <input class="input" name="meta" type="number" min="1" max="20"
-                   value="8" required />
-          </label>
-          <label class="etiqueta pt-premio">Premio
-            <input class="input" name="premio" maxlength="200" required
-                   placeholder="Ej.: Diseño de uñas de regalo" />
+      <form class="tj tj-adm tj-edit ${tipo.activo ? "tj-activa" : "tj-retirada"}${nueva ? " pe-nueva" : ""}"
+            data-tipo="${id}" ${nueva ? "id=\"pe-nueva-form\" hidden" : ""} autocomplete="off">
+        ${htmlDecoracion(iconos)}
+        <div class="tj-cab">
+          <div class="tj-titulos">
+            <p class="tj-etq">${nueva ? "NUEVA TARJETA DE SELLOS" : "TARJETA DE SELLOS"}</p>
+            <label class="pe-campo pe-campo-nombre">
+              <input class="pe-nombre" name="nombre" maxlength="100" required value="${e(tipo.nombre)}"
+                     placeholder="Nombre (ej.: Gel semipermanente)" aria-label="Nombre de la tarjeta" />
+              ${icono.lapiz(14)}
+            </label>
+            <span class="tj-estado" data-pe="estado">${nueva ? "Nueva" : tipo.activo ? "Activa" : "Retirada"}</span>
+          </div>
+          <div class="tj-cab-acciones" data-pe="medallones">${htmlMedallones(iconos)}</div>
+        </div>
+
+        <div class="tj-progreso pe-progreso">
+          <div class="pe-paso">
+            <button type="button" data-paso="-1" aria-label="Un sello menos">−</button>
+            <input name="meta" type="number" min="1" max="20" value="${meta}" required aria-label="Sellos necesarios" />
+            <button type="button" data-paso="1" aria-label="Un sello más">+</button>
+          </div>
+          <span>sellos necesarios</span>
+        </div>
+        <div class="tj-sellos" data-pe="puntos" aria-hidden="true">${puntosVista(meta, tipo.icono, tipo.capa)}</div>
+
+        <div class="tj-premio">
+          <span class="tj-premio-icono" aria-hidden="true"></span>
+          <label class="pe-campo pe-campo-premio">
+            <span class="tj-premio-etiqueta">PREMIO</span>
+            <input class="pe-premio" name="premio" maxlength="200" required value="${e(tipo.premio)}"
+                   placeholder="Ej.: Diseño de uñas de regalo" aria-label="Premio" />
+            ${icono.lapiz(14)}
           </label>
         </div>
-        <fieldset class="pt-iconos">
-          <legend class="etiqueta">Imagen del sello</legend>
-          ${opcionesIcono("pt-nueva-icono", "check")}
-        </fieldset>
-        <fieldset class="pt-cubiertas">
-          <legend class="etiqueta">Cubierta de los sellos pendientes (opcional)</legend>
-          ${opcionesCapa("pt-nueva-capa", "")}
-        </fieldset>
-        <div class="fila-btns">
-          <button class="btn btn-mini btn-dorado" type="submit">Crear tarjeta</button>
-          <button class="btn btn-mini btn-contorno" id="pt-nueva-cancelar"
-                  type="button">Cancelar</button>
+
+        <div class="pe-pie">
+          <button class="pe-chip" type="button" data-pe-sellos aria-expanded="false">${icono.capas(15)}Sellos</button>
+          <label class="pe-interruptor" title="Permitir nuevas activaciones">
+            <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
+                   ${RETIRADOS.has(tipo.slug) ? "disabled" : ""} />
+            <span class="pe-interruptor-pista" aria-hidden="true"></span>
+            <span class="pe-interruptor-texto">Nuevas activaciones</span>
+          </label>
+          <span class="pe-pie-acciones">
+            ${nueva
+              ? `<button class="btn btn-mini btn-contorno" type="button" data-pe-cancelar>Cancelar</button>`
+              : `<button class="tj-mas pe-borrar" type="button" data-eliminar-tipo="${id}"
+                         aria-label="Eliminar tarjeta" title="Eliminar tarjeta">${icono.papelera(15)}</button>`}
+            <button class="btn btn-mini btn-dorado" type="submit" data-pe-guardar ${nueva ? "" : "disabled"}>
+              ${nueva ? "Crear tarjeta" : "Guardar"}</button>
+          </span>
+        </div>
+
+        <div class="tj-pop pe-pop" hidden role="group" aria-label="Aspecto de los sellos">
+          <div class="tj-pop-cab"><strong>Aspecto de los sellos</strong>
+            <button class="tj-pop-x" type="button" data-pe-cerrar aria-label="Cerrar">${icono.equis(16)}</button></div>
+          <p class="pe-pop-t">Símbolo del sello conseguido</p>
+          <div class="pe-fichas">${opcionesSimbolo(`pt-icono-${id}`, tipo.icono || "check")}</div>
+          <p class="pe-pop-t">Cubierta de los sellos pendientes</p>
+          <div class="pe-muestras">${opcionesCubierta(`pt-capa-${id}`, tipo.capa || "")}</div>
+          <button class="btn btn-mini btn-contorno" type="button" data-pe-cerrar>Listo</button>
         </div>
       </form>`;
   }
@@ -149,207 +184,166 @@ export async function montar(raiz) {
   function pintarEditor() {
     const zona = $("#ptab-editar", raiz);
     zona.innerHTML = `
-      <div class="pt-nueva-cab">
-        <button class="btn btn-mini btn-dorado" id="pt-nueva-abrir" type="button">
-          + Nueva tarjeta
-        </button>
+      <div class="pe-barra">
+        <p class="nota pe-ayuda">Edita nombre, sellos y premio directamente sobre la tarjeta. Lo que ves es lo que verá la clienta.</p>
+        <button class="btn btn-mini btn-dorado" id="pt-nueva-abrir" type="button">${icono.mas(14)}Nueva tarjeta</button>
       </div>
-      ${formularioNueva()}
-      ${tipos.length
-        ? `<div class="pt-tipos">${tipos.map((tipo) => `
-          <article class="pt-tipo">
-            <div class="pt-vista" aria-hidden="true">
-              <div class="pt-vista-cab">
-                <div class="pt-vista-titulos">
-                  <span class="pt-vista-etiqueta">TARJETA DE SELLOS</span>
-                  <strong class="pt-vista-nombre" data-vista="nombre">${e(tipo.nombre)}</strong>
-                  <span class="pt-vista-clienta">
-                    <span class="pt-vista-clienta-nombre">Nombre de la clienta</span>
-                    <span class="pt-vista-clienta-telefono">Teléfono</span>
-                  </span>
-                </div>
-                <span class="pt-vista-estado${tipo.activo ? "" : " pt-vista-estado-off"}">
-                  ${tipo.activo ? "Activa" : "Retirada"}
-                </span>
-              </div>
-              <div class="pt-vista-progreso">
-                <strong data-vista="progreso">0/${Math.min(20, Math.max(1, Number(tipo.meta) || 1))}</strong>
-                <span>sellos conseguidos</span>
-              </div>
-              <div class="pt-vista-puntos" data-vista="puntos">
-                ${puntosVista(tipo.meta, tipo.icono, tipo.capa)}
-              </div>
-              <div class="pt-vista-premio">
-                <span class="pt-vista-premio-ico" aria-hidden="true">✦</span>
-                <span class="pt-vista-premio-textos">
-                  <span class="pt-vista-premio-etiqueta">PREMIO</span>
-                  <span class="pt-vista-premio-nombre" data-vista="premio">${e(tipo.premio)}</span>
-                </span>
-              </div>
-            </div>
-            <form class="pt-form" data-tipo="${tipo.id}">
-              <div class="pt-campos">
-                <label class="etiqueta">Nombre
-                  <input class="input" name="nombre" maxlength="100" value="${e(tipo.nombre)}" required />
-                </label>
-                <label class="etiqueta">Sellos necesarios
-                  <input class="input" name="meta" type="number" min="1" max="20"
-                         value="${Number(tipo.meta) || 1}" required />
-                </label>
-                <label class="etiqueta pt-premio">Premio
-                  <input class="input" name="premio" maxlength="200" value="${e(tipo.premio)}" required />
-                </label>
-              </div>
-              <fieldset class="pt-iconos">
-                <legend class="etiqueta">Imagen del sello</legend>
-                ${opcionesIcono(`pt-icono-${tipo.id}`, tipo.icono)}
-              </fieldset>
-              <fieldset class="pt-cubiertas">
-                <legend class="etiqueta">Cubierta de los sellos pendientes (opcional)</legend>
-                ${opcionesCapa(`pt-capa-${tipo.id}`, tipo.capa || "")}
-              </fieldset>
-              <label class="pt-activo">
-                <input type="checkbox" name="activo" ${tipo.activo ? "checked" : ""}
-                       ${RETIRADOS.has(tipo.slug) ? "disabled" : ""} />
-                Permitir nuevas activaciones
-              </label>
-              <div class="fila-btns">
-                <button class="btn btn-mini btn-dorado" type="submit">Guardar cambios</button>
-                <button class="btn btn-mini btn-rojo-contorno" type="button"
-                        data-eliminar-tipo="${tipo.id}">Eliminar</button>
-              </div>
-            </form>
-          </article>`).join("")}</div>`
-        : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`}`;
+      <div class="pe-rejilla">
+        ${htmlEditor(TIPO_NUEVO, true)}
+        ${tipos.map((tipo) => htmlEditor(tipo)).join("")}
+      </div>
+      ${tipos.length ? "" : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`}`;
 
-    const formularioNuevo = $("#pt-nueva-form", raiz);
+    const formularioNuevo = $("#pe-nueva-form", raiz);
     $("#pt-nueva-abrir", raiz).onclick = () => {
-      formularioNuevo.classList.remove("oculto");
-      formularioNuevo.querySelector('input[name="nombre"]').focus();
+      formularioNuevo.hidden = false;
+      formularioNuevo.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      formularioNuevo.querySelector('input[name="nombre"]').focus({ preventScroll: true });
     };
-    $("#pt-nueva-cancelar", raiz).onclick = () => {
-      formularioNuevo.classList.add("oculto");
-      formularioNuevo.reset();
+
+    raiz.querySelectorAll("form[data-tipo]").forEach((formulario) => {
+      const nueva = formulario.dataset.tipo === "nueva";
+      enlazarEditor(formulario, nueva ? null : tipos.find((t) => String(t.id) === formulario.dataset.tipo));
+    });
+  }
+
+  function enlazarEditor(formulario, tipo) {
+    const nueva = !tipo;
+    const id = nueva ? "nueva" : tipo.id;
+    const q = (selector) => formulario.querySelector(selector);
+    const pop = q(".tj-pop");
+    const guardar = q("[data-pe-guardar]");
+    const firma = () => JSON.stringify([...new FormData(formulario).entries()]);
+    let inicial = firma();
+    let ultimoPuntos = "";
+    let ultimoMedallon = "";
+
+    const refrescar = () => {
+      const datos = new FormData(formulario);
+      const meta = limitarMeta(datos.get("meta"));
+      const simbolo = String(datos.get(`pt-icono-${id}`) || "check");
+      const capa = String(datos.get(`pt-capa-${id}`) || "");
+      const clavePuntos = `${meta}|${simbolo}|${capa}`;
+      if (clavePuntos !== ultimoPuntos) {
+        ultimoPuntos = clavePuntos;
+        q('[data-pe="puntos"]').innerHTML = puntosVista(meta, simbolo, capa);
+      }
+      // El medallón y la marca de agua siguen al nombre (para tarjetas nuevas) o al tipo.
+      const iconos = iconosServicio({ slug: tipo?.slug, nombre: String(datos.get("nombre") || "") });
+      const claveMedallon = iconos.join("|");
+      if (claveMedallon !== ultimoMedallon) {
+        ultimoMedallon = claveMedallon;
+        q('[data-pe="medallones"]').innerHTML = htmlMedallones(iconos);
+        const marca = q(".tj-marca-agua");
+        if (marca) marca.src = `img/ico-${iconos[0]}.webp`;
+      }
+      const activo = datos.get("activo") === "on";
+      const estado = q('[data-pe="estado"]');
+      if (!nueva) estado.textContent = activo ? "Activa" : "Retirada";
+      formulario.classList.toggle("tj-retirada", !activo);
+      formulario.classList.toggle("tj-activa", activo);
+      if (!nueva) guardar.disabled = firma() === inicial;
     };
-    formularioNuevo.onsubmit = (evento) => {
+    ultimoPuntos = ""; ultimoMedallon = "";
+    formulario.addEventListener("input", refrescar);
+    formulario.addEventListener("change", refrescar);
+
+    // Contador de sellos (− / +)
+    formulario.querySelectorAll("[data-paso]").forEach((boton) => {
+      boton.onclick = () => {
+        const campo = q('input[name="meta"]');
+        campo.value = limitarMeta(Number(campo.value) + Number(boton.dataset.paso));
+        refrescar();
+      };
+    });
+
+    // Panel flotante con símbolo y cubierta
+    const alternar = (abrir) => {
+      pop.hidden = !abrir;
+      q("[data-pe-sellos]").setAttribute("aria-expanded", String(abrir));
+    };
+    q("[data-pe-sellos]").onclick = () => alternar(pop.hidden);
+    formulario.querySelectorAll("[data-pe-cerrar]").forEach((b) => { b.onclick = () => alternar(false); });
+    formulario.onkeydown = (evento) => { if (evento.key === "Escape") alternar(false); };
+
+    if (nueva) {
+      q("[data-pe-cancelar]").onclick = () => {
+        formulario.hidden = true;
+        formulario.reset();
+        alternar(false);
+        refrescar();
+      };
+      formulario.onsubmit = (evento) => {
+        evento.preventDefault();
+        const datos = new FormData(formulario);
+        const cuerpo = {
+          nombre: String(datos.get("nombre") || "").trim(),
+          premio: String(datos.get("premio") || "").trim(),
+          meta: limitarMeta(datos.get("meta")),
+          icono: String(datos.get("pt-icono-nueva") || "check"),
+          capa: String(datos.get("pt-capa-nueva") || "") || null,
+        };
+        ejecutar(async () => {
+          const creado = await conReintento(() => post("/tarjetas/tipos", cuerpo));
+          await cargarTipos();
+          if (clientesCargadas) cargarTarjetas();
+          aviso(`Tarjeta «${creado.nombre}» creada`, "ok");
+        });
+      };
+      return;
+    }
+
+    formulario.onsubmit = (evento) => {
       evento.preventDefault();
-      const datos = new FormData(formularioNuevo);
-      const cuerpo = {
+      const tipoId = Number(tipo.id);
+      const datos = new FormData(formulario);
+      const cambios = {
         nombre: String(datos.get("nombre") || "").trim(),
         premio: String(datos.get("premio") || "").trim(),
-        meta: Number(datos.get("meta")),
-        icono: String(datos.get("pt-nueva-icono") || "check"),
-        capa: String(datos.get("pt-nueva-capa") || "") || null,
+        meta: limitarMeta(datos.get("meta")),
+        icono: String(datos.get(`pt-icono-${tipoId}`) || "check"),
+        capa: String(datos.get(`pt-capa-${tipoId}`) || "") || null,
+        activo: datos.get("activo") === "on",
       };
       ejecutar(async () => {
-        const creado = await conReintento(() => post("/tarjetas/tipos", cuerpo));
-        await cargarTipos();
-        if (clientesCargadas) cargarTarjetas();
-        aviso(`Tarjeta «${creado.nombre}» creada`, "ok");
+        // Es una asignación completa: repetirla es seguro si se corta la red.
+        const actualizado = await conReintento(() => patch(`/tarjetas/tipos/${tipoId}`, cambios));
+        tipos = tipos.map((t) => (Number(t.id) === tipoId ? actualizado : t));
+        pintarEditor();
+        pintarOpcionesTipos();
+        aviso("Tarjeta actualizada", "ok");
       });
     };
 
-    raiz.querySelectorAll("[data-eliminar-tipo]").forEach((boton) => {
-      boton.onclick = () => {
-        const tipo = tipos.find(
-          (t) => Number(t.id) === Number(boton.dataset.eliminarTipo)
+    q("[data-eliminar-tipo]").onclick = () => {
+      ejecutar(async () => {
+        // Antes de borrar se comprueba si alguna clienta la está usando.
+        const enUso = await conReintento(() => get(
+          `/tarjetas/staff/tarjetas?slug=${encodeURIComponent(tipo.slug)}`
+        ));
+        if (enUso.length) {
+          const abiertas = enUso.filter((t) => t.estado !== "canjeada").length;
+          aviso(
+            `«${tipo.nombre}» la usan ${enUso.length} clientas ` +
+            `(${abiertas} con la tarjeta abierta). No se puede eliminar: ` +
+            "desactívala para que no se creen más y conservar el historial.",
+            "error"
+          );
+          return;
+        }
+        const seguro = await confirmar(
+          "Eliminar tarjeta",
+          `Se eliminará «${tipo.nombre}» del catálogo. Ninguna clienta la está ` +
+          "usando. Esta acción no se puede deshacer.",
+          "Sí, eliminar"
         );
-        if (!tipo) return;
-        ejecutar(async () => {
-          // Antes de borrar se comprueba si alguna clienta la está usando.
-          const enUso = await conReintento(() => get(
-            `/tarjetas/staff/tarjetas?slug=${encodeURIComponent(tipo.slug)}`
-          ));
-          if (enUso.length) {
-            const abiertas = enUso.filter((t) => t.estado !== "canjeada").length;
-            aviso(
-              `«${tipo.nombre}» la usan ${enUso.length} clientas ` +
-              `(${abiertas} con la tarjeta abierta). No se puede eliminar: ` +
-              "desactívala para que no se creen más y conservar el historial.",
-              "error"
-            );
-            return;
-          }
-          const seguro = await confirmar(
-            "Eliminar tarjeta",
-            `Se eliminará «${tipo.nombre}» del catálogo. Ninguna clienta la está ` +
-            "usando. Esta acción no se puede deshacer.",
-            "Sí, eliminar"
-          );
-          if (!seguro) return;
-          await conReintento(() => del(`/tarjetas/tipos/${tipo.id}`));
-          await cargarTipos();
-          if (clientesCargadas) cargarTarjetas();
-          aviso(`Se eliminó «${tipo.nombre}».`, "ok");
-        });
-      };
-    });
-
-    raiz.querySelectorAll("[data-tipo]").forEach((formulario) => {
-      // La vista previa se actualiza mientras se escribe, para ver exactamente
-      // cómo quedará la tarjeta de la clienta.
-      const articulo = formulario.closest(".pt-tipo");
-      const vistaNombre = articulo?.querySelector('[data-vista="nombre"]');
-      const vistaPremio = articulo?.querySelector('[data-vista="premio"]');
-      const vistaPuntos = articulo?.querySelector('[data-vista="puntos"]');
-      const vistaProgreso = articulo?.querySelector('[data-vista="progreso"]');
-      const vistaEstado = articulo?.querySelector(".pt-vista-estado");
-      const refrescarVista = () => {
-        const datos = new FormData(formulario);
-        if (vistaNombre) {
-          vistaNombre.textContent =
-            String(datos.get("nombre") || "").trim() || "Tarjeta sin nombre";
-        }
-        if (vistaPremio) {
-          vistaPremio.textContent =
-            String(datos.get("premio") || "").trim() || "Premio por definir";
-        }
-        if (vistaPuntos) {
-          const icono = String(
-            datos.get(`pt-icono-${formulario.dataset.tipo}`) || "check"
-          );
-          const capa = String(
-            datos.get(`pt-capa-${formulario.dataset.tipo}`) || ""
-          );
-          vistaPuntos.innerHTML = puntosVista(datos.get("meta"), icono, capa);
-        }
-        if (vistaProgreso) {
-          const total = Math.min(20, Math.max(1, Number(datos.get("meta")) || 1));
-          vistaProgreso.textContent = `0/${total}`;
-        }
-        if (vistaEstado) {
-          const activo = datos.get("activo") === "on";
-          vistaEstado.textContent = activo ? "Activa" : "Retirada";
-          vistaEstado.classList.toggle("pt-vista-estado-off", !activo);
-        }
-      };
-      formulario.addEventListener("input", refrescarVista);
-      formulario.addEventListener("change", refrescarVista);
-
-      formulario.onsubmit = (evento) => {
-        evento.preventDefault();
-        const tipoId = Number(formulario.dataset.tipo);
-        const datos = new FormData(formulario);
-        const cambios = {
-          nombre: String(datos.get("nombre") || "").trim(),
-          premio: String(datos.get("premio") || "").trim(),
-          meta: Number(datos.get("meta")),
-          icono: String(datos.get(`pt-icono-${tipoId}`) || "check"),
-          capa: String(datos.get(`pt-capa-${tipoId}`) || "") || null,
-          activo: datos.get("activo") === "on",
-        };
-        ejecutar(async () => {
-          // Es una asignación completa: repetirla es seguro si se corta la red.
-          const actualizado = await conReintento(
-            () => patch(`/tarjetas/tipos/${tipoId}`, cambios)
-          );
-          tipos = tipos.map((t) => (Number(t.id) === tipoId ? actualizado : t));
-          pintarEditor();
-          pintarOpcionesTipos();
-          aviso("Tarjeta actualizada", "ok");
-        });
-      };
-    });
+        if (!seguro) return;
+        await conReintento(() => del(`/tarjetas/tipos/${tipo.id}`));
+        await cargarTipos();
+        if (clientesCargadas) cargarTarjetas();
+        aviso(`Se eliminó «${tipo.nombre}».`, "ok");
+      });
+    };
   }
 
   function pintarOpcionesTipos() {
@@ -367,19 +361,26 @@ export async function montar(raiz) {
       zona.innerHTML = `<div class="dash-vacio">No hay tarjetas con esos filtros.</div>`;
       return;
     }
-    zona.innerHTML = `<div class="pt-listado">${tarjetas.map((t) => {
+    zona.innerHTML = `<div class="pe-listado">${tarjetas.map((t) => {
       const id = Number(t.id);
       const estado = ESTADOS[t.estado] || { texto: t.estado, badge: "badge-gris" };
       const telefono = t.cliente_telefono || "";
+      const sellos = Math.max(0, Number(t.sellos) || 0);
+      const meta = Math.max(0, Number(t.meta) || 0);
+      const pct = meta ? Math.min(100, Math.round((sellos / meta) * 100)) : 0;
+      const medallon = iconosServicio(t)[0];
       return `
-        <article class="pt-fila">
-          <div class="pt-fila-info">
+        <article class="pe-fila tj-${e(t.estado)}">
+          <img class="pe-fila-med" src="img/ico-${medallon}.webp" alt="" />
+          <div class="pe-fila-info">
             <strong>${e(t.cliente_nombre)}</strong>
-            <span>${e(t.nombre)} · ${Number(t.sellos) || 0}/${Number(t.meta) || 0} sellos</span>
-            <span>${e(telefono || "Sin teléfono")}</span>
+            <span>${e(t.nombre)} · ${e(telefono || "Sin teléfono")}</span>
+            <div class="pe-fila-prog" aria-label="${sellos} de ${meta} sellos">
+              <div class="tj-barra"><i style="--pct:${pct}%"></i></div><small>${sellos}/${meta}</small>
+            </div>
           </div>
           <span class="badge ${estado.badge}">${e(estado.texto)}</span>
-          <div class="pt-fila-acciones">
+          <div class="pe-fila-acciones">
             ${telefono ? `<a class="btn btn-mini btn-contorno"
                href="#/personal?telefono=${encodeURIComponent(telefono)}">Ver tarjeta</a>` : ""}
             <button class="btn btn-mini btn-rojo-contorno" type="button"

@@ -239,3 +239,170 @@ body::before, body::after {
     100% { top: 105vh; opacity: 0; transform: translateX(60px) rotate(340deg); }
   }
 }
+
+/* ============================================================
+   Diseño v2 · misma decoración que las tarjetas (hojas, rosas, filigrana)
+   Todas las imágenes son SVG de img/deco/ (permitidos por la CSP: img-src 'self')
+   ============================================================ */
+
+/* Cabecera: logo con aro dorado entre dos ramas */
+.tp-marca { position: relative; padding: 4px 0 2px; }
+.tp-marca::before, .tp-marca::after {
+  --fx: 1; --fy: 1;
+  position: absolute;
+  top: -14px;
+  width: 128px;
+  height: 128px;
+  background: url("../img/deco/rama.svg") center / contain no-repeat;
+  filter: drop-shadow(0 4px 5px rgba(60, 90, 60, .14));
+  transform: scale(var(--fx), var(--fy));
+  content: "";
+  pointer-events: none;
+}
+.tp-marca::before { left: -14px; }
+.tp-marca::after { right: -14px; --fx: -1; }
+.tp-logo {
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px #d9b55a, 0 0 0 8px rgba(241, 220, 155, .35), 0 14px 30px rgba(150, 64, 92, .2);
+}
+.tp-nombre-marca { position: relative; display: inline-block; }
+.tp-nombre-marca::before, .tp-nombre-marca::after {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: url("../img/deco/destello.svg") center / contain no-repeat;
+  content: "";
+}
+.tp-nombre-marca::before { left: -22px; }
+.tp-nombre-marca::after { right: -18px; }
+
+/* Bienvenida con filigrana dorada */
+.tp-bienvenida::after {
+  display: block;
+  width: min(300px, 82%);
+  height: 18px;
+  margin: 16px auto 0;
+  background: url("../img/deco/filigrana.svg") center / contain no-repeat;
+  content: "";
+}
+.tp-eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+.tp-eyebrow::before, .tp-eyebrow::after {
+  width: 12px;
+  height: 11px;
+  background: url("../img/deco/corazon.svg") center / contain no-repeat;
+  content: "";
+}
+
+/* Tarjetas auxiliares (acceso, registro, avisos): papel con marco dorado y rosa en la esquina */
+.tp-acceso, .tp-registro, .tp-registro-ok, .tp-cargando, .tp-error, .tp-vacio {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(217, 181, 90, .55);
+  border-radius: 22px;
+  background: linear-gradient(155deg, #fffdfb 0%, #fff6f9 60%, #fdecf2 100%);
+  box-shadow: 0 14px 30px rgba(83, 47, 60, .09);
+}
+.tp-acceso::before, .tp-registro::before {
+  position: absolute;
+  top: -16px;
+  right: -14px;
+  width: 58px;
+  height: 58px;
+  background: url("../img/deco/flor.svg") center / contain no-repeat;
+  filter: drop-shadow(0 3px 5px rgba(150, 64, 92, .22));
+  content: "";
+  pointer-events: none;
+}
+.tp-acceso::after, .tp-registro::after {
+  position: absolute;
+  bottom: -10px;
+  left: -10px;
+  width: 78px;
+  height: 78px;
+  background: url("../img/deco/rama.svg") center / contain no-repeat;
+  transform: scaleY(-1);
+  opacity: .85;
+  content: "";
+  pointer-events: none;
+}
+.tp-acceso > *, .tp-registro > * { position: relative; z-index: 1; }
+.tp-acceso { padding: 18px 18px 20px; }
+.tp-registro { padding: 22px 20px 24px; }
+.tp-registro h2 { padding-right: 36px; }
+.tp-acceso input, .tp-registro input, .tp-registro select { border-radius: 13px; }
+
+/* Botones: rosa con brillo dorado */
+.tp-acceso button, .tp-registro button {
+  background: linear-gradient(135deg, #d98ca3, var(--tp-rosa) 55%, #b95f7c);
+  box-shadow: 0 6px 14px rgba(206, 124, 148, .35), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .15s, box-shadow .15s;
+}
+.tp-acceso button:hover:not(:disabled), .tp-registro button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 18px rgba(206, 124, 148, .42), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.tp-registro button[type="submit"] { width: 100%; }
+
+/* Enlace "Primera vez" como píldora */
+.tp-enlace {
+  padding: 9px 18px;
+  border: 1px solid rgba(217, 181, 90, .6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .8);
+  text-decoration: none;
+  transition: background .15s;
+}
+.tp-enlace:hover { background: var(--tp-rosa-suave); }
+
+/* Estados: aviso, cargando, error, sin tarjetas */
+.tp-cargando, .tp-error, .tp-vacio, .tp-registro-ok { max-width: 480px; margin-right: auto; margin-left: auto; text-align: center; }
+.tp-cargando::before, .tp-vacio::before, .tp-registro-ok::before, .tp-error::before {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  background: url("../img/deco/flor.svg") center / contain no-repeat;
+  content: "";
+}
+.tp-cargando::before { background-image: url("../img/deco/corazon.svg"); width: 30px; height: 28px; }
+.tp-registro-ok::before { background-image: url("../img/deco/destello.svg"); width: 30px; height: 30px; }
+.tp-error { border-color: rgba(180, 73, 92, .4); }
+.tp-error::before { filter: grayscale(.9) hue-rotate(-20deg); opacity: .7; }
+
+/* Pie con rosa y filigrana */
+.tp-pie { position: relative; margin-top: 34px; padding-top: 26px; text-align: center; }
+.tp-pie::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(260px, 70%);
+  height: 16px;
+  background: url("../img/deco/filigrana.svg") center / contain no-repeat;
+  transform: translateX(-50%);
+  content: "";
+}
+.tp-pie-flor {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 4px;
+  background: url("../img/deco/flor.svg") center / contain no-repeat;
+  font-size: 0;
+}
+
+@media (max-width: 520px) {
+  .tp-marca::before, .tp-marca::after { width: 96px; height: 96px; top: -8px; }
+  .tp-marca::before { left: -10px; }
+  .tp-marca::after { right: -10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-marca::before, .tp-marca::after { animation: tj-mecer 6.5s ease-in-out infinite; }
+  .tp-marca::after { animation-delay: -2.5s; }
+  .tp-acceso::before, .tp-registro::before { animation: tp-girar 12s ease-in-out infinite; }
+  @keyframes tp-girar { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+  .tp-cargando::before { animation: tp-latir 1.2s ease-in-out infinite; }
+  @keyframes tp-latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+}

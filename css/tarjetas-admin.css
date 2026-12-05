@@ -102,3 +102,116 @@
   .tj-cab-acciones { flex-direction: row; align-items: center; }
   .tj-pop { left: 6px; right: 6px; bottom: 6px; }
 }
+
+/* ============================================================
+   Panel de control · Editar mis tarjetas (edición sobre la tarjeta)
+   ============================================================ */
+.pe-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pe-ayuda { margin: 0; flex: 1; font-size: 12.5px; }
+.pe-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
+.pe-rejilla [hidden] { display: none; }
+
+.tj-edit { padding: 20px 18px 38px; border-radius: 24px; }
+.tj-edit .tj-hoja-inf-der { --tam: 56px; }
+.tj-edit .tj-flor-4 { --tam: 34px; }
+.tj-edit .tj-hoja-inf-izq { --tam: 100px; }
+.tj-edit .tj-cab { align-items: center; }
+.tj-edit .tj-nombre { margin: 0; }
+.tj-edit .tj-sellos { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; margin: 12px 0 14px; }
+.tj-edit .tj-sello { font-size: 13px; animation: none; }
+.tj-edit .tj-lleno { animation: none; }
+.tj-edit .tj-progreso { margin-top: 28px; align-items: center; gap: 10px; }
+.tj-edit .tj-medallon { width: 60px; height: 60px; }
+.tj-edit .tj-medallones.tj-doble .tj-medallon { width: 50px; height: 50px; }
+.tj-edit .tj-estado { margin-top: 6px; }
+.tj-retirada .tj-estado { background: #eee; color: #777; }
+.tj-retirada .tj-hoja, .tj-retirada .tj-flor { filter: grayscale(.7); opacity: .6; }
+.pe-nueva { outline: 2px dashed var(--tj-oro); outline-offset: 4px; }
+
+/* Campos que se escriben directamente sobre la tarjeta */
+.pe-campo { position: relative; display: block; margin: 0; cursor: text; }
+.pe-campo > svg { position: absolute; right: 2px; top: 50%; translate: 0 -50%; color: var(--tj-oro); pointer-events: none; opacity: .8; }
+.pe-nombre, .pe-premio {
+  width: 100%; margin: 0; padding: 3px 22px 3px 0;
+  border: 0; border-bottom: 1.5px dashed var(--tj-borde); border-radius: 0;
+  background: transparent; color: var(--tj-rosa-osc); outline: none; box-shadow: none;
+  font-family: inherit; text-overflow: ellipsis;
+}
+.pe-nombre { margin-top: 3px; font: 500 24px/1.2 Georgia, "Times New Roman", serif; }
+.pe-premio { color: var(--tj-texto); font-size: 14px; font-weight: 650; }
+.pe-nombre::placeholder, .pe-premio::placeholder { color: #c9aab6; font-weight: 400; }
+.pe-nombre:focus, .pe-premio:focus { border-bottom: 1.5px solid var(--tj-oro); background: rgba(241, 220, 155, .12); }
+.pe-campo-premio { flex: 1; min-width: 0; }
+.tj-edit .tj-premio { padding: 10px 14px; }
+
+/* Contador de sellos */
+.pe-paso { display: inline-flex; align-items: center; overflow: hidden; border: 1.5px solid var(--tj-borde); border-radius: 999px; background: #fff; }
+.pe-paso button { width: 34px; height: 34px; padding: 0; border: 0; background: var(--tj-rosa-suave); color: var(--tj-rosa-osc); font-size: 20px; line-height: 1; cursor: pointer; }
+.pe-paso button:hover { background: var(--tj-borde); }
+.pe-paso input { width: 44px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--tj-texto); font: 800 18px inherit; text-align: center; -moz-appearance: textfield; }
+.pe-paso input::-webkit-outer-spin-button, .pe-paso input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+
+/* Pie compacto: Sellos · interruptor · Guardar / Eliminar en una sola línea */
+.pe-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.pe-pie-acciones { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.pe-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
+  border: 1px solid var(--tj-borde); border-radius: 999px; background: #fff;
+  color: var(--tj-rosa-osc); font: 700 12px inherit; cursor: pointer;
+}
+.pe-chip[aria-expanded="true"], .pe-chip:hover { background: var(--tj-rosa-suave); border-color: var(--tj-rosa); }
+.pe-borrar { width: 32px; height: 32px; color: #b4495c; }
+.pe-interruptor { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; cursor: pointer; }
+.pe-interruptor input { position: absolute; opacity: 0; pointer-events: none; }
+.pe-interruptor-pista { position: relative; width: 34px; height: 20px; border-radius: 99px; background: #d9c6cd; transition: background .2s; }
+.pe-interruptor-pista::after { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: translate .2s; content: ""; }
+.pe-interruptor input:checked + .pe-interruptor-pista { background: var(--tj-verde); }
+.pe-interruptor input:checked + .pe-interruptor-pista::after { translate: 14px 0; }
+.pe-interruptor input:focus-visible + .pe-interruptor-pista { outline: 2px solid var(--tj-oro); outline-offset: 2px; }
+.pe-interruptor input:disabled + .pe-interruptor-pista { opacity: .45; }
+.pe-interruptor-texto { color: var(--tj-muted); }
+
+/* Panel flotante de símbolo y cubierta */
+.pe-pop { gap: 8px; }
+.pe-pop-t { margin: 2px 0 0; color: var(--tj-muted); font-size: 11.5px; font-weight: 700; }
+.pe-fichas, .pe-muestras { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-ficha { position: relative; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px; border: 1.5px solid var(--tj-borde); border-radius: 999px; font-size: 12px; cursor: pointer; }
+.pe-ficha input, .pe-muestra-op input { position: absolute; opacity: 0; pointer-events: none; }
+.pe-ficha-simbolo { color: var(--tj-rosa); font-size: 16px; }
+.pe-ficha:has(input:checked), .pe-muestra-op:has(input:checked) .pe-muestra { border-color: var(--tj-oro); background-color: var(--tj-rosa-suave); }
+.pe-ficha:has(input:checked) { box-shadow: 0 0 0 2px rgba(201, 162, 74, .35); }
+.pe-muestra-op { margin: 0; cursor: pointer; }
+.pe-muestra { width: 42px; height: 42px; animation: none; color: var(--tj-muted); font-size: 16px; }
+.pe-muestra-op:has(input:checked) .pe-muestra { box-shadow: 0 0 0 3px var(--tj-oro); }
+.pe-muestra-op:has(input:focus-visible) .pe-muestra { outline: 2px solid var(--tj-rosa-osc); outline-offset: 3px; }
+
+/* Pestaña de clientas: filas con medallón y progreso */
+.pe-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pe-filtros .input { flex: 1 1 150px; width: auto; }
+.pe-listado { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; }
+.pe-fila {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px;
+  padding: 12px 14px 12px 12px; border: 1px solid var(--tj-borde, #e3bccc); border-radius: 18px;
+  background: linear-gradient(135deg, #fffdfb, #fff3f7); box-shadow: 0 6px 16px rgba(83, 47, 60, .07);
+}
+.pe-fila::before { position: absolute; top: -10px; right: -12px; width: 64px; height: 64px; background: url("../img/deco/rama.svg") center / contain no-repeat; transform: scaleX(-1); opacity: .75; content: ""; pointer-events: none; }
+.pe-fila > * { position: relative; }
+.pe-fila-med { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(150, 64, 92, .2)); }
+.pe-fila-info { display: grid; gap: 1px; min-width: 0; }
+.pe-fila-info strong { overflow-wrap: anywhere; }
+.pe-fila-info > span { color: #8a7680; font-size: 12px; overflow-wrap: anywhere; }
+.pe-fila-prog { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.pe-fila-prog .tj-barra { flex: 1; margin: 0; height: 6px; }
+.pe-fila-prog small { color: #8a7680; font-size: 11px; font-weight: 700; }
+.pe-fila .badge { margin-right: 40px; }
+.pe-fila-acciones { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; justify-content: flex-end; }
+.pe-fila.tj-canjeada { opacity: .85; }
+
+@media (max-width: 520px) {
+  .pe-barra { flex-direction: column; align-items: stretch; }
+  .tj-edit .tj-nombre, .pe-nombre { font-size: 22px; }
+  .pe-pie-acciones { width: 100%; justify-content: flex-end; }
+}
+
+.pe-fila .tj-barra > i { animation: none; min-width: 4px; background: linear-gradient(90deg, #e9b7c8, #ce7c94, #d9b55a); }
+.pe-fila .tj-barra { background: rgba(206, 124, 148, .2); }
