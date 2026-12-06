@@ -4309,7 +4309,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   align-items: baseline;
   gap: 5px;
   min-width: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 .dash-kpi-moneda small {
   color: var(--muted);
@@ -4344,8 +4344,6 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .dash-kpi-nota { margin: -6px 2px 16px; color: var(--muted); font-size: 11px; text-align: right; }
 /* PC: la insignia queda pegada al final del número y nunca baja de línea. */
 @media (min-width: 561px) {
-  .dash-kpi-moneda,
-  .dash-kpi-linea { flex-wrap: nowrap; }
   .dash-kpi-valor { font-size: 22px; }
 }
 .texto-usd { color: var(--gold); }
@@ -6004,11 +6002,11 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
   .dash-donut-wrap { justify-content: center; }
   .dash-donut { width: 150px; height: 150px; }
   .dash-donut-centro { width: 100px; height: 100px; }
-  /* En móvil las 4 tarjetas quedan 2 arriba y 2 abajo. */
-  .dash-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  /* En móvil cada tarjeta ocupa todo el ancho: así el número, la moneda y la
+     variación caben en la misma línea y la insignia queda pegada al número. */
+  .dash-kpis { grid-template-columns: 1fr; gap: 10px; }
   .dash-kpi { padding: 11px; }
   .dash-kpi-valor { font-size: 20px; overflow-wrap: anywhere; }
-  .dash-kpi-delta { margin-left: auto; }
   .dash-kpi-nota { text-align: left; margin: -4px 2px 14px; }
   .dash-kpi-sub { font-size: 11px; }
 }
