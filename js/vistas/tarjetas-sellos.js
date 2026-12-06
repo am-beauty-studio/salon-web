@@ -10,7 +10,7 @@ import {
 } from "../tarjeta-visual.js?v=1";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, liberarImagen,
-} from "../tarjeta-imagen.js?v=4";
+} from "../tarjeta-imagen.js?v=5";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -97,6 +97,8 @@ export async function render(raiz, params, query) {
   const operaciones = new Map();
   let solicitudes = [];
   let avisoActivacion = null;
+  // Fotos de las tarjetas completadas, generadas al pintar para poder compartirlas.
+  let imagenesCompletadas = new Map();
   // Tras una búsqueda, la vista salta a la tarjeta activa o a "Activar una tarjeta".
   let destinoAlCargar = false;
 
@@ -540,7 +542,7 @@ export async function render(raiz, params, query) {
         ${clave === "completa" ? htmlConfeti() : ""}
         <div class="tj-cab">
           <div class="tj-titulos">
-            <p class="tj-etq">TARJETA DE SELLOS</p>
+            <p class="tj-etq">${clave === "completa" ? "¡TARJETA COMPLETADA!" : "TARJETA DE SELLOS"}</p>
             <h3 class="tj-nombre">${e(tarjeta.nombre)}</h3>
             <p class="tj-sub">${e(sellos)} de ${e(meta)} sellos${!tarjeta.tipo_activo ? " · Tipo retirado" : ""}</p>
             <span class="tj-estado" style="margin-top:8px">${e(estado)}</span>
@@ -757,7 +759,111 @@ export async function render(raiz, params, query) {
     });
   }
 
+  // Foto de una tarjeta completada: se genera una vez por tarjeta y se reutiliza.
+  function liberarCompletadas() {
+    imagenesCompletadas.forEach((promesa) => {
+      promesa.then((imagen) => liberarImagen(imagen)).catch(() => {});
+    });
+    imagenesCompletadas = new Map();
+  }
+
+  function imagenCompletada(tarjeta) {
+    const id = Number(tarjeta.id);
+    if (!imagenesCompletadas.has(id)) {
+      const clienta = datos?.cliente || {};
+      const promesa = crearImagenTarjeta({
+        cliente: clienta.nombre || "Clienta",
+        telefono: clienta.telefono || "",
+        nombre: tarjeta.nombre || "Tarjeta de sellos",
+        slug: tarjeta.slug || "",
+        meta: tarjeta.meta,
+        premio: tarjeta.premio || "",
+        icono: tarjeta.icono || "check",
+        capa: tarjeta.capa || "",
+        sellos: tarjeta.sellos || 0,
+        urlPublica: urlPublica(datos?.enlace || ""),
+      });
+      imagenesCompletadas.set(id, promesa);
+      promesa.catch(() => imagenesCompletadas.delete(id));
+    }
+    return imagenesCompletadas.get(id);
+  }
+
+  // Aviso bajo la tarjeta ya completada: premio listo y foto para enviar.
+  function htmlCompletada(tarjeta) {
+    if (tarjeta.estado !== "completa") return "";
+    const id = Number(tarjeta.id);
+    const whatsapp = enlaceSeguro(datos?.whatsapp, true);
+    return `
+      <div class="sellos-aviso sellos-aviso-premio sellos-aviso-tarjeta sellos-completada" data-completada="${id}">
+        <div class="sellos-aviso-cab">
+          <div class="sellos-aviso-texto">
+            <strong>${icono.check(16)} ¡Tarjeta completada!</strong>
+            <span>El premio está listo. Envía a la clienta la foto de su tarjeta completada.</span>
+          </div>
+          <img class="sellos-aviso-mini" data-completada-previa="${id}"
+               alt="Vista previa de la tarjeta completada" hidden />
+        </div>
+        <div class="fila-btns sellos-aviso-acciones">
+          ${whatsapp ? `<button class="btn btn-verde btn-mini sellos-aviso-ancho" type="button"
+                                data-compartir-completada="${id}" disabled>${icono.telefono(14)} Enviar foto por WhatsApp</button>` : ""}
+          <button class="btn btn-contorno btn-mini" type="button"
+                  data-descargar-completada="${id}" disabled>${icono.camara(14)} Descargar foto</button>
+        </div>
+      </div>`;
+  }
+
+  function enlazarCompletadas(contenido, tarjetas) {
+    contenido.querySelectorAll("[data-completada]").forEach((bloque) => {
+      const id = Number(bloque.dataset.completada);
+      const tarjeta = tarjetas.find((item) => Number(item.id) === id);
+      if (!tarjeta) return;
+      const previa = bloque.querySelector(`[data-completada-previa="${id}"]`);
+      const botonCompartir = bloque.querySelector(`[data-compartir-completada="${id}"]`);
+      const botonDescargar = bloque.querySelector(`[data-descargar-completada="${id}"]`);
+      let imagenLista = null;
+      imagenCompletada(tarjeta).then((imagen) => {
+        imagenLista = imagen;
+        if (previa) {
+          previa.src = imagen.url;
+          previa.hidden = false;
+        }
+        if (botonCompartir) botonCompartir.disabled = false;
+        if (botonDescargar) botonDescargar.disabled = false;
+      }).catch(() => {
+        if (previa) previa.hidden = true;
+      });
+      if (botonCompartir) {
+        botonCompartir.onclick = async () => {
+          if (!imagenLista) return;
+          try {
+            const resultado = await compartirImagen(
+              imagenLista,
+              `¡Felicidades! La tarjeta «${tarjeta.nombre || ""}» está completa. Premio: ${tarjeta.premio || ""}.`,
+              enlaceSeguro(datos?.whatsapp, true),
+            );
+            if (resultado === "descargada") {
+              aviso("Descargamos la foto. Adjúntala en WhatsApp: el mensaje ya lleva el enlace.", "ok");
+            } else if (resultado === "sin-whatsapp") {
+              aviso("Foto descargada. Compártela con la clienta.", "ok");
+            } else if (resultado === "whatsapp-bloqueado") {
+              aviso("El bloqueador de ventanas impidió abrir WhatsApp. Permite pop-ups o comparte la foto descargada.", "warning");
+            }
+          } catch (error) {
+            mostrarError(error);
+          }
+        };
+      }
+      if (botonDescargar) {
+        botonDescargar.onclick = () => {
+          if (imagenLista) descargarImagen(imagenLista);
+        };
+      }
+    });
+  }
+
   function pintar() {
+    liberarCompletadas();
     const contenido = $("#sellos-contenido", raiz);
     if (!datos) {
       contenido.innerHTML = `
@@ -826,7 +932,7 @@ export async function render(raiz, params, query) {
       <section class="sellos-seccion" id="sellos-tarjetas">
         <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.tarjeta(15)}</span>Tarjetas de la clienta</h2>
         ${tarjetas.length
-          ? `<div class="sellos-lista">${tarjetas.map(htmlTarjeta).join("")}</div>`
+          ? `<div class="sellos-lista">${tarjetas.map((tarjeta) => `<div class="tj-bloque">${htmlTarjeta(tarjeta)}${htmlCompletada(tarjeta)}</div>`).join("")}</div>`
           : `<div class="sellos-vacio">
                <span class="sellos-vacio-ico">${icono.tarjeta(20)}</span>
                <p>Todavía no tiene tarjetas</p>
@@ -846,6 +952,7 @@ export async function render(raiz, params, query) {
     });
 
     enlazarTarjetas(contenido, tarjetas);
+    enlazarCompletadas(contenido, tarjetas);
 
     $("#sellos-regenerar", raiz).onclick = async () => {
       const motivo = $("#sellos-motivo-regenerar", raiz).value.trim();

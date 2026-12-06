@@ -1,8 +1,11 @@
 /* Panel · tarjetas de sellos editables encima de la propia tarjeta.
-   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=5" /> */
-@import url("tarjeta-decoracion.css?v=3");
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=6" /> */
+@import url("tarjeta-decoracion.css?v=4");
 
 .sellos-lista { gap: 22px; }
+/* Cada tarjeta con su aviso de "Tarjeta completada" justo debajo. */
+.tj-bloque { display: grid; gap: 8px; }
+.sellos-completada { margin: 0; }
 .tj-adm { padding-bottom: 20px; }
 
 .tj-cab-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
@@ -117,7 +120,7 @@
 .tj-edit .tj-hoja-inf-izq { --tam: 100px; }
 .tj-edit .tj-cab { align-items: center; }
 .tj-edit .tj-nombre { margin: 0; }
-.tj-edit .tj-sellos { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; margin: 12px 0 14px; }
+.tj-edit .tj-sellos { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; margin: 12px 0 14px; --tj-sello-width: calc((100% - 49px) / 8); }
 .tj-edit .tj-sello { font-size: 13px; animation: none; }
 .tj-edit .tj-lleno { animation: none; }
 .tj-edit .tj-progreso { margin-top: 28px; align-items: center; gap: 10px; }

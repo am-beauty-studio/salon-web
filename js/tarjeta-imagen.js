@@ -320,7 +320,7 @@ export async function crearImagenTarjeta(datos) {
 
   ctx.fillStyle = COLOR.rosa;
   ctx.font = `700 15px ${SANS}`;
-  textoEspaciado(ctx, "TARJETA DE SELLOS", MARGEN, 178, 3);
+  textoEspaciado(ctx, sellos >= meta ? "¡TARJETA COMPLETADA!" : "TARJETA DE SELLOS", MARGEN, 178, 3);
 
   // Clienta.
   ctx.fillStyle = COLOR.muted;

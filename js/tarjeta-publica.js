@@ -89,7 +89,7 @@ function crearTarjeta(tarjeta, clienta = {}) {
   const cabecera = nodo("div", "tj-cab");
   const titulos = nodo("div", "tj-titulos");
   titulos.append(
-    nodo("p", "tj-etq", "TARJETA DE SELLOS"),
+    nodo("p", "tj-etq", estado === "completa" ? "¡TARJETA COMPLETADA!" : "TARJETA DE SELLOS"),
     nodo("h2", "tj-nombre", tarjeta.nombre || "Mi tarjeta")
   );
   const nombreClienta = String(clienta.nombre || "").trim();
