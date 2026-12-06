@@ -1,7 +1,10 @@
 // Página pública aislada: no comparte configuración ni estado con la SPA privada.
 
 const API_RENDER = "https://salon-api-u08l.onrender.com";
-const MENSAJE_ERROR = "No pudimos abrir tu tarjeta. Revisa el enlace o inténtalo más tarde.";
+const ERROR_TARJETA = {
+  titulo: "No pudimos abrir tu tarjeta",
+  mensaje: "Revisa el enlace o inténtalo más tarde.",
+};
 
 function apiParaEstaVisita(parametros) {
   const desarrollo = parametros.get("api");
@@ -188,9 +191,24 @@ async function iniciar() {
   const premioRegistro = document.getElementById("tp-registro-premio");
   const botonSolicitar = document.getElementById("tp-solicitar");
   const confirmacion = document.getElementById("tp-registro-ok");
+  const errorRegistro = document.getElementById("tp-error-registro");
   const botonNueva = document.getElementById("tp-nueva");
   let tiposCargados = false;
   let catalogo = [];
+
+  // Los avisos comparten estructura: icono, título y mensaje. El tipo cambia
+  // solo los colores (error, ok o info), nunca el contenido.
+  function mostrarAviso(elemento, titulo, mensaje, tipo = "error") {
+    elemento.classList.remove("tp-aviso-error", "tp-aviso-ok", "tp-aviso-info");
+    elemento.classList.add(`tp-aviso-${tipo}`);
+    elemento.querySelector(".tp-aviso-titulo").textContent = titulo;
+    elemento.querySelector(".tp-aviso-mensaje").textContent = mensaje;
+    elemento.hidden = false;
+  }
+
+  function ocultarAviso(elemento) {
+    elemento.hidden = true;
+  }
 
   function tipoElegido() {
     const marcado = contenedorTipos.querySelector('input[name="tipo"]:checked');
@@ -212,6 +230,15 @@ async function iniciar() {
     premioRegistro.textContent = (tipo && tipo.premio) || "Un detalle especial para ti";
   }
   contenedorTipos.addEventListener("change", pintarSolicitud);
+
+  // El aviso de datos incompletos desaparece en cuanto la clienta corrige.
+  ["tp-nombre", "tp-telefono"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", () => {
+      if (!errorRegistro.hidden && errorRegistro.classList.contains("tp-aviso-info")) {
+        ocultarAviso(errorRegistro);
+      }
+    });
+  });
 
   async function cargarTipos() {
     if (tiposCargados) return;
@@ -260,8 +287,7 @@ async function iniciar() {
     } catch {
       tiposCargados = false;
       esperaTipos.hidden = true;
-      error.textContent = "No pudimos cargar las tarjetas. Inténtalo más tarde.";
-      error.hidden = false;
+      mostrarAviso(errorRegistro, "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
     }
   }
 
@@ -270,8 +296,10 @@ async function iniciar() {
     seccionAcceso.hidden = true;
     contenido.hidden = true;
     botonNueva.hidden = true;
-    confirmacion.hidden = true;
-    error.hidden = true;
+    ocultarAviso(cargando);
+    ocultarAviso(confirmacion);
+    ocultarAviso(error);
+    ocultarAviso(errorRegistro);
     cargarTipos();
   }
 
@@ -282,8 +310,37 @@ async function iniciar() {
     if (botonSolicitar.disabled) return;
     const nombre = document.getElementById("tp-nombre").value.trim();
     const telefono = document.getElementById("tp-telefono").value.trim();
+    if (nombre.length < 2) {
+      mostrarAviso(
+        errorRegistro,
+        "Falta tu nombre",
+        "Escribe tu nombre para que sepamos a quién pertenece la tarjeta.",
+        "info"
+      );
+      document.getElementById("tp-nombre").focus();
+      return;
+    }
+    if (telefono.replace(/\D/g, "").length < 4) {
+      mostrarAviso(
+        errorRegistro,
+        "Revisa tu teléfono",
+        "Escribe un número de WhatsApp válido, por ejemplo +53 5551 2345.",
+        "info"
+      );
+      document.getElementById("tp-telefono").focus();
+      return;
+    }
+    if (!tipoElegido()) {
+      mostrarAviso(
+        errorRegistro,
+        "Elige tu tarjeta",
+        "Selecciona el tipo de tarjeta que quieres solicitar.",
+        "info"
+      );
+      return;
+    }
     botonSolicitar.disabled = true;
-    error.hidden = true;
+    ocultarAviso(errorRegistro);
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/solicitud`, {
         method: "POST",
@@ -304,13 +361,20 @@ async function iniciar() {
         throw new Error(detalle || "No pudimos enviar tu solicitud. Inténtalo más tarde.");
       }
       registro.hidden = true;
-      confirmacion.textContent = datos.mensaje || "Recibimos tu solicitud.";
-      confirmacion.hidden = false;
+      mostrarAviso(
+        confirmacion,
+        "¡Todo listo!",
+        datos.mensaje || "Te avisaremos por WhatsApp cuando tu tarjeta esté lista.",
+        "ok"
+      );
       seccionAcceso.hidden = false;
       botonNueva.hidden = false;
     } catch (fallo) {
-      error.textContent = fallo.message || "No pudimos enviar tu solicitud.";
-      error.hidden = false;
+      mostrarAviso(
+        errorRegistro,
+        "No pudimos enviar tu solicitud",
+        fallo.message || "Inténtalo de nuevo en unos minutos."
+      );
     } finally {
       botonSolicitar.disabled = false;
     }
@@ -319,13 +383,17 @@ async function iniciar() {
   async function consultar(codigo) {
     if (boton.disabled) return;
     if (!codigo) {
-      error.textContent = "Escribe tu código personal.";
-      error.hidden = false;
+      mostrarAviso(
+        error,
+        "Falta tu código personal",
+        "Escribe el código que te entregamos para ver tus tarjetas.",
+        "info"
+      );
       return;
     }
     boton.disabled = true;
     cargando.hidden = false;
-    error.hidden = true;
+    ocultarAviso(error);
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/${encodeURIComponent(codigo)}`, {
         method: "GET",
@@ -351,8 +419,7 @@ async function iniciar() {
       registro.hidden = true;
       contenido.hidden = false;
     } catch {
-      error.textContent = MENSAJE_ERROR;
-      error.hidden = false;
+      mostrarAviso(error, ERROR_TARJETA.titulo, ERROR_TARJETA.mensaje);
       contenido.hidden = true;
     } finally {
       cargando.hidden = true;
@@ -363,6 +430,10 @@ async function iniciar() {
   boton.addEventListener("click", () => consultar(entrada.value.trim()));
   entrada.addEventListener("keydown", (evento) => {
     if (evento.key === "Enter") consultar(entrada.value.trim());
+  });
+  entrada.addEventListener("input", () => {
+    // El aviso de "falta el código" desaparece en cuanto la clienta escribe.
+    if (!error.hidden && error.classList.contains("tp-aviso-info")) ocultarAviso(error);
   });
   if (parametros.get("nueva") === "1") mostrarRegistro();
   if (codigoInicial) await consultar(codigoInicial);

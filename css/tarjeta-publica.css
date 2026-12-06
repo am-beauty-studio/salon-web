@@ -182,29 +182,6 @@ body {
   font: 700 13px inherit;
   text-decoration: underline;
 }
-.tp-registro-ok {
-  max-width: 480px;
-  margin: 0 auto 18px;
-  padding: 18px;
-  border: 1px solid rgba(79, 143, 107, .4);
-  border-radius: 17px;
-  background: rgba(79, 143, 107, .08);
-  color: var(--tp-verde);
-  font-size: 14px;
-  text-align: center;
-}
-
-.tp-cargando,
-.tp-error,
-.tp-vacio {
-  padding: 24px 18px;
-  border: 1px solid var(--tp-borde);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, .8);
-  text-align: center;
-}
-.tp-cargando, .tp-vacio { color: var(--tp-muted); }
-.tp-error { color: #a43f4d; }
 [hidden] { display: none !important; }
 
 .tp-lista { display: grid; gap: 26px; }
@@ -297,7 +274,7 @@ body::before, body::after {
 }
 
 /* Tarjetas auxiliares (acceso, registro, avisos): papel con marco dorado y rosa en la esquina */
-.tp-acceso, .tp-registro-ok, .tp-cargando, .tp-error, .tp-vacio {
+.tp-acceso {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(217, 181, 90, .55);
@@ -355,20 +332,119 @@ body::before, body::after {
 }
 .tp-enlace:hover { background: var(--tp-rosa-suave); }
 
-/* Estados: aviso, cargando, error, sin tarjetas */
-.tp-cargando, .tp-error, .tp-vacio, .tp-registro-ok { max-width: 480px; margin-right: auto; margin-left: auto; text-align: center; }
-.tp-cargando::before, .tp-vacio::before, .tp-registro-ok::before, .tp-error::before {
-  display: block;
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 8px;
-  background: url("../img/deco/flor.svg") center / contain no-repeat;
-  content: "";
+/* ============================================================
+   Avisos: cargando, error, validación, éxito y sin tarjetas.
+   Mismo papel, marco dorado e icono redondo que las tarjetas.
+   ============================================================ */
+.tp-aviso {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto 18px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid rgba(217, 181, 90, .55);
+  border-radius: 19px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .9), transparent 55%),
+    linear-gradient(155deg, #fffdfb 0%, #fff6f9 60%, #fdecf2 100%);
+  box-shadow: 0 12px 26px rgba(83, 47, 60, .08);
+  text-align: left;
 }
-.tp-cargando::before { background-image: url("../img/deco/corazon.svg"); width: 30px; height: 28px; }
-.tp-registro-ok::before { background-image: url("../img/deco/destello.svg"); width: 30px; height: 30px; }
-.tp-error { border-color: rgba(180, 73, 92, .4); }
-.tp-error::before { filter: grayscale(.9) hue-rotate(-20deg); opacity: .7; }
+.tp-aviso::after {
+  position: absolute;
+  top: -13px;
+  right: -11px;
+  width: 46px;
+  height: 46px;
+  background: url("../img/deco/flor.svg") center / contain no-repeat;
+  opacity: .16;
+  content: "";
+  pointer-events: none;
+}
+.tp-aviso-icono {
+  display: grid;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(206, 124, 148, .35), 0 4px 10px rgba(150, 64, 92, .13);
+  color: var(--tp-rosa-oscuro);
+  place-items: center;
+}
+.tp-aviso-icono svg { display: block; width: 21px; height: 21px; }
+.tp-aviso-textos { min-width: 0; padding-top: 1px; }
+.tp-aviso-titulo {
+  display: block;
+  color: var(--tp-rosa-oscuro);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: .15px;
+  line-height: 1.3;
+}
+.tp-aviso-mensaje {
+  margin-top: 2px;
+  color: var(--tp-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+/* Aviso dentro del formulario: ocupa su ancho y no añade margen inferior
+   porque el formulario ya separa sus campos con gap. */
+.tp-aviso-form {
+  max-width: none;
+  margin: 2px 0 0;
+  padding: 11px 13px;
+  border-radius: 15px;
+  box-shadow: 0 8px 18px rgba(83, 47, 60, .07);
+}
+.tp-aviso-form .tp-aviso-icono { width: 32px; height: 32px; }
+.tp-aviso-form .tp-aviso-icono svg { width: 18px; height: 18px; }
+.tp-aviso-form .tp-aviso-titulo { font-size: 12.5px; }
+.tp-aviso-form .tp-aviso-mensaje { font-size: 12px; }
+.tp-aviso-error {
+  border-color: rgba(180, 73, 92, .42);
+  background: linear-gradient(155deg, #fffafb 0%, #fdf0f3 60%, #fbe6eb 100%);
+}
+.tp-aviso-error .tp-aviso-icono {
+  color: #a43f4d;
+  box-shadow: inset 0 0 0 1px rgba(180, 73, 92, .38), 0 4px 10px rgba(164, 63, 77, .16);
+}
+.tp-aviso-error .tp-aviso-titulo { color: #a43f4d; }
+.tp-aviso-ok {
+  border-color: rgba(79, 143, 107, .42);
+  background: linear-gradient(155deg, #fbfefc 0%, #f0f9f3 60%, #e7f4ed 100%);
+}
+.tp-aviso-ok .tp-aviso-icono {
+  color: var(--tp-verde);
+  box-shadow: inset 0 0 0 1px rgba(79, 143, 107, .38), 0 4px 10px rgba(79, 143, 107, .16);
+}
+.tp-aviso-ok .tp-aviso-titulo { color: #3f7d5b; }
+.tp-aviso-info .tp-aviso-icono { color: var(--tp-rosa); }
+.tp-aviso-vacio .tp-aviso-icono { color: var(--tp-rosa); }
+.tp-aviso-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.2px solid rgba(206, 124, 148, .25);
+  border-top-color: var(--tp-rosa-oscuro);
+  border-radius: 50%;
+  animation: tp-girar-carga .8s linear infinite;
+}
+@keyframes tp-girar-carga { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .tp-aviso { animation: tp-aviso-entrar .32s ease both; }
+  @keyframes tp-aviso-entrar {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-aviso-spinner { animation: none; }
+}
 
 /* Pie con rosa y filigrana */
 .tp-pie { position: relative; margin-top: 34px; padding-top: 26px; text-align: center; }
@@ -401,8 +477,6 @@ body::before, body::after {
   .tp-marca::after { animation-delay: -2.5s; }
   .tp-acceso::before { animation: tp-girar 12s ease-in-out infinite; }
   @keyframes tp-girar { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
-  .tp-cargando::before { animation: tp-latir 1.2s ease-in-out infinite; }
-  @keyframes tp-latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 }
 
 /* ============================================================
@@ -527,7 +601,24 @@ body::before, body::after {
 .tp-tipo-textos { display: grid; gap: 1px; min-width: 0; padding-right: 14px; }
 .tp-tipo-textos strong { color: var(--tp-texto); font-size: 12.5px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
 .tp-tipo-textos span { color: var(--tp-rosa-oscuro); font-size: 10.5px; font-weight: 700; }
-.tp-tipos-espera { color: var(--tp-muted); font-size: 12px; }
+.tp-tipos-espera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tp-muted);
+  font-size: 12px;
+}
+.tp-tipos-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(206, 124, 148, .28);
+  border-top-color: var(--tp-rosa);
+  border-radius: 50%;
+  animation: tp-girar-carga .8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-tipos-spinner { animation: none; }
+}
 
 .tp-registro-premio { margin-top: 15px; }
 .tp-registro-premio .tj-premio-nombre { font-size: 13.5px; }
