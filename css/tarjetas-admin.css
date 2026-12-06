@@ -1,13 +1,11 @@
 /* Panel · tarjetas de sellos editables encima de la propia tarjeta.
-   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=7" /> */
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=8" /> */
 @import url("tarjeta-decoracion.css?v=4");
 
 .sellos-lista { gap: 22px; }
 /* Cada tarjeta con su aviso de "Tarjeta completada" justo debajo. */
 .tj-bloque { display: grid; gap: 8px; }
 .sellos-completada { margin: 0; }
-/* La foto es vertical, como la tarjeta del móvil: miniatura compacta. */
-.sellos-completada .sellos-aviso-mini { width: 140px; }
 .tj-adm { padding-bottom: 20px; }
 
 .tj-cab-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }

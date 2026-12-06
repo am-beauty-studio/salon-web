@@ -10,7 +10,7 @@ import {
 } from "../tarjeta-visual.js?v=1";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, enviarNotificacionWhatsApp, liberarImagen,
-} from "../tarjeta-imagen.js?v=7";
+} from "../tarjeta-imagen.js?v=8";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -789,20 +789,16 @@ export async function render(raiz, params, query) {
     return imagenesCompletadas.get(id);
   }
 
-  // Aviso bajo la tarjeta ya completada: premio listo y foto para enviar.
+  // Aviso bajo la tarjeta ya completada: premio listo y envío al WhatsApp.
   function htmlCompletada(tarjeta) {
     if (tarjeta.estado !== "completa") return "";
     const id = Number(tarjeta.id);
     const whatsapp = enlaceSeguro(datos?.whatsapp, true);
     return `
       <div class="sellos-aviso sellos-aviso-premio sellos-aviso-tarjeta sellos-completada" data-completada="${id}">
-        <div class="sellos-aviso-cab">
-          <div class="sellos-aviso-texto">
-            <strong>${icono.check(16)} ¡Tarjeta completa!</strong>
-            <span>La foto de su tarjeta está lista para enviarla por WhatsApp.</span>
-          </div>
-          <img class="sellos-aviso-mini" data-completada-previa="${id}"
-               alt="Vista previa de la tarjeta completa" hidden />
+        <div class="sellos-aviso-texto">
+          <strong>${icono.check(16)} ¡Tarjeta completa!</strong>
+          <span>Abre el WhatsApp de la clienta con la foto de su tarjeta y el mensaje del premio.</span>
         </div>
         <div class="fila-btns sellos-aviso-acciones">
           ${whatsapp ? `<button class="btn btn-verde btn-mini sellos-aviso-ancho" type="button"
@@ -842,21 +838,14 @@ export async function render(raiz, params, query) {
       const id = Number(bloque.dataset.completada);
       const tarjeta = tarjetas.find((item) => Number(item.id) === id);
       if (!tarjeta) return;
-      const previa = bloque.querySelector(`[data-completada-previa="${id}"]`);
       const botonCompartir = bloque.querySelector(`[data-compartir-completada="${id}"]`);
       const botonDescargar = bloque.querySelector(`[data-descargar-completada="${id}"]`);
       let imagenLista = null;
       imagenCompletada(tarjeta).then((imagen) => {
         imagenLista = imagen;
-        if (previa) {
-          previa.src = imagen.url;
-          previa.hidden = false;
-        }
         if (botonCompartir) botonCompartir.disabled = false;
         if (botonDescargar) botonDescargar.disabled = false;
-      }).catch(() => {
-        if (previa) previa.hidden = true;
-      });
+      }).catch(() => {});
       if (botonCompartir) {
         botonCompartir.onclick = async () => {
           if (!imagenLista) return;
