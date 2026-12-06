@@ -1,5 +1,5 @@
 /* Panel · tarjetas de sellos editables encima de la propia tarjeta.
-   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=11" /> */
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=12" /> */
 @import url("tarjeta-decoracion.css?v=5");
 
 .sellos-lista { gap: 22px; }
@@ -233,7 +233,10 @@
 .pt-pag-info { color: var(--tj-muted); font-size: 12px; font-weight: 600; }
 .pt-pag-botones { display: flex; align-items: center; gap: 5px; }
 .pt-pag-numeros { display: flex; align-items: center; gap: 5px; }
-.pt-pag-actual { display: none; min-width: 52px; text-align: center; color: var(--tj-rosa-osc); font-size: 12.5px; font-weight: 700; }
+.pt-pag-actual {
+  display: inline-block; min-width: 52px; text-align: center; color: var(--tj-rosa-osc); font-size: 12.5px; font-weight: 700;
+  white-space: nowrap;
+}
 .pt-pag-btn {
   display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px;
   border: 1px solid var(--tj-borde); border-radius: 10px;
@@ -245,8 +248,9 @@
 .pt-pag-btn:hover:not(:disabled):not(.activo) { border-color: var(--tj-rosa); background: rgba(206, 124, 148, .16); }
 .pt-pag-btn.activo {
   border-color: transparent; color: #fff;
-  background: linear-gradient(135deg, var(--tj-rosa), var(--tj-rosa-osc));
-  box-shadow: 0 2px 7px rgba(150, 64, 92, .3);
+  background: linear-gradient(135deg, #a84a66, #7a2b43);
+  box-shadow: 0 2px 7px rgba(122, 43, 67, .4), inset 0 0 0 1px rgba(255, 255, 255, .16);
+  text-shadow: 0 1px 1px rgba(60, 15, 30, .35);
 }
 .pt-pag-btn:focus-visible { outline: 2px solid var(--tj-rosa-osc); outline-offset: 2px; }
 .pt-pag-btn:disabled { opacity: .38; cursor: default; }
