@@ -10,7 +10,7 @@ import {
 } from "../tarjeta-visual.js?v=1";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, liberarImagen,
-} from "../tarjeta-imagen.js?v=3";
+} from "../tarjeta-imagen.js?v=4";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -512,17 +512,27 @@ export async function render(raiz, params, query) {
       return `<span class="tj-sello${capa ? ` tj-capa-${capa}` : ""}" aria-hidden="true"></span>`;
     }).join("");
 
+    // Sello de regalo: siempre tras el último sello. Solo actúa al completar la meta;
+    // mientras tanto es decorativo (sin foco ni acción).
+    const regaloHtml = clave === "completa"
+      ? `<button class="tj-sello tj-sello-regalo tj-regalo-listo" type="button" data-tj-canjear
+                 aria-label="Canjear el premio" title="Canjear el premio"></button>`
+      : `<span class="tj-sello tj-sello-regalo${clave === "canjeada" ? " tj-regalo-hecho" : ""}"
+               aria-hidden="true"></span>`;
+
     const premioInterior = `
       <span class="tj-premio-icono" aria-hidden="true"></span>
       <span class="tj-premio-textos">
         <span class="tj-premio-etiqueta">${clave === "canjeada" ? "PREMIO CANJEADO" : "PREMIO"}</span>
         <strong class="tj-premio-nombre">${e(tarjeta.premio)}</strong>
       </span>`;
-    const premioHtml = clave === "completa"
-      ? `<button class="tj-premio" type="button" data-tj-canjear>${premioInterior}<span class="tj-premio-accion">Canjear</span></button>`
-      : clave === "canjeada"
-        ? `<button class="tj-premio" type="button" data-tj-anular-canje>${premioInterior}<span class="tj-premio-accion">Anular canje</span></button>`
-        : `<div class="tj-premio">${premioInterior}</div>`;
+    const premioHtml = clave === "canjeada"
+      ? `<button class="tj-premio" type="button" data-tj-anular-canje>${premioInterior}<span class="tj-premio-accion">Anular canje</span></button>`
+      : `<div class="tj-premio">${premioInterior}</div>`;
+
+    const ayuda = clave === "activa"
+      ? "Toca + para añadir un sello"
+      : clave === "completa" ? "Toca el regalo para canjear" : "sellos";
 
     return `
       <article class="tj tj-adm tj-${clave}" data-tj="${id}">
@@ -540,9 +550,9 @@ export async function render(raiz, params, query) {
             ${htmlMedallones(iconos)}
           </div>
         </div>
-        <div class="tj-progreso"><strong>${e(sellos)}/${e(meta)}</strong><span>${clave === "activa" ? "Toca + para añadir un sello" : "sellos"}</span></div>
+        <div class="tj-progreso"><strong>${e(sellos)}/${e(meta)}</strong><span>${ayuda}</span></div>
         <div class="tj-barra" aria-hidden="true"><i style="--pct:${pct}%"></i></div>
-        <div class="tj-sellos" role="group" aria-label="${e(sellos)} de ${e(meta)} sellos">${sellosHtml}</div>
+        <div class="tj-sellos" role="group" aria-label="${e(sellos)} de ${e(meta)} sellos">${sellosHtml}${regaloHtml}</div>
         ${premioHtml}
         <p class="tj-pie-fechas">Creada: ${e(fechaHora(tarjeta.creada_en))}${tarjeta.canjeada_en ? ` · Canjeada: ${e(fechaHora(tarjeta.canjeada_en))}` : ""}</p>
         <div class="tj-pop" hidden role="dialog" aria-label="Editar tarjeta"></div>

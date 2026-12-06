@@ -1,6 +1,6 @@
 /* Panel · tarjetas de sellos editables encima de la propia tarjeta.
-   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=4" /> */
-@import url("tarjeta-decoracion.css?v=2");
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=5" /> */
+@import url("tarjeta-decoracion.css?v=3");
 
 .sellos-lista { gap: 22px; }
 .tj-adm { padding-bottom: 20px; }

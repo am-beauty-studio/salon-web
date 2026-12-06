@@ -231,6 +231,36 @@
 .tj-capa-gracias       { background-position: 50% 100%; }
 .tj-capa-disfruta      { background-position: 100% 100%; }
 
+/* Sello de regalo: casilla fija tras el último sello. Es decorativa mientras
+   falten sellos; al completar la meta se convierte en el botón de canje. */
+.tj-sello-regalo {
+  border: 1.5px solid rgba(201, 162, 74, .5);
+  background-color: #fff8fa;
+  background-image: url("../img/deco/regalo.svg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 66%;
+  box-shadow: 0 3px 8px rgba(83, 47, 60, .1);
+  cursor: default;
+}
+.tj-adm button.tj-sello-regalo { cursor: pointer; }
+.tj-regalo-listo {
+  border-color: var(--tj-oro);
+  background-color: #fff3f7;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tj-oro), 0 6px 14px rgba(201, 162, 74, .35);
+}
+.tj-canjeada .tj-sello-regalo,
+.tj-regalo-hecho {
+  border-color: #9fcbb2;
+  background-color: #f2faf5;
+  opacity: .85;
+}
+/* Si la casilla extra cae sola en una fila nueva, se centra. */
+.tj-sellos > .tj-sello-regalo:last-child:nth-child(8n + 1) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
 /* ---------- Premio ---------- */
 .tj-premio {
   display: flex;
@@ -284,6 +314,10 @@
   .tj { padding: 22px 16px 30px; border-radius: 24px; }
   .tj-nombre { font-size: 24px; }
   .tj-sellos { grid-template-columns: repeat(4, minmax(34px, 1fr)); gap: 12px; }
+  .tj-sellos > .tj-sello-regalo:last-child:nth-child(4n + 1) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
   .tj-medallon { width: 62px; height: 62px; }
   .tj-medallones.tj-doble .tj-medallon { width: 52px; height: 52px; }
   .tj-hoja-sup-der { --tam: 120px; }
@@ -302,6 +336,7 @@
   .tj-chispa-1 { animation: tj-flotar 5s ease-in-out infinite; }
   .tj-chispa-3 { animation: tj-flotar 6s ease-in-out -2s infinite; }
   .tj-marca-agua { animation: tj-marca 9s ease-in-out infinite; }
+  .tj-regalo-listo { animation: tj-regalo-pulso 1.9s ease-in-out infinite; }
 
   @keyframes tj-mecer {
     0%, 100% { transform: scale(var(--fx), var(--fy)) rotate(0deg); }
@@ -316,6 +351,10 @@
     0%   { opacity: 0; transform: scale(.2) rotate(-40deg); }
     70%  { opacity: 1; transform: scale(1.14) rotate(6deg); }
     100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes tj-regalo-pulso {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.09); }
   }
   @keyframes tj-latido {
     0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tj-oro), 0 6px 12px rgba(206, 124, 148, .32); }

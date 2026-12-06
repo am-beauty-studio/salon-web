@@ -181,6 +181,24 @@ function selloConseguido(ctx, cx, cy, radio, icono) {
   ctx.restore();
 }
 
+// Sello de regalo al final de la tira: se ilumina cuando la meta está completa.
+function selloRegalo(ctx, cx, cy, radio, regalo, listo) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+  ctx.fillStyle = listo ? "#fff3f7" : "#fffafb";
+  ctx.fill();
+  ctx.lineWidth = listo ? 4 : 2.5;
+  ctx.strokeStyle = listo ? COLOR.oro : "rgba(201, 162, 74, .55)";
+  ctx.stroke();
+  const lado = radio * (listo ? 1.32 : 1.15);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radio - 3, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(regalo, cx - lado / 2, cy - lado / 2, lado, lado);
+  ctx.restore();
+}
+
 function selloPendiente(ctx, cx, cy, radio, capa, sprite) {
   const posicion = CAPAS[capa];
   if (posicion && sprite) {
@@ -227,7 +245,7 @@ export async function crearImagenTarjeta(datos) {
   const sellos = Math.max(0, Math.min(meta, Number(datos.sellos) || 0));
   const icono = ["check", "estrella", "corazon"].includes(datos.icono) ? datos.icono : "check";
   const capa = CAPAS[datos.capa] ? datos.capa : "";
-  const filas = Math.ceil(meta / COLUMNAS);
+  const filas = Math.ceil((meta + 1) / COLUMNAS);
   const ySellos = 442;
   const yPremio = ySellos + filas * 116 + 8;
   const yPie = yPremio + 110 + 48;
@@ -353,14 +371,18 @@ export async function crearImagenTarjeta(datos) {
     ctx.fill();
   }
 
-  // Sellos: conseguidos en rosa y pendientes con su cubierta.
+  // Sellos: conseguidos en rosa y pendientes con su cubierta. La última casilla
+  // es el sello de regalo (meta + 1), igual que en la tarjeta real.
   const hueco = (UTIL - COLUMNAS * LADO_SELLO) / (COLUMNAS - 1);
-  for (let i = 0; i < meta; i += 1) {
+  for (let i = 0; i <= meta; i += 1) {
     const columna = i % COLUMNAS;
     const fila = Math.floor(i / COLUMNAS);
-    const cx = MARGEN + columna * (LADO_SELLO + hueco) + LADO_SELLO / 2;
+    // Si la casilla de regalo queda sola en una fila nueva, se centra como en la web.
+    const sola = i === meta && columna === 0;
+    const cx = sola ? ANCHO / 2 : MARGEN + columna * (LADO_SELLO + hueco) + LADO_SELLO / 2;
     const cy = ySellos + fila * 116 + LADO_SELLO / 2;
-    if (i < sellos) selloConseguido(ctx, cx, cy, LADO_SELLO / 2, icono);
+    if (i === meta) selloRegalo(ctx, cx, cy, LADO_SELLO / 2, regalo, sellos >= meta);
+    else if (i < sellos) selloConseguido(ctx, cx, cy, LADO_SELLO / 2, icono);
     else selloPendiente(ctx, cx, cy, LADO_SELLO / 2, capa, sprite);
   }
 

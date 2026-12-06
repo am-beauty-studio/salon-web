@@ -140,6 +140,12 @@ function crearTarjeta(tarjeta, clienta = {}) {
     if (lleno) punto.textContent = simbolo;
     puntos.appendChild(punto);
   }
+  // Sello de regalo tras el último sello: decorativo; se ilumina cuando el premio
+  // está listo y se marca en verde cuando ya se canjeó.
+  const regalo = nodo("span", `tj-sello tj-sello-regalo${
+    estado === "completa" ? " tj-regalo-listo" : estado === "canjeada" ? " tj-regalo-hecho" : ""}`);
+  regalo.setAttribute("aria-hidden", "true");
+  puntos.appendChild(regalo);
 
   const premio = nodo("div", "tj-premio");
   const premioTextos = nodo("div", "tj-premio-textos");

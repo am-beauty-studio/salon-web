@@ -81,13 +81,15 @@ export async function montar(raiz) {
     }
   }
 
-  /** Sellos de la vista previa; el primero es uno conseguido (con el símbolo elegido). */
+  /** Sellos de la vista previa; el primero es uno conseguido (con el símbolo elegido).
+      La última casilla es el sello de regalo, igual que en la tarjeta real. */
   function puntosVista(meta, simboloClave, capa) {
     const simbolo = SIMBOLO[simboloClave] || "✓";
     const cubierta = CAPA_VALIDA.has(capa) ? capa : "";
-    return Array.from({ length: limitarMeta(meta) }, (_, i) => (i === 0
+    const sellos = Array.from({ length: limitarMeta(meta) }, (_, i) => (i === 0
       ? `<span class="tj-sello tj-lleno" style="--i:0">${simbolo}</span>`
       : `<span class="tj-sello${cubierta ? ` tj-capa-${cubierta}` : ""}"></span>`)).join("");
+    return `${sellos}<span class="tj-sello tj-sello-regalo" aria-hidden="true"></span>`;
   }
 
   function opcionesSimbolo(nombre, elegido) {
