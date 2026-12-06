@@ -4255,7 +4255,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 /* ===== Estadísticas: dashboard ===== */
 .dash-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 12px;
   margin-bottom: 14px;
 }
@@ -4331,17 +4331,23 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .dash-kpi-linea { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .dash-kpi-delta {
   display: inline-flex; align-items: center; gap: 2px;
-  margin-left: auto; padding: 2px 6px;
+  margin-left: 4px; padding: 1px 5px;
   border-radius: 999px;
-  font-size: 10px; font-weight: 800; line-height: 1;
+  font-size: 9.5px; font-weight: 800; line-height: 1.25;
   letter-spacing: .2px; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.dash-kpi-delta svg { width: 9px; height: 9px; flex-shrink: 0; }
+.dash-kpi-delta svg { width: 8px; height: 8px; flex-shrink: 0; }
 .dash-kpi-delta.sube { color: #2F7A52; background: rgba(91, 154, 107, .14); }
 .dash-kpi-delta.baja { color: var(--danger); background: rgba(190, 74, 87, .10); }
 .dash-kpi-delta.igual { color: var(--muted); background: rgba(138, 118, 128, .10); }
 .dash-kpi-nota { margin: -6px 2px 16px; color: var(--muted); font-size: 11px; text-align: right; }
+/* PC: la insignia queda pegada al final del número y nunca baja de línea. */
+@media (min-width: 561px) {
+  .dash-kpi-moneda,
+  .dash-kpi-linea { flex-wrap: nowrap; }
+  .dash-kpi-valor { font-size: 22px; }
+}
 .texto-usd { color: var(--gold); }
 .texto-cup { color: var(--violeta); }
 .dash-monto-dual {
@@ -6002,7 +6008,7 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
   .dash-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .dash-kpi { padding: 11px; }
   .dash-kpi-valor { font-size: 20px; overflow-wrap: anywhere; }
-  .dash-kpi-delta { font-size: 9.5px; padding: 2px 5px; }
+  .dash-kpi-delta { margin-left: auto; }
   .dash-kpi-nota { text-align: left; margin: -4px 2px 14px; }
   .dash-kpi-sub { font-size: 11px; }
 }
