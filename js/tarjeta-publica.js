@@ -175,8 +175,6 @@ async function iniciar() {
   // El código vive solo en variables; la URL limpia evita reenviarlo al navegar.
   window.history.replaceState(null, "", window.location.pathname + window.location.hash);
 
-  const cargando = document.getElementById("tp-cargando");
-  const error = document.getElementById("tp-error");
   const contenido = document.getElementById("tp-contenido");
   const entrada = document.getElementById("tp-codigo");
   const boton = document.getElementById("tp-ver");
@@ -190,24 +188,89 @@ async function iniciar() {
   const medallonesRegistro = document.getElementById("tp-registro-medallones");
   const premioRegistro = document.getElementById("tp-registro-premio");
   const botonSolicitar = document.getElementById("tp-solicitar");
-  const confirmacion = document.getElementById("tp-registro-ok");
-  const errorRegistro = document.getElementById("tp-error-registro");
   const botonNueva = document.getElementById("tp-nueva");
+  const toasts = document.getElementById("tp-toasts");
   let tiposCargados = false;
   let catalogo = [];
+  let toastCarga = null;
+  let temporizadorCarga = 0;
 
-  // Los avisos comparten estructura: icono, título y mensaje. El tipo cambia
-  // solo los colores (error, ok o info), nunca el contenido.
-  function mostrarAviso(elemento, titulo, mensaje, tipo = "error") {
-    elemento.classList.remove("tp-aviso-error", "tp-aviso-ok", "tp-aviso-info");
-    elemento.classList.add(`tp-aviso-${tipo}`);
-    elemento.querySelector(".tp-aviso-titulo").textContent = titulo;
-    elemento.querySelector(".tp-aviso-mensaje").textContent = mensaje;
-    elemento.hidden = false;
+  // Iconos estáticos de los avisos; nunca se inyecta contenido de la API.
+  const ICONOS_TOAST = {
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.6v5.3" /><path d="M12 16.4h.01" /></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.3" /><path d="M12 7.6h.01" /></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8.2 12.3 2.7 2.7 5-5.5" /></svg>',
+  };
+
+  function cerrarToast(toast, inmediato = false) {
+    if (!toast || !toast.isConnected) return;
+    clearTimeout(toast.temporizador);
+    toast.temporizador = 0;
+    if (inmediato) {
+      toast.remove();
+      return;
+    }
+    toast.classList.add("tp-toast-saliendo");
+    toast.addEventListener("animationend", () => toast.remove(), { once: true });
+    // Respaldo por si el navegador no anima (movimiento reducido).
+    setTimeout(() => toast.remove(), 260);
   }
 
-  function ocultarAviso(elemento) {
-    elemento.hidden = true;
+  // Los avisos son flotantes: se apilan abajo y se ven sin importar el scroll.
+  function mostrarToast(tipo, titulo, mensaje, duracion = 6500) {
+    const toast = nodo("div", `tp-toast tp-toast-${tipo}`);
+    toast.setAttribute("role", tipo === "error" ? "alert" : "status");
+    const icono = nodo("span", "tp-toast-icono");
+    icono.setAttribute("aria-hidden", "true");
+    if (tipo === "cargando") {
+      icono.appendChild(nodo("span", "tp-toast-spinner"));
+    } else {
+      icono.innerHTML = ICONOS_TOAST[tipo] || ICONOS_TOAST.info;
+    }
+    const textos = nodo("div", "tp-toast-textos");
+    textos.append(
+      nodo("strong", "tp-toast-titulo", titulo),
+      nodo("p", "tp-toast-mensaje", mensaje)
+    );
+    toast.append(icono, textos);
+    if (tipo !== "cargando") {
+      const cerrar = nodo("button", "tp-toast-cerrar", "×");
+      cerrar.type = "button";
+      cerrar.setAttribute("aria-label", "Cerrar aviso");
+      cerrar.addEventListener("click", () => cerrarToast(toast));
+      toast.appendChild(cerrar);
+    }
+    if (duracion > 0) {
+      const barra = nodo("span", "tp-toast-progreso");
+      barra.setAttribute("aria-hidden", "true");
+      barra.style.setProperty("--duracion", `${duracion}ms`);
+      toast.appendChild(barra);
+      toast.temporizador = setTimeout(() => cerrarToast(toast), duracion);
+    }
+    toasts.appendChild(toast);
+    while (toasts.children.length > 3) cerrarToast(toasts.firstElementChild, true);
+    return toast;
+  }
+
+  function mostrarCarga(titulo, mensaje) {
+    clearTimeout(temporizadorCarga);
+    if (toastCarga) {
+      cerrarToast(toastCarga);
+      toastCarga = null;
+    }
+    // Un pequeño retraso evita el parpadeo cuando la respuesta es inmediata.
+    temporizadorCarga = setTimeout(() => {
+      toastCarga = mostrarToast("cargando", titulo, mensaje, 0);
+    }, 250);
+  }
+
+  function ocultarCarga() {
+    clearTimeout(temporizadorCarga);
+    temporizadorCarga = 0;
+    if (toastCarga) {
+      cerrarToast(toastCarga);
+      toastCarga = null;
+    }
   }
 
   function tipoElegido() {
@@ -230,15 +293,6 @@ async function iniciar() {
     premioRegistro.textContent = (tipo && tipo.premio) || "Un detalle especial para ti";
   }
   contenedorTipos.addEventListener("change", pintarSolicitud);
-
-  // El aviso de datos incompletos desaparece en cuanto la clienta corrige.
-  ["tp-nombre", "tp-telefono"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", () => {
-      if (!errorRegistro.hidden && errorRegistro.classList.contains("tp-aviso-info")) {
-        ocultarAviso(errorRegistro);
-      }
-    });
-  });
 
   async function cargarTipos() {
     if (tiposCargados) return;
@@ -287,7 +341,7 @@ async function iniciar() {
     } catch {
       tiposCargados = false;
       esperaTipos.hidden = true;
-      mostrarAviso(errorRegistro, "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
+      mostrarToast("error", "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
     }
   }
 
@@ -296,10 +350,7 @@ async function iniciar() {
     seccionAcceso.hidden = true;
     contenido.hidden = true;
     botonNueva.hidden = true;
-    ocultarAviso(cargando);
-    ocultarAviso(confirmacion);
-    ocultarAviso(error);
-    ocultarAviso(errorRegistro);
+    ocultarCarga();
     cargarTipos();
   }
 
@@ -311,36 +362,33 @@ async function iniciar() {
     const nombre = document.getElementById("tp-nombre").value.trim();
     const telefono = document.getElementById("tp-telefono").value.trim();
     if (nombre.length < 2) {
-      mostrarAviso(
-        errorRegistro,
+      mostrarToast(
+        "info",
         "Falta tu nombre",
-        "Escribe tu nombre para que sepamos a quién pertenece la tarjeta.",
-        "info"
+        "Escribe tu nombre para que sepamos a quién pertenece la tarjeta."
       );
       document.getElementById("tp-nombre").focus();
       return;
     }
     if (telefono.replace(/\D/g, "").length < 4) {
-      mostrarAviso(
-        errorRegistro,
+      mostrarToast(
+        "info",
         "Revisa tu teléfono",
-        "Escribe un número de WhatsApp válido, por ejemplo +53 5551 2345.",
-        "info"
+        "Escribe un número de WhatsApp válido, por ejemplo +53 5551 2345."
       );
       document.getElementById("tp-telefono").focus();
       return;
     }
     if (!tipoElegido()) {
-      mostrarAviso(
-        errorRegistro,
+      mostrarToast(
+        "info",
         "Elige tu tarjeta",
-        "Selecciona el tipo de tarjeta que quieres solicitar.",
-        "info"
+        "Selecciona el tipo de tarjeta que quieres solicitar."
       );
       return;
     }
     botonSolicitar.disabled = true;
-    ocultarAviso(errorRegistro);
+    mostrarCarga("Enviando tu solicitud…", "Esto toma solo un momento.");
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/solicitud`, {
         method: "POST",
@@ -361,21 +409,22 @@ async function iniciar() {
         throw new Error(detalle || "No pudimos enviar tu solicitud. Inténtalo más tarde.");
       }
       registro.hidden = true;
-      mostrarAviso(
-        confirmacion,
+      mostrarToast(
+        "ok",
         "¡Todo listo!",
         datos.mensaje || "Te avisaremos por WhatsApp cuando tu tarjeta esté lista.",
-        "ok"
+        6000
       );
       seccionAcceso.hidden = false;
       botonNueva.hidden = false;
     } catch (fallo) {
-      mostrarAviso(
-        errorRegistro,
+      mostrarToast(
+        "error",
         "No pudimos enviar tu solicitud",
         fallo.message || "Inténtalo de nuevo en unos minutos."
       );
     } finally {
+      ocultarCarga();
       botonSolicitar.disabled = false;
     }
   });
@@ -383,17 +432,15 @@ async function iniciar() {
   async function consultar(codigo) {
     if (boton.disabled) return;
     if (!codigo) {
-      mostrarAviso(
-        error,
+      mostrarToast(
+        "info",
         "Falta tu código personal",
-        "Escribe el código que te entregamos para ver tus tarjetas.",
-        "info"
+        "Escribe el código que te entregamos para ver tus tarjetas."
       );
       return;
     }
     boton.disabled = true;
-    cargando.hidden = false;
-    ocultarAviso(error);
+    mostrarCarga("Abriendo tu tarjeta…", "Esto toma solo un momento.");
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/${encodeURIComponent(codigo)}`, {
         method: "GET",
@@ -419,10 +466,10 @@ async function iniciar() {
       registro.hidden = true;
       contenido.hidden = false;
     } catch {
-      mostrarAviso(error, ERROR_TARJETA.titulo, ERROR_TARJETA.mensaje);
+      mostrarToast("error", ERROR_TARJETA.titulo, ERROR_TARJETA.mensaje);
       contenido.hidden = true;
     } finally {
-      cargando.hidden = true;
+      ocultarCarga();
       boton.disabled = false;
     }
   }
@@ -430,10 +477,6 @@ async function iniciar() {
   boton.addEventListener("click", () => consultar(entrada.value.trim()));
   entrada.addEventListener("keydown", (evento) => {
     if (evento.key === "Enter") consultar(entrada.value.trim());
-  });
-  entrada.addEventListener("input", () => {
-    // El aviso de "falta el código" desaparece en cuanto la clienta escribe.
-    if (!error.hidden && error.classList.contains("tp-aviso-info")) ocultarAviso(error);
   });
   if (parametros.get("nueva") === "1") mostrarRegistro();
   if (codigoInicial) await consultar(codigoInicial);

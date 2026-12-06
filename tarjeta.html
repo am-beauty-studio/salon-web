@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#FDF7F9" />
   <title>Mi tarjeta · AM Luxury Beauty Studio</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/tarjeta-publica.css?v=16" />
-  <script type="module" src="js/tarjeta-publica.js?v=16"></script>
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=17" />
+  <script type="module" src="js/tarjeta-publica.js?v=17"></script>
 </head>
 <body>
   <main class="tp-pagina">
@@ -34,29 +34,6 @@
         <button id="tp-ver" type="button">Ver tarjeta</button>
       </div>
     </section>
-
-    <div class="tp-aviso tp-aviso-cargando" id="tp-cargando" role="status" hidden>
-      <span class="tp-aviso-icono" aria-hidden="true">
-        <span class="tp-aviso-spinner"></span>
-      </span>
-      <div class="tp-aviso-textos">
-        <strong class="tp-aviso-titulo">Abriendo tu tarjeta…</strong>
-        <p class="tp-aviso-mensaje">Esto toma solo un momento.</p>
-      </div>
-    </div>
-    <div class="tp-aviso tp-aviso-error" id="tp-error" role="alert" hidden>
-      <span class="tp-aviso-icono" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7.6v5.3" />
-          <path d="M12 16.4h.01" />
-        </svg>
-      </span>
-      <div class="tp-aviso-textos">
-        <strong class="tp-aviso-titulo">Algo no salió bien</strong>
-        <p class="tp-aviso-mensaje">Inténtalo de nuevo en unos minutos.</p>
-      </div>
-    </div>
 
     <section class="tp-registro tj" id="tp-registro" aria-label="Solicitar mi tarjeta" hidden>
       <div class="tj-deco" aria-hidden="true">
@@ -106,19 +83,6 @@
           <label for="tp-empresa">Empresa</label>
           <input id="tp-empresa" type="text" tabindex="-1" autocomplete="off" />
         </div>
-        <div class="tp-aviso tp-aviso-error tp-aviso-form" id="tp-error-registro" role="alert" hidden>
-          <span class="tp-aviso-icono" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7.6v5.3" />
-              <path d="M12 16.4h.01" />
-            </svg>
-          </span>
-          <div class="tp-aviso-textos">
-            <strong class="tp-aviso-titulo">Revisa tus datos</strong>
-            <p class="tp-aviso-mensaje">Completa tu nombre y teléfono para enviar la solicitud.</p>
-          </div>
-        </div>
         <button id="tp-solicitar" type="submit">Solicitar mi tarjeta</button>
       </form>
       <div class="tj-premio tp-registro-premio">
@@ -129,18 +93,6 @@
         </div>
       </div>
     </section>
-    <div class="tp-aviso tp-aviso-ok" id="tp-registro-ok" role="status" hidden>
-      <span class="tp-aviso-icono" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="m8.2 12.3 2.7 2.7 5-5.5" />
-        </svg>
-      </span>
-      <div class="tp-aviso-textos">
-        <strong class="tp-aviso-titulo">¡Todo listo!</strong>
-        <p class="tp-aviso-mensaje">Recibimos tu solicitud. Te avisaremos por WhatsApp cuando tu tarjeta esté lista.</p>
-      </div>
-    </div>
     <button class="tp-enlace" id="tp-nueva" type="button">¿Primera vez? Solicita tu tarjeta</button>
 
     <section class="tp-contenido" id="tp-contenido" aria-label="Mis tarjetas" hidden>
@@ -165,5 +117,7 @@
       <p>Gracias por confiar tu belleza a AM.</p>
     </footer>
   </main>
+
+  <div class="tp-toasts" id="tp-toasts" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>
