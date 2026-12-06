@@ -23,6 +23,61 @@ const VIOLETAS = [
 const monto = (valor, moneda = "USD") => importe(valor, moneda);
 const numero = (valor) => Number(valor || 0);
 
+/** Cómo se llama el período inmediatamente anterior al filtro activo. */
+const REFERENCIA_ANTERIOR = {
+  semana: "semana anterior",
+  mes: "mes anterior",
+  anio: "año anterior",
+};
+
+// Flechas de la insignia de variación. Van locales para no encadenar una
+// actualización de iconos.js en todos sus importadores.
+const FLECHA = {
+  sube: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>`,
+  baja: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`,
+  igual: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"/></svg>`,
+};
+
+/** Fecha dentro del período anterior del mismo tipo (semana, mes o año). */
+function fechaAnterior(periodo, fecha) {
+  if (periodo === "semana") return sumarDias(fecha, -7);
+  if (periodo === "mes") return sumarMeses(fecha, -1);
+  return new Date(fecha.getFullYear() - 1, 0, 1);
+}
+
+/**
+ * Variación porcentual del período actual respecto al anterior.
+ * Devuelve null cuando no hay nada que comparar (ambos valores en cero).
+ */
+function variacion(actual, anterior) {
+  const ahora = numero(actual);
+  const antes = numero(anterior);
+  if (antes === 0) {
+    return ahora > 0 ? { tipo: "sube", texto: "nuevo" } : null;
+  }
+  const pct = ((ahora - antes) / antes) * 100;
+  const redondeado = Number(pct.toFixed(1));
+  if (redondeado === 0) return { tipo: "igual", texto: "0%" };
+  if (pct > 999) return { tipo: "sube", texto: ">999%" };
+  if (pct < -999) return { tipo: "baja", texto: "<-999%" };
+  return {
+    tipo: pct > 0 ? "sube" : "baja",
+    texto: `${redondeado > 0 ? "+" : ""}${redondeado}%`,
+  };
+}
+
+/** Insignia pequeña y solo informativa; el valor anterior va en el tooltip. */
+function deltaHtml(actual, anterior, moneda, referencia) {
+  if (anterior == null) return "";
+  const cambio = variacion(actual, anterior);
+  if (!cambio) return "";
+  const previo = moneda ? monto(anterior, moneda) : String(numero(anterior));
+  const sentido = cambio.tipo === "sube" ? "Sube"
+    : cambio.tipo === "baja" ? "Baja" : "Sin cambio";
+  const etiqueta = `${sentido} ${cambio.texto === "nuevo" ? "" : cambio.texto} respecto a la ${referencia}: ${previo}`;
+  return `<span class="dash-kpi-delta ${cambio.tipo}" title="${escapeHtml(`${referencia}: ${previo}`)}" aria-label="${escapeHtml(etiqueta.replace(/\s+/g, " ").trim())}">${FLECHA[cambio.tipo]}${escapeHtml(cambio.texto)}</span>`;
+}
+
 /** Color distinto por categoría dentro de la paleta de cada moneda. */
 function colorCategoria(moneda, indice) {
   const colores = moneda === "CUP" ? VIOLETAS : ROSAS;
@@ -104,6 +159,20 @@ export async function render(raiz) {
     $("#e-titulo").innerHTML = `${escapeHtml(titulo)}<span class="nav-sub">Toca para volver a hoy</span>`;
   }
 
+  /** Estadísticas de una moneda; completa `estudio_libre` si la API es antigua. */
+  async function cargarMoneda(moneda, cuando) {
+    const resultado = await get(
+      `/finanzas/estadisticas?periodo=${periodo}&fecha=${aISO(cuando)}&moneda=${moneda}`
+    );
+    if (resultado.totales.estudio_libre == null) {
+      const resumen = await get(
+        `/finanzas/resumen?periodo=${periodo}&fecha=${aISO(cuando)}&moneda=${moneda}`
+      );
+      resultado.totales.estudio_libre = resumen.totales.estudio_libre;
+    }
+    return resultado;
+  }
+
   async function cargar() {
     pintarTitulo();
     if (observadorDonut) observadorDonut.disconnect();
@@ -111,23 +180,19 @@ export async function render(raiz) {
     $("#dash").innerHTML = `<div class="cargando">Cargando…</div>`;
     const actual = ++solicitud;
     try {
-      const [usd, cup] = await Promise.all(["USD", "CUP"].map((moneda) =>
-        get(`/finanzas/estadisticas?periodo=${periodo}&fecha=${aISO(fecha)}&moneda=${moneda}`)
-      ));
+      // El período anterior se consulta con la misma API desplazando la fecha:
+      // sirve solo para las insignias informativas de variación.
+      const previa = fechaAnterior(periodo, fecha);
+      const [usd, cup, usdPrevio, cupPrevio] = await Promise.all([
+        cargarMoneda("USD", fecha),
+        cargarMoneda("CUP", fecha),
+        cargarMoneda("USD", previa),
+        cargarMoneda("CUP", previa),
+      ]);
       if (actual !== solicitud) return;
-      // Compatibilidad con una API que aún no devuelve `estudio_libre` en
-      // Estadísticas: ese dato ya existe en el resumen de Ganancias.
-      if (usd.totales.estudio_libre == null || cup.totales.estudio_libre == null) {
-        const [resumenUsd, resumenCup] = await Promise.all(["USD", "CUP"].map((moneda) =>
-          get(`/finanzas/resumen?periodo=${periodo}&fecha=${aISO(fecha)}&moneda=${moneda}`)
-        ));
-        if (actual !== solicitud) return;
-        usd.totales.estudio_libre = resumenUsd.totales.estudio_libre;
-        cup.totales.estudio_libre = resumenCup.totales.estudio_libre;
-      }
       datos = { USD: usd, CUP: cup };
       const $dash = $("#dash");
-      $dash.innerHTML = dashboard(datos);
+      $dash.innerHTML = dashboard(datos, { USD: usdPrevio, CUP: cupPrevio });
       animarCifras($dash);
       observadorDonut = observarDonut($dash);
       observadorTendencia = observarTendencia($dash);
@@ -206,12 +271,24 @@ function observarTendencia(dash) {
   return observador;
 }
 
-function dashboard(datos) {
+function dashboard(datos, previos = {}) {
   const usd = datos.USD;
   const cup = datos.CUP;
+  const prevUsd = previos.USD || null;
+  const prevCup = previos.CUP || null;
+  const referencia = REFERENCIA_ANTERIOR[usd.periodo] || "período anterior";
+  // Compara el valor exacto que muestra cada tarjeta con el período anterior.
+  const d = (actual, anterior, moneda) => deltaHtml(actual, anterior, moneda, referencia);
+  const total = (r, campo) => (r ? numero(r.totales[campo]) : null);
   const totalCitas = usd.totales.citas + cup.totales.citas;
   const totalCanceladas = numero(usd.totales.citas_canceladas)
     + numero(cup.totales.citas_canceladas);
+  const citasPrevias = prevUsd && prevCup
+    ? numero(prevUsd.totales.citas) + numero(prevCup.totales.citas)
+    : null;
+  const canceladasPrevias = prevUsd && prevCup
+    ? numero(prevUsd.totales.citas_canceladas) + numero(prevCup.totales.citas_canceladas)
+    : null;
   const servicios = combinarServicios(usd.por_servicio, cup.por_servicio);
   const principales = servicios.filter((x) => !x.es_adicional);
   const adicionales = servicios.filter((x) => x.es_adicional);
@@ -224,24 +301,48 @@ function dashboard(datos) {
         "dolar", "Recaudado por el estudio",
         monto(usd.totales.ingresos, "USD"), monto(cup.totales.ingresos, "CUP"),
         `Servicios completados en el período`,
-        true
+        true,
+        {
+          USD: d(usd.totales.ingresos, total(prevUsd, "ingresos"), "USD"),
+          CUP: d(cup.totales.ingresos, total(prevCup, "ingresos"), "CUP"),
+        }
       )}
       ${kpiMonedas("grafico", "Libre para AM Luxury",
         monto(usd.totales.estudio_libre, "USD"),
         monto(cup.totales.estudio_libre, "CUP"),
-        "sin incluir la reinversión")}
+        "sin incluir la reinversión",
+        false,
+        {
+          USD: d(usd.totales.estudio_libre, total(prevUsd, "estudio_libre"), "USD"),
+          CUP: d(cup.totales.estudio_libre, total(prevCup, "estudio_libre"), "CUP"),
+        })}
       ${kpi("calendario", "Citas completadas", String(totalCitas),
-        `${totalCitas === 1 ? "1 cita" : `${totalCitas} citas`} en el período`)}
+        `${totalCitas === 1 ? "1 cita" : `${totalCitas} citas`} en el período`,
+        false, d(totalCitas, citasPrevias, null))}
       ${kpi("equis", "Citas canceladas", String(totalCanceladas),
-        `${totalCanceladas === 1 ? "1 cita" : `${totalCanceladas} citas`} en el período`)}
+        `${totalCanceladas === 1 ? "1 cita" : `${totalCanceladas} citas`} en el período`,
+        false, d(totalCanceladas, canceladasPrevias, null))}
       ${kpiMonedas("repetir", "Para reinversión del estudio",
         monto(reinversionDe(usd), "USD"),
         monto(reinversionDe(cup), "CUP"),
-        "parte del recaudado destinada al salón")}
+        "parte del recaudado destinada al salón",
+        false,
+        {
+          USD: d(reinversionDe(usd), prevUsd ? reinversionDe(prevUsd) : null, "USD"),
+          CUP: d(reinversionDe(cup), prevCup ? reinversionDe(prevCup) : null, "CUP"),
+        })}
       ${kpiMonedas("grafico", usd.periodo === "anio" ? "Mejor mes" : "Mejor día",
         mejorValor(usd, "USD"), mejorValor(cup, "CUP"),
-        `${mejorEtiqueta(usd, "USD")} · ${mejorEtiqueta(cup, "CUP")}`)}
+        `${mejorEtiqueta(usd, "USD")} · ${mejorEtiqueta(cup, "CUP")}`,
+        false,
+        {
+          USD: d(mejorNumero(usd), prevUsd ? mejorNumero(prevUsd) : null, "USD"),
+          CUP: d(mejorNumero(cup), prevCup ? mejorNumero(prevCup) : null, "CUP"),
+        })}
     </div>
+    <p class="dash-kpi-nota">
+      Las insignias comparan cada valor con la ${escapeHtml(referencia)}.
+    </p>
 
     <div class="dash-card">
       <div class="dash-cab dash-cab-banda">
@@ -293,7 +394,7 @@ function dashboard(datos) {
     ${empleadasHtml(empleadas)}`;
 }
 
-function kpi(ico, titulo, valor, sub, destacado = false) {
+function kpi(ico, titulo, valor, sub, destacado = false, delta = "") {
   return `
     <div class="dash-kpi${destacado ? " destacado" : ""}">
       <div class="dash-kpi-cab">
@@ -301,18 +402,22 @@ function kpi(ico, titulo, valor, sub, destacado = false) {
         <span class="dash-kpi-titulo">${escapeHtml(titulo)}</span>
       </div>
       <div class="dash-kpi-valores">
-        <strong class="dash-kpi-valor" data-contar="${escapeHtml(String(valor))}">${escapeHtml(String(valor))}</strong>
+        <div class="dash-kpi-linea">
+          <strong class="dash-kpi-valor" data-contar="${escapeHtml(String(valor))}">${escapeHtml(String(valor))}</strong>
+          ${delta}
+        </div>
       </div>
       <span class="dash-kpi-sub">${escapeHtml(sub)}</span>
     </div>`;
 }
 
-/** KPI con dos importes: uno en USD y otro en CUP. */
-function kpiMonedas(ico, titulo, usd, cup, sub, destacado = false) {
+/** KPI con dos importes: uno en USD y otro en CUP (cada uno con su variación). */
+function kpiMonedas(ico, titulo, usd, cup, sub, destacado = false, deltas = {}) {
   const linea = (valor, moneda, secundaria = false) => `
     <span class="dash-kpi-moneda${secundaria ? " secundaria cup" : " usd"}">
       <strong class="dash-kpi-valor" data-contar="${escapeHtml(String(valor))}">${escapeHtml(String(valor))}</strong>
       <small>${moneda}</small>
+      ${deltas[moneda] || ""}
     </span>`;
   return `
     <div class="dash-kpi${destacado ? " destacado" : ""}">
@@ -341,6 +446,12 @@ function mejorPunto(r) {
 function mejorValor(r, moneda) {
   const mejor = mejorPunto(r);
   return mejor && numero(mejor.ingresos) > 0 ? monto(mejor.ingresos, moneda) : "—";
+}
+
+/** Importe del mejor punto de la serie, para compararlo con el período anterior. */
+function mejorNumero(r) {
+  const mejor = mejorPunto(r);
+  return mejor ? numero(mejor.ingresos) : 0;
 }
 
 function mejorEtiqueta(r, moneda) {
