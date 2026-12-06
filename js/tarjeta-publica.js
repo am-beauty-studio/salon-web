@@ -202,21 +202,33 @@ async function iniciar() {
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8.2 12.3 2.7 2.7 5-5.5" /></svg>',
   };
 
+  // El fondo atenuado solo aparece mientras haya un aviso en pantalla.
+  function actualizarFondoToasts() {
+    toasts.classList.toggle("tp-toasts-visible", toasts.children.length > 0);
+  }
+
   function cerrarToast(toast, inmediato = false) {
     if (!toast || !toast.isConnected) return;
     clearTimeout(toast.temporizador);
     toast.temporizador = 0;
     if (inmediato) {
       toast.remove();
+      actualizarFondoToasts();
       return;
     }
     toast.classList.add("tp-toast-saliendo");
-    toast.addEventListener("animationend", () => toast.remove(), { once: true });
+    toast.addEventListener("animationend", () => {
+      toast.remove();
+      actualizarFondoToasts();
+    }, { once: true });
     // Respaldo por si el navegador no anima (movimiento reducido).
-    setTimeout(() => toast.remove(), 260);
+    setTimeout(() => {
+      toast.remove();
+      actualizarFondoToasts();
+    }, 260);
   }
 
-  // Los avisos son flotantes: se apilan abajo y se ven sin importar el scroll.
+  // Los avisos aparecen centrados en la pantalla, sobre un fondo atenuado.
   function mostrarToast(tipo, titulo, mensaje, duracion = 6500) {
     const toast = nodo("div", `tp-toast tp-toast-${tipo}`);
     toast.setAttribute("role", tipo === "error" ? "alert" : "status");
@@ -248,7 +260,11 @@ async function iniciar() {
       toast.temporizador = setTimeout(() => cerrarToast(toast), duracion);
     }
     toasts.appendChild(toast);
-    while (toasts.children.length > 3) cerrarToast(toasts.firstElementChild, true);
+    // Centrado: se muestra un solo aviso a la vez para no tapar la tarjeta.
+    [...toasts.children].forEach((otro) => {
+      if (otro !== toast) cerrarToast(otro, true);
+    });
+    actualizarFondoToasts();
     return toast;
   }
 

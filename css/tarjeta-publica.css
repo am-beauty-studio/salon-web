@@ -395,115 +395,156 @@ body::before, body::after {
 .tp-aviso-vacio .tp-aviso-icono { color: var(--tp-rosa); }
 
 /* ============================================================
-   Avisos flotantes (toasts): siempre visibles sobre la página,
-   sin depender del scroll. Se apilan en la esquina inferior.
+   Avisos flotantes centrados: aparecen en medio de la pantalla,
+   sobre un fondo atenuado, con el papel y el oro de las tarjetas.
    ============================================================ */
 .tp-toasts {
   position: fixed;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset: 0;
   z-index: 60;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(100% - 24px, 440px);
-  transform: translateX(-50%);
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
   pointer-events: none;
 }
+.tp-toasts::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 45%, rgba(74, 46, 58, .12), rgba(58, 40, 48, .28));
+  opacity: 0;
+  transition: opacity .25s ease;
+  content: "";
+  pointer-events: none;
+}
+.tp-toasts-visible::before { opacity: 1; }
 .tp-toast {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 13px 14px;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 430px);
+  padding: 26px 24px 22px;
   overflow: hidden;
-  border: 1px solid rgba(217, 181, 90, .55);
-  border-radius: 17px;
+  border: 1px solid rgba(217, 181, 90, .62);
+  border-radius: 24px;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .9), transparent 55%),
-    linear-gradient(155deg, #fffdfb 0%, #fff6f9 60%, #fdecf2 100%);
-  box-shadow: 0 18px 40px rgba(83, 47, 60, .2), 0 4px 12px rgba(83, 47, 60, .09);
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .96), transparent 60%),
+    linear-gradient(155deg, #fffdfb 0%, #fff6f9 58%, #fdecf2 100%);
+  box-shadow:
+    0 24px 60px rgba(83, 47, 60, .28),
+    0 8px 20px rgba(83, 47, 60, .12),
+    inset 0 0 0 1px rgba(255, 255, 255, .6);
   pointer-events: auto;
-  text-align: left;
+  text-align: center;
+}
+.tp-toast::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 64%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217, 181, 90, .8), transparent);
+  transform: translateX(-50%);
+  content: "";
+  pointer-events: none;
 }
 .tp-toast::after {
   position: absolute;
-  top: -13px;
-  right: -11px;
-  width: 46px;
-  height: 46px;
+  right: -12px;
+  bottom: -14px;
+  width: 58px;
+  height: 58px;
   background: url("../img/deco/flor.svg") center / contain no-repeat;
-  opacity: .16;
+  opacity: .14;
   content: "";
   pointer-events: none;
 }
 .tp-toast-icono {
   display: grid;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(206, 124, 148, .35), 0 4px 10px rgba(150, 64, 92, .13);
+  background: linear-gradient(160deg, #fff, #fff4f8);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px rgba(217, 181, 90, .55),
+    0 8px 18px rgba(150, 64, 92, .18);
   color: var(--tp-rosa-oscuro);
   place-items: center;
 }
-.tp-toast-icono svg { display: block; width: 20px; height: 20px; }
-.tp-toast-textos { flex: 1; min-width: 0; padding-top: 1px; }
+.tp-toast-icono svg { display: block; width: 26px; height: 26px; }
+.tp-toast-textos { min-width: 0; }
 .tp-toast-titulo {
   display: block;
   color: var(--tp-rosa-oscuro);
-  font-size: 13.5px;
-  font-weight: 800;
-  letter-spacing: .15px;
-  line-height: 1.3;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(18px, 4.6vw, 21px);
+  font-weight: 500;
+  letter-spacing: .2px;
+  line-height: 1.25;
 }
 .tp-toast-mensaje {
-  margin-top: 2px;
+  max-width: 34ch;
+  margin: 6px auto 0;
   color: var(--tp-muted);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .tp-toast-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
   display: grid;
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  margin: -2px -4px 0 0;
+  width: 30px;
+  height: 30px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: rgba(255, 255, 255, .7);
   color: var(--tp-muted);
   cursor: pointer;
-  font: 700 16px/1 inherit;
+  font: 700 17px/1 inherit;
   place-items: center;
   transition: background .15s, color .15s;
 }
-.tp-toast-cerrar:hover { background: rgba(206, 124, 148, .14); color: var(--tp-rosa-oscuro); }
+.tp-toast-cerrar:hover { background: rgba(206, 124, 148, .16); color: var(--tp-rosa-oscuro); }
 .tp-toast-error {
-  border-color: rgba(180, 73, 92, .42);
-  background: linear-gradient(155deg, #fffafb 0%, #fdf0f3 60%, #fbe6eb 100%);
+  border-color: rgba(180, 73, 92, .45);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .96), transparent 60%),
+    linear-gradient(155deg, #fffafb 0%, #fdf0f3 58%, #fbe6eb 100%);
 }
 .tp-toast-error .tp-toast-icono {
   color: #a43f4d;
-  box-shadow: inset 0 0 0 1px rgba(180, 73, 92, .38), 0 4px 10px rgba(164, 63, 77, .16);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px rgba(180, 73, 92, .5),
+    0 8px 18px rgba(164, 63, 77, .2);
 }
 .tp-toast-error .tp-toast-titulo { color: #a43f4d; }
 .tp-toast-ok {
-  border-color: rgba(79, 143, 107, .42);
-  background: linear-gradient(155deg, #fbfefc 0%, #f0f9f3 60%, #e7f4ed 100%);
+  border-color: rgba(79, 143, 107, .45);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .96), transparent 60%),
+    linear-gradient(155deg, #fbfefc 0%, #f0f9f3 58%, #e7f4ed 100%);
 }
 .tp-toast-ok .tp-toast-icono {
   color: var(--tp-verde);
-  box-shadow: inset 0 0 0 1px rgba(79, 143, 107, .38), 0 4px 10px rgba(79, 143, 107, .16);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px rgba(79, 143, 107, .5),
+    0 8px 18px rgba(79, 143, 107, .2);
 }
 .tp-toast-ok .tp-toast-titulo { color: #3f7d5b; }
 .tp-toast-info .tp-toast-icono { color: var(--tp-rosa); }
 .tp-toast-spinner {
-  width: 17px;
-  height: 17px;
-  border: 2.2px solid rgba(206, 124, 148, .25);
+  width: 22px;
+  height: 22px;
+  border: 2.4px solid rgba(206, 124, 148, .25);
   border-top-color: var(--tp-rosa-oscuro);
   border-radius: 50%;
   animation: tp-girar-carga .8s linear infinite;
@@ -513,17 +554,12 @@ body::before, body::after {
   right: 0;
   bottom: 0;
   left: 0;
-  height: 2px;
+  height: 3px;
   background: linear-gradient(90deg, var(--tp-rosa), rgba(217, 181, 90, .85));
   transform-origin: left;
 }
-@media (min-width: 700px) {
-  .tp-toasts {
-    right: 24px;
-    left: auto;
-    width: min(380px, calc(100% - 48px));
-    transform: none;
-  }
+@media (max-width: 520px) {
+  .tp-toast { padding: 24px 20px 20px; border-radius: 22px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tp-aviso { animation: tp-aviso-entrar .32s ease both; }
@@ -531,14 +567,14 @@ body::before, body::after {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
-  .tp-toast { animation: tp-toast-entrar .3s cubic-bezier(.2, .8, .3, 1) both; }
+  .tp-toast { animation: tp-toast-entrar .32s cubic-bezier(.2, .8, .3, 1) both; }
   .tp-toast-saliendo { animation: tp-toast-salir .22s ease forwards; }
   @keyframes tp-toast-entrar {
-    from { opacity: 0; transform: translateY(14px) scale(.97); }
+    from { opacity: 0; transform: translateY(10px) scale(.94); }
     to { opacity: 1; transform: none; }
   }
   @keyframes tp-toast-salir {
-    to { opacity: 0; transform: translateY(8px) scale(.98); }
+    to { opacity: 0; transform: translateY(-6px) scale(.97); }
   }
   .tp-toast-progreso { animation: tp-toast-progreso var(--duracion, 6s) linear forwards; }
   @keyframes tp-toast-progreso {
@@ -547,6 +583,7 @@ body::before, body::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .tp-toasts::before { transition: none; }
   .tp-toast-spinner { animation: none; }
   .tp-toast-progreso { display: none; }
 }
