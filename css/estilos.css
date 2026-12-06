@@ -8109,7 +8109,7 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .pt-icono:has(input:checked) { border-color: var(--gold); background: #fbedf2; }
 .pt-icono input { accent-color: var(--gold); }
 .pt-icono-simbolo { color: var(--gold-dark); font-size: 16px; }
-/* Cubiertas del sello: sprite img/sellos.png (3 columnas x 2 filas). */
+/* Cubiertas del sello: sprite img/sellos.webp (3 columnas x 2 filas). */
 .pt-cubiertas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
@@ -8152,7 +8152,7 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 }
 .pt-capa-mini:not(.pt-capa-sin),
 .pt-vista-punto[class*="pt-capa-"] {
-  background-image: url("../img/sellos.png");
+  background-image: url("../img/sellos.webp");
   background-size: 300% 200%;
   background-repeat: no-repeat;
   background-color: transparent;

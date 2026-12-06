@@ -10,7 +10,7 @@ import {
 } from "../tarjeta-visual.js?v=1";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, enviarNotificacionWhatsApp, liberarImagen,
-} from "../tarjeta-imagen.js?v=8";
+} from "../tarjeta-imagen.js?v=9";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),

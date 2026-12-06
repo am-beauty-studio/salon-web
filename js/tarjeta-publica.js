@@ -27,7 +27,7 @@ function nodo(etiqueta, clase = "", texto = "") {
 }
 
 const SIMBOLOS_SELLO = { check: "✓", estrella: "★", corazon: "♥" };
-// Cubiertas de img/sellos.png (3 columnas x 2 filas).
+// Cubiertas de img/sellos.webp (3 columnas x 2 filas).
 const CAPAS_SELLO = new Set([
   "confianza", "siempre-bella", "pasion", "inspira", "gracias", "disfruta",
 ]);

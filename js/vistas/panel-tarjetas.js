@@ -17,7 +17,7 @@ const ICONOS = [
   { clave: "corazon", simbolo: "♥", nombre: "Corazón" },
 ];
 const SIMBOLO = Object.fromEntries(ICONOS.map((i) => [i.clave, i.simbolo]));
-// Cubiertas de img/sellos.png: 3 columnas x 2 filas. Adornan los sellos
+// Cubiertas de img/sellos.webp: 3 columnas x 2 filas. Adornan los sellos
 // pendientes; los conseguidos mantienen el símbolo elegido (check/estrella/corazon).
 const CAPAS = [
   { clave: "confianza", nombre: "Marfil y lirios" },

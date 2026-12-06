@@ -23,7 +23,7 @@ const COLOR = {
   muted: "#8a7680",
 };
 
-// Posición de cada cubierta en el sprite img/sellos.png (3 columnas x 2 filas).
+// Posición de cada cubierta en el sprite img/sellos.webp (3 columnas x 2 filas).
 const CAPAS = {
   confianza: [0, 0],
   "siempre-bella": [1, 0],
@@ -295,7 +295,7 @@ export async function crearImagenTarjeta(datos) {
     cargar(recurso("deco/mariposa.svg")),
     cargar(recurso("deco/regalo.svg")),
     cargar(recurso(`ico-${medallon}.webp`)),
-    cargar(recurso("sellos.png")),
+    cargar(recurso("sellos.webp")),
   ]);
 
   const lienzo = document.createElement("canvas");
