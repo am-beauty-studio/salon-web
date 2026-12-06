@@ -17,6 +17,7 @@ const ICONO_TIPO = {
   cita_pendiente: icono.reloj(18),
   tarjeta_solicitud: icono.tarjeta(18),
   tarjeta_sello: icono.check(18),
+  tarjeta_completa: icono.seleccion(18),
 };
 
 // Tipos que cada usuaria puede activar o desactivar en su cuenta.
@@ -68,6 +69,12 @@ const AJUSTES = [
     clave: "tarjeta_sello",
     titulo: "Sellos automáticos",
     detalle: "Mostrar avisos cuando se añaden sellos automáticamente por citas completadas.",
+    soloAdmin: true,
+  },
+  {
+    clave: "tarjeta_completa",
+    titulo: "Tarjetas completas",
+    detalle: "Cuando una clienta completa su tarjeta y el premio queda listo para canjear.",
     soloAdmin: true,
   },
 ];
@@ -193,7 +200,7 @@ async function pintar(raiz) {
 
   const resumen = [
     stock.length ? `${stock.length} alerta${stock.length === 1 ? "" : "s"} de stock` : "",
-    `${notificaciones.length} aviso${notificaciones.length === 1 ? "" : "s"} de citas`,
+    `${notificaciones.length} aviso${notificaciones.length === 1 ? "" : "s"}`,
   ].filter(Boolean).join(" · ");
 
   const sinNada = !stock.length && !notificaciones.length;
@@ -216,7 +223,7 @@ async function pintar(raiz) {
       <div class="notif-vacio">
         <span class="notif-circulo">${icono.campana(30)}</span>
         <p>No hay notificaciones por ahora.</p>
-        <small>Aquí verás las alertas de stock y los avisos de citas nuevas, cambios, cancelaciones y archivadas.</small>
+        <small>Aquí verás las alertas de stock y los avisos de citas nuevas, cambios, cancelaciones, archivadas y tarjetas de sellos completas.</small>
       </div>`;
 
   raiz.innerHTML = `
@@ -382,7 +389,10 @@ async function pintar(raiz) {
           await patch(`/notificaciones/${id}/leer`, {});
         } catch { /* si falla, igual se abre la cita */ }
       }
-      if (fila.dataset.tipo === "tarjeta_sello" && citaId) {
+      if (fila.dataset.tipo === "tarjeta_completa") {
+        // Tarjeta completa: abrir Personal con la clienta de esa cita cargada.
+        location.hash = citaId ? `#/personal?cita=${citaId}` : "#/personal";
+      } else if (fila.dataset.tipo === "tarjeta_sello" && citaId) {
         // Sello automático: abrir Personal con la clienta de esa cita cargada.
         location.hash = `#/personal?cita=${citaId}`;
       } else if (fila.dataset.tipo === "tarjeta_solicitud") {
