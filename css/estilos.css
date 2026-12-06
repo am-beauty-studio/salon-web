@@ -934,27 +934,40 @@ textarea.input { resize: vertical; min-height: 70px; }
   text-transform: uppercase;
   margin: 0 2px 8px;
 }
-/* Rejilla de 3 columnas en móvil y 6 en pantallas anchas. */
-.segmentado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+/* Rejilla de 3 columnas en móvil y 6 en pantallas anchas.
+   Riel rosado con la opción elegida en degradado (blanco sobre rosa oscuro,
+   mucho más visible que antes). */
+.segmentado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--border-fuerte);
+  border-radius: 13px;
+  background: linear-gradient(180deg, #FFFFFF, #FBEDF2);
+  box-shadow: inset 0 1px 3px rgba(150, 64, 92, .08);
+}
 .segmento {
-  border: 1px solid var(--gold);
-  background: var(--bg);
-  color: var(--muted);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--gold-dark);
+  border-radius: 9px;
   padding: 8px 6px;
   font-size: 13.5px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: background .15s, color .15s, border-color .15s;
+  transition: background .16s, color .16s, box-shadow .16s;
+  -webkit-tap-highlight-color: transparent;
 }
-.segmento:hover { color: var(--gold-dark); border-color: var(--gold-dark); }
+.segmento:hover:not(.activo) { background: rgba(206, 124, 148, .16); }
 .segmento.activo {
-  background: var(--gold);
-  border-color: var(--gold);
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
   color: #fff;
-  box-shadow: 0 1px 3px rgba(206, 124, 148, .35);
+  box-shadow: 0 2px 7px rgba(150, 64, 92, .3);
+  text-shadow: 0 1px 1px rgba(120, 42, 68, .28);
 }
+.segmento:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
 
 /* ===== Interruptor USD/CUP =====
    Dos opciones con una píldora que se desliza. Se usa tanto en los filtros de
@@ -4623,39 +4636,76 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 }
 
 /* ===== Panel: tabs de moneda y cambio del presupuesto ===== */
+/* Riel rosado y píldora deslizante para la pestaña activa: antes el fondo
+   blanco sobre fondo claro casi no se distinguía. */
 .panel-tabs {
+  position: relative;
   display: flex;
-  gap: 4px;
+  gap: 6px;
   margin-bottom: 16px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
+  padding: 5px;
+  border: 1px solid var(--border-fuerte);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FBEFF4, #F5E1E9);
+  box-shadow: inset 0 1px 3px rgba(150, 64, 92, .12);
 }
 .panel-tab {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   flex: 1;
-  min-height: 38px;
-  padding: 7px 12px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.panel-tab:hover { color: var(--gold-dark); }
-.panel-tab.activo {
-  background: var(--card);
   color: var(--gold-dark);
-  box-shadow: 0 1px 5px rgba(58, 43, 49, .10);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  cursor: pointer;
+  transition: background .18s, color .18s, transform .12s;
+  -webkit-tap-highlight-color: transparent;
 }
+.panel-tab:hover:not(.activo) { background: rgba(206, 124, 148, .16); }
+.panel-tab:active { transform: scale(.985); }
+.panel-tab.activo {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(150, 64, 92, .3);
+  text-shadow: 0 1px 1px rgba(120, 42, 68, .3);
+}
+.panel-tab:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
 .panel-tab .ico { vertical-align: 0; }
+/* Con soporte de :has() la píldora se desliza suavemente entre las dos
+   pestañas; sin él, cada botón conserva su propio fondo activo. */
+@supports selector(:has(*)) {
+  .panel-tabs::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc(50% - 8px);
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    box-shadow: 0 3px 10px rgba(150, 64, 92, .3);
+    transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+  }
+  .panel-tabs:has(.panel-tab:last-child.activo)::before {
+    transform: translateX(calc(100% + 6px));
+  }
+  .panel-tab.activo { background: transparent; box-shadow: none; }
+}
+@media (max-width: 480px) {
+  .panel-tab { gap: 5px; padding: 8px 6px; font-size: 11.5px; letter-spacing: 0; }
+}
 #panel-tab-cambio form,
 #panel-tab-cambio .cambio-preview { max-width: 560px; }
 .cambio-direccion { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; }
