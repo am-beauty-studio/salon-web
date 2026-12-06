@@ -439,9 +439,7 @@ function cardTendencia(usd, cup, prevUsd, prevCup, comparar) {
       <span><i style="background:var(--violeta)"></i>CUP <span class="texto-cup">${monto(cup.totales.estudio, "CUP")}</span></span>
       <span><i style="background:var(--verde)"></i>${totalCitas} citas</span>
       ${conAnterior ? `
-      <span class="dash-leyenda-prev"><i class="dash-muestra-linea" style="border-top-color:#D69AAA"></i>USD anterior <span class="texto-usd">${monto(prevUsd.totales.estudio, "USD")}</span></span>
-      <span class="dash-leyenda-prev"><i class="dash-muestra-linea" style="border-top-color:#AC97D2"></i>CUP anterior <span class="texto-cup">${monto(prevCup.totales.estudio, "CUP")}</span></span>
-      <span class="dash-leyenda-prev"><i class="dash-muestra-linea" style="border-top-color:#87B394"></i>${totalCitasPrevias} citas anteriores</span>` : ""}
+      <span class="dash-leyenda-prev"><i class="dash-muestra-barra"></i>${totalCitasPrevias} citas anteriores</span>` : ""}
     </div>
     <div class="dash-tendencias">
       <div class="dash-tendencia">
@@ -1031,11 +1029,15 @@ function svgBarrasCitas(serieUsd, serieCup, periodo, anterior = null) {
   const maximo = Math.max(...citas, ...previas, 1);
   const paso = w / serie.length;
   const centro = (i) => L + paso * i + paso / 2;
-  const ancho = Math.max(4, Math.min(30, paso * 0.56));
+  // Con comparación se dibujan dos barras por punto: actual (verde) y anterior
+  // (azul). Sin comparación queda una sola barra centrada.
+  const ancho = anterior
+    ? Math.max(2.5, Math.min(16, (paso * 0.74 - 1.6) / 2))
+    : Math.max(4, Math.min(30, paso * 0.56));
+  const hueco = anterior ? 1.8 : 0;
+  const xActual = (i) => centro(i) + hueco / 2;
+  const xAnterior = (i) => centro(i) - hueco / 2;
   const hayDatos = citas.some((v) => v > 0);
-  // Comparación por posición: la línea anterior termina donde acaban sus datos.
-  const puntosPrevios = previas.slice(0, Math.min(citas.length, previas.length))
-    .map((valor, i) => [centro(i), T + h - (valor / maximo) * h]);
   const guias = [0, 1, 2, 3].map((i) => `
     <line class="dash-guia" x1="${L}" x2="${W - R}" y1="${T + (h / 3) * i}" y2="${T + (h / 3) * i}"
       stroke="#F1DDE4" stroke-width="1"/>`).join("");
@@ -1044,15 +1046,26 @@ function svgBarrasCitas(serieUsd, serieCup, periodo, anterior = null) {
     return `<text class="dash-eje-y" x="${L - 8}" y="${T + (h / 3) * i + 4}" text-anchor="end"
       font-size="10" fill="#8A7680">${valor}</text>`;
   }).join("");
+  // Barras del período anterior: misma forma, más estrechas y en azul.
+  const barrasPrevias = anterior
+    ? previas.slice(0, Math.min(citas.length, previas.length)).map((valor, i) => {
+      const alto = (valor / maximo) * h;
+      const y = T + h - alto;
+      return `
+      <rect class="dash-barra-prev" style="--i:${i}" x="${xAnterior(i) - ancho / 2}" y="${y}"
+        width="${ancho}" height="${Math.max(alto, 0)}" rx="${Math.min(3, ancho / 3)}"
+        fill="url(#degradadoCitasPrev)"/>`;
+    }).join("")
+    : "";
   const barras = citas.map((valor, i) => {
     const alto = (valor / maximo) * h;
     const y = T + h - alto;
     const etiqueta = serie.length <= 12 && valor > 0
-      ? `<text class="dash-dato-valor" style="--i:${i}" x="${centro(i)}" y="${Math.max(y - 6, T + 9)}" text-anchor="middle"
+      ? `<text class="dash-dato-valor" style="--i:${i}" x="${xActual(i)}" y="${Math.max(y - 6, T + 9)}" text-anchor="middle"
           font-size="9" font-weight="700" fill="#4F8F6B">${valor}</text>`
       : "";
     return `
-      <rect class="dash-barra-citas" style="--i:${i}" x="${centro(i) - ancho / 2}" y="${y}" width="${ancho}" height="${Math.max(alto, 0)}"
+      <rect class="dash-barra-citas" style="--i:${i}" x="${xActual(i) - ancho / 2}" y="${y}" width="${ancho}" height="${Math.max(alto, 0)}"
         rx="${Math.min(4, ancho / 3)}" fill="url(#degradadoCitas)"/>
       ${etiqueta}`;
   }).join("");
@@ -1078,16 +1091,16 @@ function svgBarrasCitas(serieUsd, serieCup, periodo, anterior = null) {
             <stop offset="0%" stop-color="#5B9A6B"/>
             <stop offset="100%" stop-color="#A8CFB0"/>
           </linearGradient>
+          <linearGradient id="degradadoCitasPrev" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5C7FAE"/>
+            <stop offset="100%" stop-color="#B4C6DF"/>
+          </linearGradient>
         </defs>
         ${guias}
         ${etiquetasY}
         <text class="dash-eje-titulo" x="${L - 8}" y="${T - 10}" text-anchor="end" font-size="9" font-weight="700" fill="#4F8F6B">CITAS</text>
+        ${barrasPrevias}
         ${barras}
-        ${anterior && puntosPrevios.length > 1 ? `
-        <polyline class="dash-linea-previa" fill="none" stroke="#87B394" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round"
-          points="${puntosPrevios.map((p) => p.join(",")).join(" ")}"/>
-        ${puntosPrevios.map((p, idx) => `<circle class="dash-punto-prev" style="--i:${idx}" cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#fff" stroke="#87B394" stroke-width="1.6"/>`).join("")}` : ""}
         <line x1="${L}" x2="${W - R}" y1="${T + h}" y2="${T + h}" stroke="#D9C7CF" stroke-width="1"/>
         ${xEtiquetas}
         ${hayDatos ? "" : `<text x="${W / 2}" y="${T + h / 2}" text-anchor="middle"
