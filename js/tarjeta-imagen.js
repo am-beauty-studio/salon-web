@@ -6,11 +6,12 @@ import { iconosServicio } from "./tarjeta-visual.js?v=1";
 
 const SANS = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
-const ANCHO = 1200;
-const MARGEN = 90;
+const ANCHO = 820;
+const MARGEN = 54;
 const UTIL = ANCHO - MARGEN * 2;
-const COLUMNAS = 8;
-const LADO_SELLO = 82;
+const COLUMNAS = 4;
+const LADO_SELLO = 102;
+const ALTO_FILA = 128;
 
 const COLOR = {
   rosa: "#ce7c94",
@@ -80,6 +81,16 @@ function textoEspaciado(ctx, texto, x, y, espacio) {
     cursor += ctx.measureText(letra).width + espacio;
   }
   return cursor - espacio;
+}
+
+/** Igual que textoEspaciado, pero centrado en una coordenada. */
+function textoEspaciadoCentrado(ctx, texto, centro, y, espacio) {
+  const letras = [...texto];
+  const ancho = letras.reduce(
+    (total, letra) => total + ctx.measureText(letra).width + espacio,
+    -espacio,
+  );
+  return textoEspaciado(ctx, texto, centro - ancho / 2, y, espacio);
 }
 
 function ajustarFuente(ctx, texto, maxAncho, tamano, familia, peso, minimo = 16) {
@@ -246,10 +257,11 @@ export async function crearImagenTarjeta(datos) {
   const icono = ["check", "estrella", "corazon"].includes(datos.icono) ? datos.icono : "check";
   const capa = CAPAS[datos.capa] ? datos.capa : "";
   const filas = Math.ceil((meta + 1) / COLUMNAS);
-  const ySellos = 442;
-  const yPremio = ySellos + filas * 116 + 8;
-  const yPie = yPremio + 110 + 48;
-  const alto = yPie + 44;
+  const ySellos = 560;
+  const altoPremio = 120;
+  const yPremio = ySellos + filas * ALTO_FILA + 10;
+  const yPie = yPremio + altoPremio + 44;
+  const alto = yPie + 74;
 
   const medallon = iconosServicio(datos)[0] || "full-service";
   const [
@@ -285,17 +297,18 @@ export async function crearImagenTarjeta(datos) {
   ctx.fillRect(0, 0, ANCHO, alto);
 
   // Decoración floral, la misma familia de recursos que la tarjeta real.
-  dibujar(ctx, rama, ANCHO - 360, -130, 470, 470, { alfa: 0.9, espejoX: true });
-  dibujar(ctx, rama, -150, alto - 330, 410, 410, { alfa: 0.45, espejoY: true });
-  dibujar(ctx, flor, 18, alto - 270, 230, 230, { alfa: 0.6, giro: -0.15 });
-  dibujar(ctx, filigrana, ANCHO / 2 - 170, alto - 205, 340, 150, { alfa: 0.32 });
-  dibujar(ctx, mariposa, ANCHO - 285, 52, 62, 62, { alfa: 0.8, giro: -0.22 });
+  dibujar(ctx, rama, ANCHO - 280, -110, 360, 360, { alfa: 0.85, espejoX: true });
+  dibujar(ctx, rama, -140, alto - 320, 360, 360, { alfa: 0.4, espejoY: true });
+  dibujar(ctx, flor, 8, alto - 250, 200, 200, { alfa: 0.55, giro: -0.15 });
+  dibujar(ctx, filigrana, ANCHO / 2 - 140, alto - 200, 280, 120, { alfa: 0.3 });
+  dibujar(ctx, mariposa, ANCHO - 180, 60, 54, 54, { alfa: 0.8, giro: -0.22 });
   for (const [x, y, tam, alfa] of [
-    [520, 210, 18, 0.75], [1130, 330, 16, 0.6], [70, 380, 15, 0.55], [780, 320, 12, 0.5],
+    [120, 214, 16, 0.7], [ANCHO - 74, 250, 14, 0.55],
+    [64, 372, 13, 0.5], [ANCHO - 92, 430, 11, 0.45],
   ]) {
     dibujar(ctx, destello, x, y, tam, tam, { alfa });
   }
-  dibujar(ctx, imagenMedallon, ANCHO / 2 - 220, alto / 2 - 230, 440, 440, { alfa: 0.055 });
+  dibujar(ctx, imagenMedallon, ANCHO / 2 - 170, alto / 2 - 170, 340, 340, { alfa: 0.05 });
 
   // Marco dorado.
   const marco = ctx.createLinearGradient(0, 0, ANCHO, alto);
@@ -309,60 +322,62 @@ export async function crearImagenTarjeta(datos) {
   ctx.strokeStyle = marco;
   ctx.stroke();
 
-  // Cabecera.
+  // Cabecera centrada, como la tarjeta en modo móvil.
   ctx.fillStyle = COLOR.rosa;
   ctx.font = `800 16px ${SANS}`;
-  textoEspaciado(ctx, "AM LUXURY BEAUTY STUDIO", MARGEN, 76, 3.6);
-
-  ctx.fillStyle = COLOR.rosaOsc;
-  ajustarFuente(ctx, datos.nombre || "Tarjeta de sellos", 720, 56, SERIF, 500, 34);
-  ctx.fillText(datos.nombre || "Tarjeta de sellos", MARGEN, 144);
-
-  ctx.fillStyle = COLOR.rosa;
-  ctx.font = `700 15px ${SANS}`;
-  textoEspaciado(ctx, sellos >= meta ? "¡TARJETA COMPLETADA!" : "TARJETA DE SELLOS", MARGEN, 178, 3);
-
-  // Clienta.
-  ctx.fillStyle = COLOR.muted;
-  ctx.font = `800 12px ${SANS}`;
-  textoEspaciado(ctx, "PARA", MARGEN, 248, 2.6);
-  ctx.fillStyle = COLOR.texto;
-  ajustarFuente(ctx, datos.cliente || "Clienta", 760, 32, SANS, 700, 20);
-  ctx.fillText(datos.cliente || "Clienta", MARGEN, 286);
-  if (datos.telefono) {
-    ctx.fillStyle = COLOR.muted;
-    ctx.font = `400 16px ${SANS}`;
-    ctx.fillText(datos.telefono, MARGEN, 314);
-  }
+  textoEspaciadoCentrado(ctx, "AM LUXURY BEAUTY STUDIO", ANCHO / 2, 58, 3.6);
 
   // Medallón del servicio con aro.
-  const mx = 982;
-  const my = 68;
+  const mx = ANCHO / 2;
+  const my = 148;
   ctx.beginPath();
-  ctx.arc(mx, my + 72, 82, 0, Math.PI * 2);
+  ctx.arc(mx, my, 82, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(255, 255, 255, .8)";
   ctx.fill();
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = "rgba(201, 162, 74, .55)";
   ctx.stroke();
-  dibujar(ctx, imagenMedallon, mx - 62, my + 10, 124, 124);
+  dibujar(ctx, imagenMedallon, mx - 62, my - 62, 124, 124);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLOR.rosaOsc;
+  ajustarFuente(ctx, datos.nombre || "Tarjeta de sellos", UTIL, 44, SERIF, 500, 26);
+  ctx.fillText(datos.nombre || "Tarjeta de sellos", ANCHO / 2, 286);
+
+  ctx.fillStyle = COLOR.rosa;
+  ctx.font = `700 15px ${SANS}`;
+  textoEspaciadoCentrado(ctx, "TARJETA DE SELLOS", ANCHO / 2, 320, 3);
+
+  // Clienta.
+  ctx.fillStyle = COLOR.muted;
+  ctx.font = `800 12px ${SANS}`;
+  textoEspaciadoCentrado(ctx, "PARA", ANCHO / 2, 372, 2.6);
+  ctx.fillStyle = COLOR.texto;
+  ajustarFuente(ctx, datos.cliente || "Clienta", UTIL, 32, SANS, 700, 20);
+  ctx.fillText(datos.cliente || "Clienta", ANCHO / 2, 406);
+  if (datos.telefono) {
+    ctx.fillStyle = COLOR.muted;
+    ctx.font = `400 16px ${SANS}`;
+    ctx.fillText(datos.telefono, ANCHO / 2, 436);
+  }
+  ctx.textAlign = "left";
 
   // Progreso.
   ctx.fillStyle = COLOR.texto;
   ctx.font = `700 26px ${SANS}`;
-  ctx.fillText(`${sellos} de ${meta} sellos`, MARGEN, 372);
+  ctx.fillText(`${sellos} de ${meta} sellos`, MARGEN, 486);
   ctx.fillStyle = COLOR.muted;
   ctx.font = `600 14px ${SANS}`;
   ctx.textAlign = "right";
-  ctx.fillText(sellos >= meta ? "¡Tarjeta completa!" : `Meta: ${meta}`, ANCHO - MARGEN, 372);
+  ctx.fillText(sellos >= meta ? "¡Tarjeta completa!" : `Meta: ${meta}`, ANCHO - MARGEN, 486);
   ctx.textAlign = "left";
 
-  redondo(ctx, MARGEN, 390, UTIL, 10, 5);
+  redondo(ctx, MARGEN, 504, UTIL, 10, 5);
   ctx.fillStyle = "rgba(206, 124, 148, .16)";
   ctx.fill();
   const avance = meta ? Math.min(1, sellos / meta) : 0;
   if (avance > 0) {
-    redondo(ctx, MARGEN, 390, Math.max(10, UTIL * avance), 10, 5);
+    redondo(ctx, MARGEN, 504, Math.max(10, UTIL * avance), 10, 5);
     const barra = ctx.createLinearGradient(MARGEN, 0, ANCHO - MARGEN, 0);
     barra.addColorStop(0, "#e9b7c8");
     barra.addColorStop(0.55, COLOR.rosa);
@@ -371,24 +386,23 @@ export async function crearImagenTarjeta(datos) {
     ctx.fill();
   }
 
-  // Sellos: conseguidos en rosa y pendientes con su cubierta. La última casilla
-  // es el sello de regalo (meta + 1), igual que en la tarjeta real.
+  // Sellos en 4 columnas (como en el móvil). La última casilla es el regalo.
   const hueco = (UTIL - COLUMNAS * LADO_SELLO) / (COLUMNAS - 1);
   for (let i = 0; i <= meta; i += 1) {
     const columna = i % COLUMNAS;
     const fila = Math.floor(i / COLUMNAS);
-    // Si la casilla de regalo queda sola en una fila nueva, se centra como en la web.
+    // Si la casilla de regalo queda sola en una fila nueva, se centra.
     const sola = i === meta && columna === 0;
     const cx = sola ? ANCHO / 2 : MARGEN + columna * (LADO_SELLO + hueco) + LADO_SELLO / 2;
-    const cy = ySellos + fila * 116 + LADO_SELLO / 2;
+    const cy = ySellos + fila * ALTO_FILA + LADO_SELLO / 2;
     if (i === meta) selloRegalo(ctx, cx, cy, LADO_SELLO / 2, regalo, sellos >= meta);
     else if (i < sellos) selloConseguido(ctx, cx, cy, LADO_SELLO / 2, icono);
     else selloPendiente(ctx, cx, cy, LADO_SELLO / 2, capa, sprite);
   }
 
   // Premio.
-  redondo(ctx, MARGEN, yPremio, UTIL, 110, 24);
-  const premioFondo = ctx.createLinearGradient(MARGEN, yPremio, ANCHO - MARGEN, yPremio + 110);
+  redondo(ctx, MARGEN, yPremio, UTIL, altoPremio, 26);
+  const premioFondo = ctx.createLinearGradient(MARGEN, yPremio, ANCHO - MARGEN, yPremio + altoPremio);
   premioFondo.addColorStop(0, "rgba(255, 248, 250, .98)");
   premioFondo.addColorStop(1, "rgba(251, 237, 242, .98)");
   ctx.fillStyle = premioFondo;
@@ -397,15 +411,15 @@ export async function crearImagenTarjeta(datos) {
   ctx.strokeStyle = "rgba(206, 124, 148, .28)";
   ctx.stroke();
 
-  dibujar(ctx, regalo, MARGEN + 30, yPremio + 28, 54, 54);
+  dibujar(ctx, regalo, MARGEN + 28, yPremio + 32, 56, 56);
   ctx.fillStyle = COLOR.rosa;
   ctx.font = `800 12px ${SANS}`;
-  textoEspaciado(ctx, "TU PREMIO", MARGEN + 104, yPremio + 34, 2);
+  textoEspaciado(ctx, "TU PREMIO", MARGEN + 100, yPremio + 38, 2);
   ctx.fillStyle = COLOR.texto;
-  ctx.font = `650 23px ${SANS}`;
-  const lineasPremio = envolver(ctx, datos.premio || "Un detalle especial", UTIL - 150).slice(0, 2);
+  ctx.font = `650 24px ${SANS}`;
+  const lineasPremio = envolver(ctx, datos.premio || "Un detalle especial", UTIL - 140).slice(0, 2);
   lineasPremio.forEach((linea, i) => {
-    ctx.fillText(linea, MARGEN + 104, yPremio + 64 + i * 28);
+    ctx.fillText(linea, MARGEN + 100, yPremio + 72 + i * 30);
   });
 
   // Velo inferior: deja leer el enlace aunque la decoración llegue al borde.
@@ -416,7 +430,7 @@ export async function crearImagenTarjeta(datos) {
   ctx.fillStyle = velo;
   ctx.fillRect(0, yPie - 48, ANCHO, alto - (yPie - 48));
 
-  // Pie con el enlace público (sin el código personal).
+  // Pie centrado con el enlace público (sin el código personal).
   ctx.strokeStyle = "rgba(201, 162, 74, .45)";
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -424,17 +438,17 @@ export async function crearImagenTarjeta(datos) {
   ctx.lineTo(ANCHO - MARGEN, yPie - 26);
   ctx.stroke();
 
+  ctx.textAlign = "center";
   ctx.fillStyle = COLOR.muted;
   ctx.font = `600 14px ${SANS}`;
-  ctx.fillText("Abre tu tarjeta en", MARGEN, yPie);
+  ctx.fillText("Abre tu tarjeta en", ANCHO / 2, yPie);
   ctx.fillStyle = COLOR.rosaOsc;
-  ajustarFuente(ctx, datos.urlPublica || "tarjeta.html", 560, 18, SANS, 700, 13);
-  ctx.fillText(datos.urlPublica || "tarjeta.html", MARGEN, yPie + 25);
+  ajustarFuente(ctx, datos.urlPublica || "tarjeta.html", UTIL, 18, SANS, 700, 13);
+  ctx.fillText(datos.urlPublica || "tarjeta.html", ANCHO / 2, yPie + 24);
 
   ctx.fillStyle = COLOR.rosa;
   ctx.font = `italic 16px ${SERIF}`;
-  ctx.textAlign = "right";
-  ctx.fillText("Muéstrala en tu próxima cita", ANCHO - MARGEN, yPie + 25);
+  ctx.fillText("Muéstrala en tu próxima cita", ANCHO / 2, yPie + 50);
   ctx.textAlign = "left";
 
   const blob = await new Promise((resolve) => lienzo.toBlob(resolve, "image/png"));
@@ -462,12 +476,19 @@ export function descargarImagen(imagen) {
 }
 
 /**
- * Comparte la foto con el texto y el enlace. Usa la hoja nativa del sistema
- * cuando admite archivos; si no, descarga la foto y abre WhatsApp con el texto.
+ * Envía a la clienta la foto con el mensaje. En el móvil abre la hoja del
+ * sistema (foto + texto) para elegir WhatsApp; si el navegador no puede
+ * compartir archivos, descarga la foto y abre directo el chat de la clienta
+ * con el mensaje escrito.
  */
-export async function compartirImagen(imagen, mensaje, whatsapp) {
+export async function enviarNotificacionWhatsApp(imagen, mensaje, whatsapp) {
   const archivo = new File([imagen.blob], imagen.archivo, { type: "image/png" });
-  const compartible = typeof navigator.share === "function"
+  // En el móvil la hoja del sistema deja adjuntar la foto; en el ordenador se
+  // abre directo el chat de la clienta y se descarga la foto para adjuntarla.
+  const tactil = typeof window.matchMedia === "function"
+    && window.matchMedia("(pointer: coarse)").matches;
+  const compartible = tactil
+    && typeof navigator.share === "function"
     && typeof navigator.canShare === "function"
     && navigator.canShare({ files: [archivo] });
   if (compartible) {
@@ -480,11 +501,16 @@ export async function compartirImagen(imagen, mensaje, whatsapp) {
   }
   descargarImagen(imagen);
   if (whatsapp) {
-    const win = window.open(whatsapp, "_blank", "noopener");
-    if (!win) {
+    const ventana = window.open(whatsapp, "_blank", "noopener");
+    if (!ventana) {
       return "whatsapp-bloqueado";
     }
     return "descargada";
   }
   return "sin-whatsapp";
+}
+
+/** Alias para la tarjeta recién activada. */
+export function compartirImagen(imagen, mensaje, whatsapp) {
+  return enviarNotificacionWhatsApp(imagen, mensaje, whatsapp);
 }

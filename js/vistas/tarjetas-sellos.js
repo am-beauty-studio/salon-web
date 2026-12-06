@@ -9,8 +9,8 @@ import {
   CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,
 } from "../tarjeta-visual.js?v=1";
 import {
-  compartirImagen, crearImagenTarjeta, descargarImagen, liberarImagen,
-} from "../tarjeta-imagen.js?v=5";
+  compartirImagen, crearImagenTarjeta, descargarImagen, enviarNotificacionWhatsApp, liberarImagen,
+} from "../tarjeta-imagen.js?v=7";
 
 const CATEGORIAS_POR_TIPO = {
   manicura: new Set(["manicura", "manicura spa"]),
@@ -542,7 +542,7 @@ export async function render(raiz, params, query) {
         ${clave === "completa" ? htmlConfeti() : ""}
         <div class="tj-cab">
           <div class="tj-titulos">
-            <p class="tj-etq">${clave === "completa" ? "¡TARJETA COMPLETADA!" : "TARJETA DE SELLOS"}</p>
+            <p class="tj-etq">TARJETA DE SELLOS</p>
             <h3 class="tj-nombre">${e(tarjeta.nombre)}</h3>
             <p class="tj-sub">${e(sellos)} de ${e(meta)} sellos${!tarjeta.tipo_activo ? " · Tipo retirado" : ""}</p>
             <span class="tj-estado" style="margin-top:8px">${e(estado)}</span>
@@ -798,19 +798,43 @@ export async function render(raiz, params, query) {
       <div class="sellos-aviso sellos-aviso-premio sellos-aviso-tarjeta sellos-completada" data-completada="${id}">
         <div class="sellos-aviso-cab">
           <div class="sellos-aviso-texto">
-            <strong>${icono.check(16)} ¡Tarjeta completada!</strong>
-            <span>El premio está listo. Envía a la clienta la foto de su tarjeta completada.</span>
+            <strong>${icono.check(16)} ¡Tarjeta completa!</strong>
+            <span>La foto de su tarjeta está lista para enviarla por WhatsApp.</span>
           </div>
           <img class="sellos-aviso-mini" data-completada-previa="${id}"
-               alt="Vista previa de la tarjeta completada" hidden />
+               alt="Vista previa de la tarjeta completa" hidden />
         </div>
         <div class="fila-btns sellos-aviso-acciones">
           ${whatsapp ? `<button class="btn btn-verde btn-mini sellos-aviso-ancho" type="button"
-                                data-compartir-completada="${id}" disabled>${icono.telefono(14)} Enviar foto por WhatsApp</button>` : ""}
+                                data-compartir-completada="${id}" disabled>${icono.telefono(14)} Enviar notificación por WhatsApp</button>` : ""}
           <button class="btn btn-contorno btn-mini" type="button"
                   data-descargar-completada="${id}" disabled>${icono.camara(14)} Descargar foto</button>
         </div>
       </div>`;
+  }
+
+  /** Mensaje de la notificación: el mismo tono que usa la API al completar. */
+  function mensajeTarjetaCompleta(tarjeta) {
+    const nombre = String(datos?.cliente?.nombre || "").trim().split(/\s+/)[0] || "Clienta";
+    const premio = tarjeta.premio || "tu premio";
+    const enlace = enlaceSeguro(datos?.enlace);
+    const base = `¡Felicidades ${nombre}! 💖 Completaste tu tarjeta de ${tarjeta.nombre || "sellos"} `
+      + `en AM Luxury Beauty Studio. Tu premio: ${premio}. `
+      + "Muéstranos este mensaje en tu próxima cita.";
+    return enlace ? `${base}\nTu tarjeta: ${enlace}` : base;
+  }
+
+  /** Usa el enlace de WhatsApp de la clienta y le cambia el texto. */
+  function whatsappConMensaje(texto) {
+    const base = enlaceSeguro(datos?.whatsapp, true);
+    if (!base) return "";
+    try {
+      const url = new URL(base);
+      url.searchParams.set("text", texto);
+      return url.href;
+    } catch {
+      return "";
+    }
   }
 
   function enlazarCompletadas(contenido, tarjetas) {
@@ -836,16 +860,17 @@ export async function render(raiz, params, query) {
       if (botonCompartir) {
         botonCompartir.onclick = async () => {
           if (!imagenLista) return;
+          const mensaje = mensajeTarjetaCompleta(tarjeta);
           try {
-            const resultado = await compartirImagen(
+            const resultado = await enviarNotificacionWhatsApp(
               imagenLista,
-              `¡Felicidades! La tarjeta «${tarjeta.nombre || ""}» está completa. Premio: ${tarjeta.premio || ""}.`,
-              enlaceSeguro(datos?.whatsapp, true),
+              mensaje,
+              whatsappConMensaje(mensaje),
             );
             if (resultado === "descargada") {
-              aviso("Descargamos la foto. Adjúntala en WhatsApp: el mensaje ya lleva el enlace.", "ok");
+              aviso("Abrimos el WhatsApp de la clienta con el mensaje. Adjunta la foto descargada y envíala.", "ok");
             } else if (resultado === "sin-whatsapp") {
-              aviso("Foto descargada. Compártela con la clienta.", "ok");
+              aviso("No pudimos abrir WhatsApp. La foto quedó descargada.", "warning");
             } else if (resultado === "whatsapp-bloqueado") {
               aviso("El bloqueador de ventanas impidió abrir WhatsApp. Permite pop-ups o comparte la foto descargada.", "warning");
             }
