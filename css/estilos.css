@@ -4292,7 +4292,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .dash-kpi-valores { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .dash-kpi-valor {
   color: var(--gold-dark);
-  font-size: 24px;
+  font-size: 26px;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   /* La cifra manda: si no cabe con la insignia, la insignia baja de línea. */
@@ -4344,7 +4344,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .dash-kpi-nota { margin: -6px 2px 16px; color: var(--muted); font-size: 11px; text-align: right; }
 /* PC: la insignia queda pegada al final del número y nunca baja de línea. */
 @media (min-width: 561px) {
-  .dash-kpi-valor { font-size: 24px; }
+  .dash-kpi-valor { font-size: 27px; }
 }
 .texto-usd { color: var(--gold); }
 .texto-cup { color: var(--violeta); }
@@ -6058,10 +6058,10 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
   .dash-kpi { padding: 8px; }
   /* La cifra se escala con el ancho de pantalla: en un móvil de 320 px sigue
      cabiendo junto a la moneda y la variación, sin bajar de línea. */
-  .dash-kpi-valor { font-size: clamp(13px, 4vw, 18px); }
+  .dash-kpi-valor { font-size: clamp(14px, 4.5vw, 20px); }
   .dash-kpi-linea { gap: 2px; }
   .dash-kpi-moneda { gap: 2px; }
-  .dash-kpi-moneda small { font-size: 7.5px; letter-spacing: 0; }
+  .dash-kpi-moneda small { font-size: 8px; letter-spacing: 0; }
   .dash-kpi-delta {
     margin-left: 2px;
     padding: 0;
@@ -6074,6 +6074,14 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
   .dash-kpi-delta.igual { background: none; }
   .dash-kpi-nota { text-align: left; margin: -4px 2px 14px; }
   .dash-kpi-sub { font-size: 11px; }
+}
+
+/* Pantallas muy estrechas: la cifra sigue siendo la protagonista, pero baja
+   un poco para que importes largos y la variación quepan en la misma línea. */
+@media (max-width: 340px) {
+  .dash-kpi-valor { font-size: 13.5px; }
+  .dash-kpi-moneda small { font-size: 7px; }
+  .dash-kpi-delta { font-size: 7px; }
 }
 
 /* ===== Menú inferior (acciones rápidas) =====
