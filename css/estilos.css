@@ -4399,6 +4399,20 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   align-items: center;
 }
 .dash-cab-banda .dash-cab-titulo { flex: 1 1 230px; min-width: 0; }
+/* Interruptor "Comparar con el período anterior" dentro de la banda. */
+.dash-comparar {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-left: auto; flex-shrink: 0; cursor: pointer;
+  padding: 4px 11px 4px 9px;
+  border: 1px solid rgba(206, 124, 148, .3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .78);
+  color: var(--gold-dark);
+  font-size: 12px; font-weight: 600;
+}
+.dash-comparar .usuario-switch { width: 36px; height: 21px; }
+.dash-comparar .usuario-switch::after { width: 15px; height: 15px; }
+.dash-comparar .usuario-switch:checked::after { transform: translateX(15px); }
 .dash-cab-titulo {
   display: flex; align-items: center; gap: 11px; min-width: 0;
 }
@@ -4480,6 +4494,10 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 @media (max-width: 520px) {
   .dash-cab-moneda { width: 100%; margin-left: 0; }
   .dash-cab-moneda .selector-moneda { width: min(100%, 260px); }
+  /* El interruptor de comparación baja a su propia fila, a todo el ancho. */
+  .dash-comparar { width: 100%; margin-left: 0; justify-content: space-between; }
+  .dash-leyenda-tendencia { gap: 7px 12px; }
+  .dash-leyenda-tendencia span { font-size: 11px; }
 }
 .dash-vacio { color: var(--muted); font-size: 13px; text-align: center; padding: 12px 0; }
 
@@ -5611,6 +5629,12 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   width: 8px; height: 8px; border-radius: 50%; display: inline-block;
   flex-shrink: 0;
 }
+/* Muestra del período anterior en la leyenda: segmento discontinuo. */
+.dash-leyenda i.dash-muestra-linea {
+  width: 16px; height: 0; border-radius: 0; background: none;
+  border-top: 2px dashed currentColor;
+}
+.dash-leyenda-prev { opacity: .92; }
 .dash-chart { margin-top: 4px; }
 .dash-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
 
@@ -5654,6 +5678,18 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   animation: dash-svg-aparece .35s ease-out both;
   animation-delay: calc(var(--i, 0) * 35ms + 550ms);
 }
+/* Período anterior: trazo discontinuo y puntos huecos, sin animación de
+   "dibujo" (esa animación usa stroke-dasharray y rompería el punteado). */
+.dash-chart .dash-linea-previa {
+  stroke-dasharray: 6 5;
+  opacity: 0;
+  animation: dash-svg-aparece .7s ease-out .3s both;
+}
+.dash-chart .dash-punto-prev {
+  opacity: 0;
+  animation: dash-svg-aparece .3s ease-out both;
+  animation-delay: calc(var(--i, 0) * 30ms + 200ms);
+}
 /* Mientras la gráfica no se ve, la animación queda congelada en su inicio. */
 .dash-chart-datos.pendiente .dash-guia,
 .dash-chart-datos.pendiente .dash-eje-y,
@@ -5662,6 +5698,8 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .dash-chart-datos.pendiente .dash-area,
 .dash-chart-datos.pendiente .dash-linea,
 .dash-chart-datos.pendiente .dash-punto,
+.dash-chart-datos.pendiente .dash-linea-previa,
+.dash-chart-datos.pendiente .dash-punto-prev,
 .dash-chart-datos.pendiente .dash-barra-citas,
 .dash-chart-datos.pendiente .dash-dato-valor {
   animation-play-state: paused;
@@ -5688,6 +5726,8 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   .dash-chart .dash-linea { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
   .dash-chart .dash-area,
   .dash-chart .dash-punto,
+  .dash-chart .dash-linea-previa,
+  .dash-chart .dash-punto-prev,
   .dash-chart .dash-barra-citas,
   .dash-chart .dash-dato-valor,
   .dash-chart .dash-guia,

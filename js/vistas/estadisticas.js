@@ -25,9 +25,9 @@ const numero = (valor) => Number(valor || 0);
 
 /** Cómo se llama el período inmediatamente anterior al filtro activo. */
 const REFERENCIA_ANTERIOR = {
-  semana: "semana anterior",
-  mes: "mes anterior",
-  anio: "año anterior",
+  semana: "la semana anterior",
+  mes: "el mes anterior",
+  anio: "el año anterior",
 };
 
 // Flechas de la insignia de variación. Van locales para no encadenar una
@@ -75,7 +75,7 @@ function deltaHtml(actual, anterior, moneda, referencia) {
   const previo = moneda ? monto(anterior, moneda) : String(numero(anterior));
   const sentido = cambio.tipo === "sube" ? "Sube"
     : cambio.tipo === "baja" ? "Baja" : "Sin cambio";
-  const etiqueta = `${sentido} ${cambio.texto === "nuevo" ? "" : cambio.texto} respecto a la ${referencia}: ${previo}`;
+  const etiqueta = `${sentido} ${cambio.texto === "nuevo" ? "" : cambio.texto} respecto a ${referencia}: ${previo}`;
   return `<span class="dash-kpi-delta ${cambio.tipo}" title="${escapeHtml(`${referencia}: ${previo}`)}" aria-label="${escapeHtml(etiqueta.replace(/\s+/g, " ").trim())}">${FLECHA[cambio.tipo]}${escapeHtml(cambio.texto)}</span>`;
 }
 
@@ -98,6 +98,10 @@ export async function render(raiz) {
   let periodo = "mes";
   let fecha = new Date();
   let datos = null;
+  let previos = { USD: null, CUP: null };
+  // Comparación de las gráficas con el período anterior: informativa y
+  // opcional. Se conserva al cambiar de período o de fecha.
+  let comparar = false;
   let observadorDonut = null;
   let observadorTendencia = null;
   let solicitud = 0;
@@ -182,7 +186,7 @@ export async function render(raiz) {
     const actual = ++solicitud;
     try {
       // El período anterior se consulta con la misma API desplazando la fecha:
-      // sirve solo para las insignias informativas de variación.
+      // sirve para las insignias de variación y para comparar las gráficas.
       const previa = fechaAnterior(periodo, fecha);
       const [usd, cup, usdPrevio, cupPrevio] = await Promise.all([
         cargarMoneda("USD", fecha),
@@ -192,9 +196,11 @@ export async function render(raiz) {
       ]);
       if (actual !== solicitud) return;
       datos = { USD: usd, CUP: cup };
+      previos = { USD: usdPrevio, CUP: cupPrevio };
       const $dash = $("#dash");
-      $dash.innerHTML = dashboard(datos, { USD: usdPrevio, CUP: cupPrevio });
+      $dash.innerHTML = dashboard(datos, previos, comparar);
       animarCifras($dash);
+      enlazarTendencia();
       observadorDonut = observarDonut($dash);
       observadorTendencia = observarTendencia($dash);
     } catch (e) {
@@ -204,6 +210,27 @@ export async function render(raiz) {
           <p class="error-txt">${escapeHtml(e.message || "No se pudieron cargar las estadísticas.")}</p>
         </div>`;
     }
+  }
+
+  /** Engancha el interruptor de comparación de la tarjeta de tendencia. */
+  function enlazarTendencia() {
+    const check = $("#dash-comparar");
+    if (!check) return;
+    check.checked = comparar;
+    check.onchange = () => {
+      comparar = check.checked;
+      repintarTendencia();
+    };
+  }
+
+  /** Solo se repinta la tarjeta de tendencia; el resto del dashboard no cambia. */
+  function repintarTendencia() {
+    const caja = $("#dash-tendencia");
+    if (!caja || !datos) return;
+    if (observadorTendencia) observadorTendencia.disconnect();
+    caja.innerHTML = cardTendencia(datos.USD, datos.CUP, previos.USD, previos.CUP, comparar);
+    enlazarTendencia();
+    observadorTendencia = observarTendencia(caja);
   }
 
   cargar();
@@ -272,7 +299,7 @@ function observarTendencia(dash) {
   return observador;
 }
 
-function dashboard(datos, previos = {}) {
+function dashboard(datos, previos = {}, comparar = false) {
   const usd = datos.USD;
   const cup = datos.CUP;
   const prevUsd = previos.USD || null;
@@ -342,34 +369,11 @@ function dashboard(datos, previos = {}) {
         })}
     </div>
     <p class="dash-kpi-nota">
-      Las insignias comparan cada valor con la ${escapeHtml(referencia)}.
+      Las insignias comparan cada valor con ${escapeHtml(referencia)}.
     </p>
 
-    <div class="dash-card">
-      <div class="dash-cab dash-cab-banda">
-        <div class="dash-cab-titulo">
-          <span class="dash-kpi-ico">${icono.estadisticas(16)}</span>
-          <div>
-            <h2>Tendencia del período</h2>
-            <p>Recaudado por AM Luxury en las dos monedas y cantidad total de citas</p>
-          </div>
-        </div>
-      </div>
-      <div class="dash-leyenda dash-leyenda-tendencia">
-        <span><i style="background:var(--gold)"></i>USD <span class="texto-usd">${monto(usd.totales.estudio, "USD")}</span></span>
-        <span><i style="background:var(--violeta)"></i>CUP <span class="texto-cup">${monto(cup.totales.estudio, "CUP")}</span></span>
-        <span><i style="background:var(--verde)"></i>${totalCitas} citas</span>
-      </div>
-      <div class="dash-tendencias">
-        <div class="dash-tendencia">
-          <div class="dash-tendencia-titulo">Recaudado · USD y CUP</div>
-          ${svgRecaudado(usd.serie || [], cup.serie || [], usd.periodo)}
-        </div>
-        <div class="dash-tendencia">
-          <div class="dash-tendencia-titulo">Citas completadas</div>
-          ${svgBarrasCitas(usd.serie || [], cup.serie || [], usd.periodo)}
-        </div>
-      </div>
+    <div class="dash-card" id="dash-tendencia">
+      ${cardTendencia(usd, cup, prevUsd, prevCup, comparar)}
     </div>
 
     <div class="dash-card" id="dash-categoria-card">
@@ -393,6 +397,66 @@ function dashboard(datos, previos = {}) {
       : ""}
     ${topClientasHtml(clientes)}
     ${empleadasHtml(empleadas)}`;
+}
+
+/** Citas por punto sumando las dos monedas, igual que en la gráfica actual. */
+function citasDeSeries(serieUsd = [], serieCup = []) {
+  const total = Math.max(serieUsd.length, serieCup.length);
+  return Array.from({ length: total }, (_, i) =>
+    numero(serieUsd[i] && serieUsd[i].citas) + numero(serieCup[i] && serieCup[i].citas)
+  );
+}
+
+/**
+ * Tarjeta "Tendencia del período". Se aísla en su propia función porque el
+ * interruptor de comparación la vuelve a pintar sin recargar el dashboard.
+ */
+function cardTendencia(usd, cup, prevUsd, prevCup, comparar) {
+  const referencia = REFERENCIA_ANTERIOR[usd.periodo] || "período anterior";
+  const totalCitas = numero(usd.totales.citas) + numero(cup.totales.citas);
+  const conAnterior = !!comparar && !!prevUsd && !!prevCup;
+  const serieUsd = usd.serie || [];
+  const serieCup = cup.serie || [];
+  const citasPrevias = conAnterior ? citasDeSeries(prevUsd.serie, prevCup.serie) : [];
+  const totalCitasPrevias = citasPrevias.reduce((suma, v) => suma + v, 0);
+
+  return `
+    <div class="dash-cab dash-cab-banda">
+      <div class="dash-cab-titulo">
+        <span class="dash-kpi-ico">${icono.estadisticas(16)}</span>
+        <div>
+          <h2>Tendencia del período</h2>
+          <p>Recaudado por AM Luxury en las dos monedas y cantidad total de citas</p>
+        </div>
+      </div>
+      <label class="dash-comparar">
+        <input type="checkbox" class="usuario-switch" id="dash-comparar">
+        <span>Comparar con ${escapeHtml(referencia)}</span>
+      </label>
+    </div>
+    <div class="dash-leyenda dash-leyenda-tendencia">
+      <span><i style="background:var(--gold)"></i>USD <span class="texto-usd">${monto(usd.totales.estudio, "USD")}</span></span>
+      <span><i style="background:var(--violeta)"></i>CUP <span class="texto-cup">${monto(cup.totales.estudio, "CUP")}</span></span>
+      <span><i style="background:var(--verde)"></i>${totalCitas} citas</span>
+      ${conAnterior ? `
+      <span class="dash-leyenda-prev"><i class="dash-muestra-linea" style="border-top-color:#D69AAA"></i>USD anterior <span class="texto-usd">${monto(prevUsd.totales.estudio, "USD")}</span></span>
+      <span class="dash-leyenda-prev"><i class="dash-muestra-linea" style="border-top-color:#AC97D2"></i>CUP anterior <span class="texto-cup">${monto(prevCup.totales.estudio, "CUP")}</span></span>
+      <span class="dash-leyenda-prev"><i class="dash-muestra-linea" style="border-top-color:#87B394"></i>${totalCitasPrevias} citas anteriores</span>` : ""}
+    </div>
+    <div class="dash-tendencias">
+      <div class="dash-tendencia">
+        <div class="dash-tendencia-titulo">Recaudado · USD y CUP</div>
+        ${svgRecaudado(serieUsd, serieCup, usd.periodo, conAnterior
+          ? { usd: prevUsd.serie || [], cup: prevCup.serie || [], referencia }
+          : null)}
+      </div>
+      <div class="dash-tendencia">
+        <div class="dash-tendencia-titulo">Citas completadas</div>
+        ${svgBarrasCitas(serieUsd, serieCup, usd.periodo, conAnterior
+          ? { citas: citasPrevias, referencia }
+          : null)}
+      </div>
+    </div>`;
 }
 
 function kpi(ico, titulo, valor, sub, destacado = false, delta = "") {
@@ -829,9 +893,11 @@ function empleadasHtml(empleadas) {
 }
 
 /** Primera gráfica: recaudado de AM Luxury en USD y CUP con dos ejes Y. */
-function svgRecaudado(serieUsd, serieCup, periodo) {
+function svgRecaudado(serieUsd, serieCup, periodo, anterior = null) {
   const serie = serieUsd.length ? serieUsd : serieCup;
   if (!serie.length) return "";
+  const prevUsd = anterior ? anterior.usd || [] : [];
+  const prevCup = anterior ? anterior.cup || [] : [];
   const W = 720;
   const H = 264;
   const L = 58;
@@ -840,13 +906,23 @@ function svgRecaudado(serieUsd, serieCup, periodo) {
   const B = 42;
   const w = W - L - R;
   const h = H - T - B;
-  const maxUsd = Math.max(...serieUsd.map((x) => numero(x.estudio)), 1);
-  const maxCup = Math.max(...serieCup.map((x) => numero(x.estudio)), 1);
+  // El eje se ajusta al mayor de los dos períodos: así la línea anterior
+  // nunca se sale por arriba.
+  const maxUsd = Math.max(...serieUsd.map((x) => numero(x.estudio)), ...prevUsd.map((x) => numero(x.estudio)), 1);
+  const maxCup = Math.max(...serieCup.map((x) => numero(x.estudio)), ...prevCup.map((x) => numero(x.estudio)), 1);
   const x = (i) => L + (serie.length > 1 ? (i * w) / (serie.length - 1) : w / 2);
   const yUsd = (v) => T + h - (v / maxUsd) * h;
   const yCup = (v) => T + h - (v / maxCup) * h;
   const puntosUsd = serie.map((_, i) => [x(i), yUsd(numero(serieUsd[i]?.estudio))]);
   const puntosCup = serie.map((_, i) => [x(i), yCup(numero(serieCup[i]?.estudio))]);
+  // Comparación por posición: día 1 con día 1, mes con mes. Si el período
+  // anterior tiene menos puntos, la línea termina donde acaban sus datos.
+  const porIndice = (lista, y) => Array.from(
+    { length: Math.min(serie.length, lista.length) },
+    (_, i) => [x(i), y(numero(lista[i]?.estudio))]
+  );
+  const puntosPrevUsd = porIndice(prevUsd, yUsd);
+  const puntosPrevCup = porIndice(prevCup, yCup);
   const hayDatos = [...serieUsd, ...serieCup].some((p) => numero(p.estudio) > 0);
 
   const linea = (pts, color) => `
@@ -856,6 +932,15 @@ function svgRecaudado(serieUsd, serieCup, periodo) {
   const puntos = (pts, color) => pts.map((p, idx) => `
     <circle class="dash-punto" style="--i:${idx}" cx="${p[0]}" cy="${p[1]}" r="3.1" fill="#fff"
       stroke="${color}" stroke-width="2"/>`).join("");
+  // Período anterior: misma forma pero discontinua y en tono claro, para que
+  // se distinga de la línea del período actual.
+  const lineaPrevia = (pts, color) => pts.length > 1 ? `
+    <polyline class="dash-linea-previa" fill="none" stroke="${color}" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round"
+      points="${pts.map((p) => p.join(",")).join(" ")}"/>` : "";
+  const puntosPrevios = (pts, color) => pts.map((p, idx) => `
+    <circle class="dash-punto-prev" style="--i:${idx}" cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#fff"
+      stroke="${color}" stroke-width="1.6"/>`).join("");
   const area = (pts, gradiente) => pts.length
     ? `<path class="dash-area" d="M ${pts[0][0]} ${T + h} L ${pts.map((p) => p.join(" ")).join(" L ")} L ${pts[pts.length - 1][0]} ${T + h} Z"
         fill="url(#${gradiente})"/>`
@@ -893,7 +978,7 @@ function svgRecaudado(serieUsd, serieCup, periodo) {
   return `
     <div class="dash-chart dash-chart-datos">
       <svg viewBox="0 0 ${W} ${H}" role="img"
-        aria-label="Recaudado por AM Luxury en USD y CUP">
+        aria-label="Recaudado por AM Luxury en USD y CUP${anterior ? `, comparado con ${anterior.referencia}` : ""}">
         <defs>
           <linearGradient id="degradadoUsd" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#CE7C94" stop-opacity=".22"/>
@@ -911,6 +996,10 @@ function svgRecaudado(serieUsd, serieCup, periodo) {
         <text class="dash-eje-titulo" x="${W - R + 8}" y="${T - 10}" text-anchor="start" font-size="9" font-weight="700" fill="#74619D">CUP</text>
         ${area(puntosUsd, "degradadoUsd")}
         ${area(puntosCup, "degradadoCup")}
+        ${anterior ? lineaPrevia(puntosPrevUsd, "#D69AAA") : ""}
+        ${anterior ? lineaPrevia(puntosPrevCup, "#AC97D2") : ""}
+        ${anterior ? puntosPrevios(puntosPrevUsd, "#D69AAA") : ""}
+        ${anterior ? puntosPrevios(puntosPrevCup, "#AC97D2") : ""}
         ${linea(puntosUsd, "#CE7C94")}
         ${linea(puntosCup, "#8E6BB8")}
         ${puntos(puntosUsd, "#CE7C94")}
@@ -923,7 +1012,7 @@ function svgRecaudado(serieUsd, serieCup, periodo) {
 }
 
 /** Segunda gráfica: barras verticales con todas las citas de cada punto. */
-function svgBarrasCitas(serieUsd, serieCup, periodo) {
+function svgBarrasCitas(serieUsd, serieCup, periodo, anterior = null) {
   const serie = serieUsd.length ? serieUsd : serieCup;
   if (!serie.length) return "";
   const W = 720;
@@ -937,11 +1026,16 @@ function svgBarrasCitas(serieUsd, serieCup, periodo) {
   const citas = serie.map((_, i) =>
     Number(serieUsd[i]?.citas || 0) + Number(serieCup[i]?.citas || 0)
   );
-  const maximo = Math.max(...citas, 1);
+  // Citas del período anterior, ya sumadas por punto.
+  const previas = anterior ? anterior.citas || [] : [];
+  const maximo = Math.max(...citas, ...previas, 1);
   const paso = w / serie.length;
   const centro = (i) => L + paso * i + paso / 2;
   const ancho = Math.max(4, Math.min(30, paso * 0.56));
   const hayDatos = citas.some((v) => v > 0);
+  // Comparación por posición: la línea anterior termina donde acaban sus datos.
+  const puntosPrevios = previas.slice(0, Math.min(citas.length, previas.length))
+    .map((valor, i) => [centro(i), T + h - (valor / maximo) * h]);
   const guias = [0, 1, 2, 3].map((i) => `
     <line class="dash-guia" x1="${L}" x2="${W - R}" y1="${T + (h / 3) * i}" y2="${T + (h / 3) * i}"
       stroke="#F1DDE4" stroke-width="1"/>`).join("");
@@ -978,7 +1072,7 @@ function svgBarrasCitas(serieUsd, serieCup, periodo) {
 
   return `
     <div class="dash-chart dash-chart-datos">
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Citas completadas del período">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Citas completadas del período${anterior ? `, comparadas con ${anterior.referencia}` : ""}">
         <defs>
           <linearGradient id="degradadoCitas" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#5B9A6B"/>
@@ -989,6 +1083,11 @@ function svgBarrasCitas(serieUsd, serieCup, periodo) {
         ${etiquetasY}
         <text class="dash-eje-titulo" x="${L - 8}" y="${T - 10}" text-anchor="end" font-size="9" font-weight="700" fill="#4F8F6B">CITAS</text>
         ${barras}
+        ${anterior && puntosPrevios.length > 1 ? `
+        <polyline class="dash-linea-previa" fill="none" stroke="#87B394" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          points="${puntosPrevios.map((p) => p.join(",")).join(" ")}"/>
+        ${puntosPrevios.map((p, idx) => `<circle class="dash-punto-prev" style="--i:${idx}" cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#fff" stroke="#87B394" stroke-width="1.6"/>`).join("")}` : ""}
         <line x1="${L}" x2="${W - R}" y1="${T + h}" y2="${T + h}" stroke="#D9C7CF" stroke-width="1"/>
         ${xEtiquetas}
         ${hayDatos ? "" : `<text x="${W / 2}" y="${T + h / 2}" text-anchor="middle"
@@ -996,3 +1095,4 @@ function svgBarrasCitas(serieUsd, serieCup, periodo) {
       </svg>
     </div>`;
 }
+
