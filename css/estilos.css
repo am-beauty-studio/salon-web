@@ -6002,11 +6002,27 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
   .dash-donut-wrap { justify-content: center; }
   .dash-donut { width: 150px; height: 150px; }
   .dash-donut-centro { width: 100px; height: 100px; }
-  /* En móvil cada tarjeta ocupa todo el ancho: así el número, la moneda y la
-     variación caben en la misma línea y la insignia queda pegada al número. */
-  .dash-kpis { grid-template-columns: 1fr; gap: 10px; }
-  .dash-kpi { padding: 11px; }
-  .dash-kpi-valor { font-size: 20px; overflow-wrap: anywhere; }
+  /* Dos tarjetas por fila. El número, la moneda y la variación van en la
+     misma línea: la cifra se ajusta al ancho de la tarjeta para que la
+     insignia nunca baje ni se salga, ni con importes largos. */
+  .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .dash-kpi { padding: 8px; }
+  /* La cifra se escala con el ancho de pantalla: en un móvil de 320 px sigue
+     cabiendo junto a la moneda y la variación, sin bajar de línea. */
+  .dash-kpi-valor { font-size: clamp(12.5px, 3.9vw, 17px); }
+  .dash-kpi-linea { gap: 2px; }
+  .dash-kpi-moneda { gap: 2px; }
+  .dash-kpi-moneda small { font-size: 7px; letter-spacing: 0; }
+  .dash-kpi-delta {
+    margin-left: 2px;
+    padding: 0;
+    font-size: 7.5px;
+    letter-spacing: 0;
+  }
+  .dash-kpi-delta svg { width: 5px; height: 5px; }
+  .dash-kpi-delta.sube,
+  .dash-kpi-delta.baja,
+  .dash-kpi-delta.igual { background: none; }
   .dash-kpi-nota { text-align: left; margin: -4px 2px 14px; }
   .dash-kpi-sub { font-size: 11px; }
 }

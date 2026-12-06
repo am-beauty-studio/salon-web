@@ -56,13 +56,14 @@ function variacion(actual, anterior) {
     return ahora > 0 ? { tipo: "sube", texto: "nuevo" } : null;
   }
   const pct = ((ahora - antes) / antes) * 100;
-  const redondeado = Number(pct.toFixed(1));
+  const redondeado = Math.round(pct);
   if (redondeado === 0) return { tipo: "igual", texto: "0%" };
   if (pct > 999) return { tipo: "sube", texto: ">999%" };
   if (pct < -999) return { tipo: "baja", texto: "<-999%" };
+  // La flecha y el color ya indican el sentido: se muestra solo la magnitud.
   return {
     tipo: pct > 0 ? "sube" : "baja",
-    texto: `${redondeado > 0 ? "+" : ""}${redondeado}%`,
+    texto: `${Math.abs(redondeado)}%`,
   };
 }
 
