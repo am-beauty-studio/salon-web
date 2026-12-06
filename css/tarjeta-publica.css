@@ -502,16 +502,25 @@ body::before, body::after {
   display: grid;
   width: 30px;
   height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .7);
-  color: var(--tp-muted);
+  background: var(--tp-rosa-oscuro);
+  box-shadow: 0 4px 10px rgba(150, 64, 92, .28);
+  color: #fff;
   cursor: pointer;
-  font: 700 17px/1 inherit;
+  font: 700 16px/1 inherit;
   place-items: center;
-  transition: background .15s, color .15s;
+  transition: background .15s, box-shadow .15s;
 }
-.tp-toast-cerrar:hover { background: rgba(206, 124, 148, .16); color: var(--tp-rosa-oscuro); }
+.tp-toast-cerrar:hover {
+  background: #7d3450;
+  box-shadow: 0 5px 12px rgba(125, 52, 80, .34);
+}
+.tp-toast-cerrar:focus-visible {
+  outline: 2px solid var(--tp-rosa-oscuro);
+  outline-offset: 2px;
+}
 .tp-toast-error {
   border-color: rgba(180, 73, 92, .45);
   background:
