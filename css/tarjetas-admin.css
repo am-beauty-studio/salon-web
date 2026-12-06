@@ -1,5 +1,5 @@
 /* Panel · tarjetas de sellos editables encima de la propia tarjeta.
-   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=10" /> */
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=11" /> */
 @import url("tarjeta-decoracion.css?v=5");
 
 .sellos-lista { gap: 22px; }
@@ -217,6 +217,50 @@
 .pe-fila .badge { margin-right: 40px; }
 .pe-fila-acciones { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; justify-content: flex-end; }
 .pe-fila.tj-canjeada { opacity: .85; }
+
+/* Paginación de clientas: seis por página para que la lista no se alargue
+   ni en PC ni en móvil. */
+#pt-lista { scroll-margin-top: 72px; }
+.pt-paginacion {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 14px; margin-top: 14px; padding: 9px 12px;
+  border: 1px solid var(--tj-borde); border-radius: 14px;
+  background: linear-gradient(180deg, #fff, #fdf1f5);
+  box-shadow: 0 3px 10px rgba(83, 47, 60, .05);
+}
+.pt-paginacion:focus { outline: none; }
+.pt-paginacion:focus-visible { outline: 2px solid var(--tj-rosa); outline-offset: 2px; }
+.pt-pag-info { color: var(--tj-muted); font-size: 12px; font-weight: 600; }
+.pt-pag-botones { display: flex; align-items: center; gap: 5px; }
+.pt-pag-numeros { display: flex; align-items: center; gap: 5px; }
+.pt-pag-actual { display: none; min-width: 52px; text-align: center; color: var(--tj-rosa-osc); font-size: 12.5px; font-weight: 700; }
+.pt-pag-btn {
+  display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px;
+  border: 1px solid var(--tj-borde); border-radius: 10px;
+  background: #fff; color: var(--tj-rosa-osc);
+  font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.pt-pag-btn:hover:not(:disabled):not(.activo) { border-color: var(--tj-rosa); background: rgba(206, 124, 148, .16); }
+.pt-pag-btn.activo {
+  border-color: transparent; color: #fff;
+  background: linear-gradient(135deg, var(--tj-rosa), var(--tj-rosa-osc));
+  box-shadow: 0 2px 7px rgba(150, 64, 92, .3);
+}
+.pt-pag-btn:focus-visible { outline: 2px solid var(--tj-rosa-osc); outline-offset: 2px; }
+.pt-pag-btn:disabled { opacity: .38; cursor: default; }
+.pt-pag-flecha { padding: 0; }
+.pt-pag-puntos { min-width: 18px; text-align: center; color: var(--tj-muted); font-weight: 700; }
+
+@media (max-width: 520px) {
+  .pt-paginacion { justify-content: center; padding: 9px 10px; }
+  .pt-pag-info { order: 2; width: 100%; text-align: center; }
+  .pt-pag-btn { min-width: 32px; height: 32px; }
+  /* En móvil los números estorban: quedan ‹ 3 / 5 › para cambiar de página. */
+  .pt-pag-numeros { display: none; }
+  .pt-pag-actual { display: inline-block; }
+}
 
 @media (max-width: 520px) {
   .pe-barra { flex-direction: column; align-items: stretch; }

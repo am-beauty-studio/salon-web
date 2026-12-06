@@ -40,9 +40,20 @@ const TIPO_NUEVO = {
 
 const limitarMeta = (valor) => Math.min(20, Math.max(1, Math.round(Number(valor)) || 1));
 
+// Seis tarjetas por página para que la lista no se alargue ni en PC ni en móvil.
+const POR_PAGINA = 6;
+
+const CHEVRON_IZQ = `<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`;
+const CHEVRON_DER = `<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`;
+
 export async function montar(raiz) {
   let tipos = [];
   let tarjetas = [];
+  let pagina = 1;
   let ocupado = false;
 
   raiz.innerHTML = `
@@ -357,13 +368,49 @@ export async function montar(raiz) {
     seleccion.value = actual;
   }
 
+  /** Números de página visibles: primera, última y un tramo alrededor de la actual. */
+  function numerosPagina(actual, total) {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const elegidos = [...new Set([1, total, actual - 1, actual, actual + 1])]
+      .filter((n) => n >= 1 && n <= total)
+      .sort((a, b) => a - b);
+    return elegidos.flatMap((n, i) => (
+      i && n - elegidos[i - 1] > 1 ? [null, n] : [n]
+    ));
+  }
+
+  function htmlPaginacion(desde, cuantas, totalPaginas) {
+    const botones = numerosPagina(pagina, totalPaginas).map((n) => (n === null
+      ? `<span class="pt-pag-puntos" aria-hidden="true">…</span>`
+      : `<button class="pt-pag-btn${n === pagina ? " activo" : ""}" type="button"
+           data-pagina="${n}" aria-label="Página ${n}"
+           ${n === pagina ? 'aria-current="page"' : ""}>${n}</button>`)).join("");
+    return `
+      <nav class="pt-paginacion" aria-label="Páginas de tarjetas" tabindex="-1">
+        <span class="pt-pag-info">Mostrando ${desde + 1}–${desde + cuantas} de ${tarjetas.length}</span>
+        <div class="pt-pag-botones">
+          <button class="pt-pag-btn pt-pag-flecha" type="button" data-pagina="${pagina - 1}"
+            aria-label="Página anterior" ${pagina === 1 ? "disabled" : ""}>${CHEVRON_IZQ}</button>
+          <span class="pt-pag-numeros">${botones}</span>
+          <span class="pt-pag-actual">${pagina} / ${totalPaginas}</span>
+          <button class="pt-pag-btn pt-pag-flecha" type="button" data-pagina="${pagina + 1}"
+            aria-label="Página siguiente" ${pagina === totalPaginas ? "disabled" : ""}>${CHEVRON_DER}</button>
+        </div>
+      </nav>`;
+  }
+
   function pintarListado() {
     const zona = $("#pt-lista", raiz);
     if (!tarjetas.length) {
+      pagina = 1;
       zona.innerHTML = `<div class="dash-vacio">No hay tarjetas con esos filtros.</div>`;
       return;
     }
-    zona.innerHTML = `<div class="pe-listado">${tarjetas.map((t) => {
+    const totalPaginas = Math.ceil(tarjetas.length / POR_PAGINA);
+    pagina = Math.min(Math.max(1, pagina), totalPaginas);
+    const desde = (pagina - 1) * POR_PAGINA;
+    const visibles = tarjetas.slice(desde, desde + POR_PAGINA);
+    zona.innerHTML = `<div class="pe-listado">${visibles.map((t) => {
       const id = Number(t.id);
       const estado = ESTADOS[t.estado] || { texto: t.estado, badge: "badge-gris" };
       const telefono = t.cliente_telefono || "";
@@ -389,7 +436,21 @@ export async function montar(raiz) {
                     data-eliminar="${id}">Eliminar</button>
           </div>
         </article>`;
-    }).join("")}</div>`;
+    }).join("")}</div>${totalPaginas > 1 ? htmlPaginacion(desde, visibles.length, totalPaginas) : ""}`;
+
+    zona.querySelectorAll("[data-pagina]").forEach((boton) => {
+      boton.onclick = () => {
+        const destino = Number(boton.dataset.pagina);
+        if (!destino || destino === pagina) return;
+        pagina = destino;
+        pintarListado();
+        // Mantiene el foco en la paginación y sube al inicio de la lista.
+        zona.querySelector(".pt-paginacion")?.focus({ preventScroll: true });
+        if (zona.getBoundingClientRect().top < 56) {
+          zona.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+    });
 
     zona.querySelectorAll("[data-eliminar]").forEach((boton) => {
       boton.onclick = async () => {
@@ -512,9 +573,14 @@ export async function montar(raiz) {
     };
   });
 
+  // Los filtros vuelven a la primera página; "Actualizar" conserva la actual.
+  const filtrarDesdeCero = () => ejecutar(() => {
+    pagina = 1;
+    return cargarTarjetas();
+  });
   $("#pt-recargar", raiz).onclick = () => ejecutar(cargarTarjetas);
-  $("#pt-filtro-tipo", raiz).onchange = () => ejecutar(cargarTarjetas);
-  $("#pt-filtro-estado", raiz).onchange = () => ejecutar(cargarTarjetas);
+  $("#pt-filtro-tipo", raiz).onchange = filtrarDesdeCero;
+  $("#pt-filtro-estado", raiz).onchange = filtrarDesdeCero;
 
   clientesCargadas = true;
   tiposCargados = true;
