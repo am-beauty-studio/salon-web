@@ -1,7 +1,7 @@
 // Administración de tarjetas de sellos: busca clientas existentes y registra
 // activaciones, sellos, canjes y anulaciones sin crear fichas de clientas.
 
-import { del, get, post } from "../api.js?v=49";
+import { del, get, patch, post } from "../api.js?v=49";
 import { apiUrl } from "../config.js?v=50";
 import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=66";
@@ -525,9 +525,14 @@ export async function render(raiz, params, query) {
     const premioInterior = `
       <span class="tj-premio-icono" aria-hidden="true"></span>
       <span class="tj-premio-textos">
-        <span class="tj-premio-etiqueta">${clave === "canjeada" ? "PREMIO CANJEADO" : "PREMIO"}</span>
+        <span class="tj-premio-etiqueta">${clave === "canjeada"
+          ? "PREMIO CANJEADO"
+          : tarjeta.premio_personalizado ? "PREMIO PERSONALIZADO" : "PREMIO"}</span>
         <strong class="tj-premio-nombre">${e(tarjeta.premio)}</strong>
-      </span>`;
+      </span>
+      ${clave === "canjeada" ? "" : `
+        <button class="tj-premio-editar" type="button" data-tj-premio
+                aria-label="Cambiar el premio de esta tarjeta" title="Cambiar premio">${icono.lapiz(14)}</button>`}`;
     const premioHtml = clave === "canjeada"
       ? `<button class="tj-premio" type="button" data-tj-anular-canje>${premioInterior}<span class="tj-premio-accion">Anular canje</span></button>`
       : `<div class="tj-premio">${premioInterior}</div>`;
@@ -591,6 +596,38 @@ export async function render(raiz, params, query) {
         if (primero) primero.focus({ preventScroll: true });
       };
       art.onkeydown = (evento) => { if (evento.key === "Escape") cerrarTodos(); };
+
+      // Premio propio de esta tarjeta (por ejemplo, para una clienta VIP).
+      const abrirPremio = () => {
+        const personalizado = Boolean(tarjeta.premio_personalizado);
+        abrir("Cambiar premio", `
+          <p class="nota">Premio general del tipo: <strong>${e(tarjeta.premio_tipo || "")}</strong></p>
+          <label class="etiqueta" for="tj-premio-${tarjetaId}">Premio para esta clienta</label>
+          <input class="input" id="tj-premio-${tarjetaId}" maxlength="200"
+                 value="${e(tarjeta.premio || "")}" placeholder="Ej.: Keratina de regalo" />
+          <button class="btn btn-dorado" type="button" data-tj-guardar-premio>Guardar premio</button>
+          ${personalizado ? `
+            <button class="btn btn-contorno" type="button" data-tj-premio-general>Usar el premio general</button>` : ""}`);
+        const entrada = q(`#tj-premio-${tarjetaId}`);
+        const guardar = (valor) => ejecutar(async () => {
+          await patch(`/tarjetas/${tarjetaId}/premio`, { premio: valor });
+          await recargar();
+          aviso(valor ? "Premio actualizado" : "Premio general restaurado", "ok");
+        });
+        q("[data-tj-guardar-premio]").onclick = () => {
+          const valor = entrada.value.trim();
+          if (valor.length < 3) {
+            mostrarError({ message: "Escribe un premio de al menos 3 caracteres o usa el premio general." });
+            return;
+          }
+          guardar(valor);
+        };
+        const general = q("[data-tj-premio-general]");
+        if (general) general.onclick = () => guardar(null);
+      };
+
+      const botonPremio = art.querySelector("[data-tj-premio]");
+      if (botonPremio) botonPremio.onclick = abrirPremio;
 
       // + Añadir sello (siguiente casilla)
       const botonNuevo = art.querySelector("[data-tj-nuevo]");
@@ -728,9 +765,13 @@ export async function render(raiz, params, query) {
       art.querySelector("[data-tj-menu]").onclick = () => {
         abrir("Opciones", `
           <div class="tj-pop-menu">
+            ${tarjeta.estado === "canjeada" ? "" : `
+              <button class="btn btn-contorno" type="button" data-tj-cambiar-premio>${icono.lapiz(15)}Cambiar premio</button>`}
             <button class="btn btn-contorno" type="button" data-tj-historial ${detalles.length ? "" : "disabled data-deshabilitado=\"true\""}>${icono.reloj(15)}Historial de sellos (${e(detalles.length)})</button>
             <button class="btn btn-rojo-contorno" type="button" data-tj-eliminar>${icono.papelera(15)}Eliminar tarjeta</button>
           </div>`);
+        const cambiarPremio = q("[data-tj-cambiar-premio]");
+        if (cambiarPremio) cambiarPremio.onclick = abrirPremio;
         const historial = q("[data-tj-historial]");
         if (historial) {
           historial.onclick = () => abrir("Historial de sellos", `

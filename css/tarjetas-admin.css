@@ -1,5 +1,5 @@
 /* Panel · tarjetas de sellos editables encima de la propia tarjeta.
-   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=9" /> */
+   Enlazar DESPUÉS de estilos.css:  <link rel="stylesheet" href="css/tarjetas-admin.css?v=10" /> */
 @import url("tarjeta-decoracion.css?v=5");
 
 .sellos-lista { gap: 22px; }
@@ -49,6 +49,14 @@
   background: var(--tj-verde); color: #fff; font-size: 11.5px; font-weight: 700; white-space: nowrap;
 }
 .tj-canjeada .tj-premio-accion { background: transparent; color: var(--tj-muted); border: 1px solid var(--tj-borde); }
+.tj-adm .tj-premio-editar {
+  display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px;
+  margin-left: auto; padding: 0; border: 1px solid var(--tj-borde); border-radius: 50%;
+  background: rgba(255, 255, 255, .9); color: var(--tj-rosa-osc); cursor: pointer;
+}
+.tj-adm .tj-premio-editar:hover, .tj-adm .tj-premio-editar:focus-visible {
+  background: var(--tj-rosa-suave); outline: none;
+}
 .tj-pie-fechas { margin-top: 12px; color: var(--tj-muted); font-size: 11px; }
 
 /* Panel de edición que se abre ENCIMA de la tarjeta */
