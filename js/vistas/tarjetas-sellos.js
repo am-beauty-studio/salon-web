@@ -204,6 +204,14 @@ export async function render(raiz, params, query) {
          aria-labelledby="sellos-qr-modal-titulo">
       <button class="sellos-modal-fondo" type="button" data-cerrar-qr aria-label="Cerrar el QR ampliado"></button>
       <div class="sellos-modal-caja">
+        <div class="sellos-modal-deco" aria-hidden="true">
+          <span class="sellos-modal-flor sellos-modal-flor-1"></span>
+          <span class="sellos-modal-flor sellos-modal-flor-2"></span>
+          <span class="sellos-modal-chispa sellos-modal-chispa-1"></span>
+          <span class="sellos-modal-chispa sellos-modal-chispa-2"></span>
+          <span class="sellos-modal-petalo sellos-modal-petalo-1"></span>
+          <span class="sellos-modal-petalo sellos-modal-petalo-2"></span>
+        </div>
         <div class="sellos-modal-cab">
           <span class="sellos-modal-ico" aria-hidden="true">${icoQr(21)}</span>
           <div class="sellos-modal-titulo">
@@ -212,13 +220,19 @@ export async function render(raiz, params, query) {
           </div>
           <button class="sellos-modal-x" type="button" data-cerrar-qr aria-label="Cerrar">${icono.equis(18)}</button>
         </div>
+        <span class="sellos-modal-filigrana" aria-hidden="true"></span>
         <div class="sellos-qr-lienzo">
+          <span class="sellos-qr-esquina sellos-qr-esquina-1" aria-hidden="true"></span>
+          <span class="sellos-qr-esquina sellos-qr-esquina-2" aria-hidden="true"></span>
+          <span class="sellos-qr-esquina sellos-qr-esquina-3" aria-hidden="true"></span>
+          <span class="sellos-qr-esquina sellos-qr-esquina-4" aria-hidden="true"></span>
           <img id="sellos-qr-grande" alt="QR ampliado para solicitar tarjetas de sellos" />
         </div>
         <p class="sellos-modal-nota">${icono.camara(15)} Acerca la cámara del teléfono al código.</p>
         <p class="sellos-modal-texto">Muéstralo o compártelo: la clienta escanea, elige su tarjeta y tú apruebas la solicitud.</p>
         <a class="btn btn-contorno sellos-modal-enlace" id="sellos-enlace-grande" href="#" target="_blank"
            rel="noopener noreferrer">${icono.ojo(15)} Abrir formulario</a>
+        <span class="sellos-modal-filigrana sellos-modal-filigrana-pie" aria-hidden="true"></span>
       </div>
     </div>`;
 
