@@ -113,7 +113,8 @@ export async function render(raiz, params, query) {
     <section class="sellos-filtros" aria-labelledby="sellos-filtros-titulo">
       <div class="sellos-panel-cab">
         <span class="sellos-panel-ico">${icono.lupa(20)}</span>
-        <div>
+        <div class="sellos-filtros-titulo">
+          <span class="sellos-eyebrow">Tarjetas de sellos</span>
           <h2 id="sellos-filtros-titulo">Buscar clienta</h2>
           <p>Por nombre o por teléfono. Abriremos su tarjeta activa o, si no tiene, la opción de activarla.</p>
         </div>
@@ -141,6 +142,7 @@ export async function render(raiz, params, query) {
           </div>
         </form>
       </div>
+      <p class="sellos-filtros-pie">${icono.usuario(13)} Elige una sugerencia del nombre para abrir la tarjeta al instante.</p>
       <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
     </section>
 
@@ -150,7 +152,11 @@ export async function render(raiz, params, query) {
       <div class="sellos-vacio">
         <span class="sellos-vacio-ico">${icono.lupa(20)}</span>
         <p>Busca una clienta para empezar</p>
-        <span>Escribe su nombre o teléfono y abriremos su tarjeta.</span>
+        <span class="sellos-vacio-texto">Escribe su nombre o teléfono y abriremos su tarjeta.</span>
+        <div class="sellos-vacio-pistas">
+          <span>${icono.usuario(13)} Por nombre</span>
+          <span>${icono.telefono(13)} Por teléfono</span>
+        </div>
       </div>
     </div>
 
@@ -159,6 +165,7 @@ export async function render(raiz, params, query) {
         <div class="sellos-panel-cab">
           <span class="sellos-panel-ico">${icoQr(20)}</span>
           <div>
+            <span class="sellos-eyebrow">Para compartir</span>
             <h2 id="sellos-estudio-titulo">QR del estudio</h2>
             <p>Las clientas lo escanean para solicitar su tarjeta.</p>
           </div>
@@ -184,6 +191,7 @@ export async function render(raiz, params, query) {
         <div class="sellos-panel-cab">
           <span class="sellos-panel-ico">${icono.campana(20)}</span>
           <div>
+            <span class="sellos-eyebrow">Bandeja de entrada</span>
             <h2 id="sellos-pendientes-titulo">Solicitudes pendientes <span class="sellos-contador" id="sellos-solicitudes-total"></span></h2>
             <p>Aprueba o rechaza lo que llega desde el QR.</p>
           </div>
@@ -374,7 +382,7 @@ export async function render(raiz, params, query) {
         <div class="sellos-vacio">
           <span class="sellos-vacio-ico">${icono.check(20)}</span>
           <p>No hay solicitudes pendientes</p>
-          <span>Cuando una clienta escanee el QR aparecerá aquí.</span>
+          <span class="sellos-vacio-texto">Cuando una clienta escanee el QR aparecerá aquí.</span>
         </div>`;
       enlazarAvisoActivacion(zona);
       return;
@@ -386,11 +394,13 @@ export async function render(raiz, params, query) {
           <div class="sellos-solicitud-cab">
             <span class="sellos-avatar" aria-hidden="true">${e(iniciales(s.cliente_nombre))}</span>
             <div class="sellos-solicitud-info">
-              <strong>${e(s.cliente_nombre)}</strong>
+              <div class="sellos-solicitud-titulo">
+                <strong>${e(s.cliente_nombre)}</strong>
+                <span class="sellos-solicitud-tipo">${icono.tarjeta(13)}${e(s.tipo_nombre)}</span>
+              </div>
               <span class="sellos-solicitud-meta">${icono.telefono(13)}${e(s.cliente_telefono || "Sin teléfono")}</span>
               <span class="sellos-solicitud-meta">${icono.reloj(13)}${e(fechaHora(s.creada_en))}</span>
             </div>
-            <span class="sellos-solicitud-tipo">${icono.tarjeta(13)}${e(s.tipo_nombre)}</span>
           </div>
           <div class="sellos-solicitud-acciones">
             <button class="btn btn-mini btn-dorado" type="button" data-aprobar="${id}">${icono.check(14)} Activar tarjeta</button>
@@ -925,7 +935,7 @@ export async function render(raiz, params, query) {
         <div class="sellos-vacio">
           <span class="sellos-vacio-ico">${icono.lupa(20)}</span>
           <p>Busca una clienta para empezar</p>
-          <span>Escribe su nombre o teléfono y abriremos su tarjeta.</span>
+          <span class="sellos-vacio-texto">Escribe su nombre o teléfono y abriremos su tarjeta.</span>
         </div>`;
       return;
     }
@@ -934,64 +944,99 @@ export async function render(raiz, params, query) {
     const enlace = enlaceSeguro(datos.enlace);
     const whatsapp = enlaceSeguro(datos.whatsapp, true);
     const qr = `${apiUrl()}/tarjetas/qr/${encodeURIComponent(datos.codigo)}`;
+    const activas = tarjetas.filter((tarjeta) => tarjeta.estado !== "canjeada");
 
     contenido.innerHTML = `
       <section class="sellos-clienta">
-        <div class="sellos-clienta-icono">${icono.usuario(23)}</div>
-        <div>
+        <span class="sellos-clienta-avatar" aria-hidden="true">${e(iniciales(datos.cliente.nombre))}</span>
+        <div class="sellos-clienta-datos">
+          <span class="sellos-eyebrow">Ficha de clienta</span>
           <h2>${e(datos.cliente.nombre)}</h2>
-          <p>${icono.telefono(13)}${e(datos.cliente.telefono || "Sin teléfono")}</p>
+          <p class="sellos-clienta-meta">${icono.telefono(13)}${e(datos.cliente.telefono || "Sin teléfono")}</p>
+          <div class="sellos-clienta-chips">
+            <span class="sellos-chip">${icono.tarjeta(12)} ${tarjetas.length} ${tarjetas.length === 1 ? "tarjeta" : "tarjetas"}</span>
+            ${activas.length
+              ? `<span class="sellos-chip sellos-chip-ok">${icono.check(12)} ${activas.length} activa${activas.length === 1 ? "" : "s"}</span>`
+              : `<span class="sellos-chip sellos-chip-gris">Sin tarjeta activa</span>`}
+          </div>
         </div>
-        <a class="btn btn-mini btn-contorno" href="#/clientes/${clienteId}">${icono.usuario(14)} Ver ficha</a>
+        <a class="btn btn-mini btn-contorno sellos-clienta-ficha" href="#/clientes/${clienteId}">${icono.usuario(14)} Ver ficha</a>
       </section>
 
       <section class="sellos-acceso">
-        <div class="sellos-qr">
-          <img src="${e(qr)}" width="180" height="180" alt="Código QR de la tarjeta de ${e(datos.cliente.nombre)}" loading="lazy" />
-          <span>Código: <code>${e(datos.codigo)}</code></span>
-        </div>
-        <div class="sellos-acceso-datos">
-          <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.candado(15)}</span>Acceso de la clienta</h2>
-          <p>Puede abrir su tarjeta con este enlace privado o escaneando el QR.</p>
-          <div class="fila-btns">
-            ${enlace ? `<a class="btn btn-contorno" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">${icono.ojo(15)} Abrir tarjeta pública</a>` : ""}
-            ${whatsapp ? `<a class="btn btn-verde" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">${icono.telefono(15)} Enviar su tarjeta por WhatsApp</a>` : `<span class="nota">No hay WhatsApp disponible.</span>`}
+        <div class="sellos-acceso-cab">
+          <div>
+            <span class="sellos-eyebrow">Acceso privado</span>
+            <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.candado(15)}</span>Acceso de la clienta</h2>
+            <p>Puede abrir su tarjeta con este enlace privado o escaneando el QR.</p>
           </div>
-          <div class="sellos-regenerar">
-            <label class="etiqueta" for="sellos-motivo-regenerar">Motivo para regenerar el código</label>
-            <input class="input" id="sellos-motivo-regenerar" maxlength="300"
-                   placeholder="Por ejemplo: enlace compartido por error" />
-            <button class="btn btn-mini btn-rojo-contorno" id="sellos-regenerar" type="button">${icono.repetir(14)} Regenerar código</button>
-            <p class="nota">El código y el QR anteriores dejarán de funcionar.</p>
+          <span class="sellos-acceso-badge">${icono.escudo(13)} Solo para ella</span>
+        </div>
+        <div class="sellos-acceso-cuerpo">
+          <div class="sellos-qr">
+            <img src="${e(qr)}" width="190" height="190" alt="Código QR de la tarjeta de ${e(datos.cliente.nombre)}" loading="lazy" />
+            <span class="sellos-qr-codigo">Código <code>${e(datos.codigo)}</code></span>
+          </div>
+          <div class="sellos-acceso-datos">
+            <div class="sellos-acceso-acciones">
+              ${whatsapp ? `<a class="btn btn-verde" href="${e(whatsapp)}" target="_blank" rel="noopener noreferrer">${icono.telefono(15)} Enviar por WhatsApp</a>` : ""}
+              ${enlace ? `<a class="btn btn-contorno" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">${icono.ojo(15)} Abrir tarjeta pública</a>` : ""}
+            </div>
+            ${!whatsapp ? `<p class="nota">No hay un número de WhatsApp disponible para esta clienta.</p>` : ""}
+            <details class="sellos-regenerar">
+              <summary>${icono.repetir(14)} Regenerar código de acceso</summary>
+              <div class="sellos-regenerar-cuerpo">
+                <label class="etiqueta" for="sellos-motivo-regenerar">Motivo</label>
+                <input class="input" id="sellos-motivo-regenerar" maxlength="300"
+                       placeholder="Por ejemplo: enlace compartido por error" />
+                <button class="btn btn-mini btn-rojo-contorno" id="sellos-regenerar" type="button">${icono.repetir(14)} Regenerar código</button>
+                <p class="nota">El código y el QR anteriores dejarán de funcionar.</p>
+              </div>
+            </details>
           </div>
         </div>
       </section>
 
       <section class="sellos-seccion" id="sellos-activar">
-        <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.mas(15)}</span>Activar una tarjeta</h2>
+        <div class="sellos-seccion-cab">
+          <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.mas(15)}</span>Activar una tarjeta</h2>
+          <span class="sellos-seccion-cuenta">${tipos.length} ${tipos.length === 1 ? "tipo" : "tipos"}</span>
+        </div>
         <div class="sellos-tipos">
           ${tipos.map((tipo) => {
             const enCurso = tarjetas.some((tarjeta) => tarjeta.slug === tipo.slug && tarjeta.estado !== "canjeada");
             const medallon = iconosServicio({ slug: tipo.slug, nombre: tipo.nombre })[0];
             return `
-              <div class="sellos-tipo">
-                <img class="sellos-tipo-ico" src="img/ico-${e(medallon)}.webp" alt="" width="42" height="42" loading="lazy" />
-                <div><strong>${e(tipo.nombre)}</strong><span>${e(tipo.meta)} sellos · ${e(tipo.premio)}</span></div>
-                <button class="btn btn-mini ${enCurso ? "btn-contorno" : "btn-dorado"}" type="button"
-                        data-activar="${e(tipo.slug)}" data-deshabilitado="${enCurso}" ${enCurso ? "disabled" : ""}>${enCurso ? "En curso" : "Activar"}</button>
-              </div>`;
+              <article class="sellos-tipo${enCurso ? " sellos-tipo-curso" : ""}">
+                <div class="sellos-tipo-cab">
+                  <img class="sellos-tipo-ico" src="img/ico-${e(medallon)}.webp" alt="" width="46" height="46" loading="lazy" />
+                  <div class="sellos-tipo-datos">
+                    <strong>${e(tipo.nombre)}</strong>
+                    <span class="sellos-tipo-meta">${icono.tarjeta(12)} ${e(tipo.meta)} sellos</span>
+                  </div>
+                </div>
+                <p class="sellos-tipo-premio">${icono.etiqueta(13)} ${e(tipo.premio)}</p>
+                <div class="sellos-tipo-pie">
+                  ${enCurso
+                    ? `<span class="sellos-tipo-estado">${icono.check(12)} Tarjeta en curso</span>`
+                    : `<button class="btn btn-dorado btn-mini sellos-tipo-btn" type="button" data-activar="${e(tipo.slug)}">${icono.mas(14)} Activar tarjeta</button>`}
+                </div>
+              </article>`;
           }).join("")}
         </div>
       </section>
 
       <section class="sellos-seccion" id="sellos-tarjetas">
-        <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.tarjeta(15)}</span>Tarjetas de la clienta</h2>
+        <div class="sellos-seccion-cab">
+          <h2 class="sellos-h2"><span class="sellos-h2-ico">${icono.tarjeta(15)}</span>Tarjetas de la clienta</h2>
+          <span class="sellos-seccion-cuenta">${tarjetas.length} ${tarjetas.length === 1 ? "tarjeta" : "tarjetas"}</span>
+        </div>
         ${tarjetas.length
           ? `<div class="sellos-lista">${tarjetas.map((tarjeta) => `<div class="tj-bloque">${htmlTarjeta(tarjeta)}${htmlCompletada(tarjeta)}</div>`).join("")}</div>`
           : `<div class="sellos-vacio">
                <span class="sellos-vacio-ico">${icono.tarjeta(20)}</span>
                <p>Todavía no tiene tarjetas</p>
-               <span>Activa un tipo arriba para empezar.</span>
+               <span class="sellos-vacio-texto">Activa un tipo arriba para empezar.</span>
              </div>`}
       </section>`;
 
