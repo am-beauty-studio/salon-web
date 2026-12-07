@@ -396,7 +396,8 @@ async function pintar(raiz) {
         // Sello automático: abrir Personal con la clienta de esa cita cargada.
         location.hash = `#/personal?cita=${citaId}`;
       } else if (fila.dataset.tipo === "tarjeta_solicitud") {
-        location.hash = "#/personal";
+        // Llegar a Personal con la bandeja de solicitudes pendientes a la vista.
+        location.hash = "#/personal?solicitudes=1";
       } else if (citaId) {
         location.hash = `#/cita/${citaId}`;
       } else {

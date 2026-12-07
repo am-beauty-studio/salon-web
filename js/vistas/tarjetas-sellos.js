@@ -187,7 +187,8 @@ export async function render(raiz, params, query) {
            target="_blank" rel="noopener noreferrer">${icono.ojo(14)} Abrir formulario</a>
       </section>
 
-      <section class="sellos-panel" aria-labelledby="sellos-pendientes-titulo">
+      <section class="sellos-panel" id="sellos-pendientes" tabindex="-1"
+               aria-labelledby="sellos-pendientes-titulo">
         <div class="sellos-panel-cab">
           <span class="sellos-panel-ico">${icono.campana(20)}</span>
           <div>
@@ -308,6 +309,17 @@ export async function render(raiz, params, query) {
     destino.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "start" });
     destino.focus({ preventScroll: true });
     window.setTimeout(() => destino.classList.remove("sellos-destino"), 2600);
+  }
+
+  // Llega desde un aviso de solicitud: baja directo a la bandeja de pendientes.
+  function irASolicitudes() {
+    const bandeja = $("#sellos-pendientes", raiz);
+    if (!bandeja) return;
+    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bandeja.classList.add("sellos-destino");
+    bandeja.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "start" });
+    bandeja.focus({ preventScroll: true });
+    window.setTimeout(() => bandeja.classList.remove("sellos-destino"), 2600);
   }
 
   async function cargarEstudio() {
@@ -1261,16 +1273,22 @@ export async function render(raiz, params, query) {
   };
 
   cargarEstudio();
-  cargarSolicitudes();
+  const cargaSolicitudes = cargarSolicitudes();
   // Desde el Panel se puede llegar con el teléfono ya elegido; desde un aviso
   // de sello automático se llega con la cita para abrir la clienta.
   const citaInicial = query?.get("cita") || "";
   const telefonoInicial = query?.get("telefono") || "";
+  const solicitudesInicial = query?.get("solicitudes") === "1";
   if (citaInicial) {
     buscarPorCita(citaInicial);
   } else if (telefonoInicial) {
     $("#sellos-telefono", raiz).value = telefonoInicial;
     buscarPorTelefono(telefonoInicial);
+  }
+  // Desde un aviso de solicitud: esperar la bandeja y bajarla a la vista.
+  if (solicitudesInicial) {
+    await cargaSolicitudes;
+    irASolicitudes();
   }
   actualizarBotones();
 }
