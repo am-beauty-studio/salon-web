@@ -4333,11 +4333,11 @@ a.cita-cliente:hover { color: var(--gold-dark); }
   display: inline-flex; align-items: center; gap: 2px;
   margin-left: 4px; padding: 1px 6px;
   border-radius: 999px;
-  font-size: 10.5px; font-weight: 800; line-height: 1.25;
+  font-size: 11.5px; font-weight: 800; line-height: 1.25;
   letter-spacing: .2px; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.dash-kpi-delta svg { width: 9px; height: 9px; flex-shrink: 0; }
+.dash-kpi-delta svg { width: 10px; height: 10px; flex-shrink: 0; }
 .dash-kpi-delta.sube { color: #2F7A52; background: rgba(91, 154, 107, .14); }
 .dash-kpi-delta.baja { color: var(--danger); background: rgba(190, 74, 87, .10); }
 .dash-kpi-delta.igual { color: var(--muted); background: rgba(138, 118, 128, .10); }
@@ -6065,10 +6065,10 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
   .dash-kpi-delta {
     margin-left: 2px;
     padding: 0;
-    font-size: 8px;
+    font-size: 9px;
     letter-spacing: 0;
   }
-  .dash-kpi-delta svg { width: 6px; height: 6px; }
+  .dash-kpi-delta svg { width: 7px; height: 7px; }
   .dash-kpi-delta.sube,
   .dash-kpi-delta.baja,
   .dash-kpi-delta.igual { background: none; }
@@ -6081,7 +6081,7 @@ a.dash-persona:hover { border-color: var(--gold); text-decoration: none; }
 @media (max-width: 340px) {
   .dash-kpi-valor { font-size: 13.5px; }
   .dash-kpi-moneda small { font-size: 7px; }
-  .dash-kpi-delta { font-size: 7px; }
+  .dash-kpi-delta { font-size: 8px; }
 }
 
 /* ===== Menú inferior (acciones rápidas) =====
