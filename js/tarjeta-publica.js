@@ -168,8 +168,8 @@ function crearTarjeta(tarjeta, clienta = {}) {
 }
 
 // Pantalla inicial: misma secuencia del logo del login (js/vistas/login.js).
-// Dura lo que tarda la entrada completa y después deja ver la página.
-const INTRO_MS = 4700;
+// Dura la entrada completa más 3 s y después deja ver la página.
+const INTRO_MS = 7700;
 const INTRO_REDUCIDO_MS = 700;
 let ocultarIntro = () => {};
 

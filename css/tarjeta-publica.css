@@ -784,7 +784,7 @@ body::before, body::after {
 
 /* ============================================================
    Pantalla inicial: mismo logo animado del login, al doble de
-   tamaño. Dura lo que tarda la secuencia de entrada y se retira.
+   tamaño. Dura la secuencia de entrada más 3 s y se retira.
    ============================================================ */
 @property --tp-am-w {
   syntax: "<percentage>";
@@ -810,7 +810,7 @@ body.tp-intro { overflow: hidden; }
   background: radial-gradient(circle at 50% 36%, #FFF9FB 0%, var(--tp-fondo) 52%, #F7E7EE 100%);
   transition: opacity .35s ease, visibility .35s ease;
   /* Red de seguridad: si el JS no corre, la capa se retira sola. */
-  animation: tp-despertar-auto .01s 5.2s forwards;
+  animation: tp-despertar-auto .01s 8.2s forwards;
 }
 .tp-despertar.tp-despertar-fuera {
   opacity: 0;
