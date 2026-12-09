@@ -45,14 +45,11 @@ body.as-abierto { overflow: hidden; }
   overflow-y: auto;
   color: var(--as-tinta);
   font-family: var(--as-sans);
-  background: linear-gradient(120deg, #ffe3ee, #f9c9db, #f3b3cb, #ffd9e6);
-  background-size: 300% 300%;
-  animation: as-fluye 14s ease-in-out infinite;
-}
-
-@keyframes as-fluye {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+  /* Mismo fondo que la zona del formulario en tarjeta.html. */
+  background:
+    radial-gradient(circle at 8% 3%, rgba(227, 188, 204, .42), transparent 27rem),
+    radial-gradient(circle at 96% 75%, rgba(206, 124, 148, .13), transparent 28rem),
+    #fdf7f9;
 }
 
 /* Capa decorativa: brillos dorados y pétalos que caen. */
