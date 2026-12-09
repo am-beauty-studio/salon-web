@@ -375,6 +375,14 @@ Variantes `.error` (rojo) y `.ok` (verde). Duración corta, sin bloquear.
   Render sigue despertando, la misma capa pasa a espera guiada: logo a 190 px,
   barra que llega al 92 % en 60 s, mensajes por tiempo y enlace de ayuda por
   WhatsApp a los 30 s. Nunca se muestra el código personal en ese enlace.
+- Tarjeta pública, flujo QR (`?nueva=1`): al terminar la intro se abre el
+  asistente de 3 páginas (`css/asistente-sellos.css` + `js/asistente-sellos.js`,
+  clases `as-*`). Overlay rosa con pétalos, tarjeta centrada de 480 px, fotos con
+  corte diagonal y filo dorado, y tipografías autohospedadas en `fonts/`
+  (Cormorant Garamond + Raleway). Se cierra con X, Finalizar o `Esc`; `main`
+  queda `inert` y el foco vuelve al abridor. Las peticiones siguen en curso: si
+  al cerrar el catálogo no llegó, la espera guiada retoma el relevo. El enlace
+  "¿Cómo funciona?" de la solicitud lo reabre y solo aparece por el QR.
 - Esqueletos: no hay sistema de skeletons; se prefiere el overlay de espera.
 
 ### 6.13 Selector de moneda y switches

@@ -1,4 +1,5 @@
 // Página pública aislada: no comparte configuración ni estado con la SPA privada.
+import { abrirAsistenteSellos } from "./asistente-sellos.js?v=1";
 
 const API_RENDER = "https://salon-api-u08l.onrender.com";
 const ERROR_TARJETA = {
@@ -393,7 +394,15 @@ function animarMarcaInicio() {
  */
 function crearPantallaInicial() {
   const capa = document.getElementById("tp-despertar");
-  if (!capa) return { peticion: () => () => {}, fallo: () => {} };
+  if (!capa) {
+    return {
+      peticion: () => () => {},
+      fallo: () => {},
+      pausarEspera: () => {},
+      reanudarEspera: () => {},
+      alTerminarIntro: () => Promise.resolve(),
+    };
+  }
 
   const principal = document.querySelector("main");
   const bloqueEspera = document.getElementById("tp-espera");
@@ -416,12 +425,16 @@ function crearPantallaInicial() {
 
   const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let estado = "intro"; // intro | espera | oculta
+  let pausada = false; // el asistente ocupa la espera mientras está abierto
   let pendientes = 0;
+  let activas = 0; // peticiones abiertas, aunque la capa esté oculta
   let generacion = 0; // invalida temporizadores de peticiones ya descartadas
   let esperaInicio = 0;
   let rafEspera = 0;
   let temporizadorIntro = 0;
   let temporizadorFin = 0;
+  let resolverIntro = () => {};
+  const introTerminada = new Promise((resolver) => { resolverIntro = resolver; });
   let ayudaVisible = false;
   let mensajeActual = "";
   let segundosActual = -1;
@@ -508,9 +521,12 @@ function crearPantallaInicial() {
   }
 
   temporizadorIntro = setTimeout(() => {
-    if (estado !== "intro") return;
-    if (pendientes > 0) entrarEnEspera();
-    else ocultar();
+    if (estado === "intro") {
+      if (pausada) ocultar();
+      else if (pendientes > 0) entrarEnEspera();
+      else ocultar();
+    }
+    resolverIntro();
   }, reducir ? INTRO_REDUCIDO_MS : INTRO_MS);
 
   return {
@@ -519,6 +535,7 @@ function crearPantallaInicial() {
       let mostrada = false;
       let temporizador = 0;
       const gen = generacion;
+      activas += 1;
 
       const sumar = () => {
         if (mostrada) return;
@@ -531,20 +548,21 @@ function crearPantallaInicial() {
         if (terminada) return;
         terminada = true;
         clearTimeout(temporizador);
+        activas = Math.max(0, activas - 1);
         if (mostrada) {
           mostrada = false;
           pendientes = Math.max(0, pendientes - 1);
         }
-        if (estado === "espera" && pendientes === 0) {
+        if (estado === "espera" && activas === 0) {
           const restante = Math.max(0, ESPERA_MIN_MS - (performance.now() - esperaInicio));
           clearTimeout(temporizadorFin);
           temporizadorFin = setTimeout(() => {
-            if (estado === "espera" && pendientes === 0) ocultar();
+            if (estado === "espera" && activas === 0) ocultar();
           }, restante);
         }
       };
 
-      if (estado === "oculta") {
+      if (estado === "oculta" && !pausada) {
         // Petición posterior: la espera aparece solo si tarda un poco.
         temporizador = setTimeout(() => {
           if (terminada || gen !== generacion) return;
@@ -559,7 +577,23 @@ function crearPantallaInicial() {
     },
 
     fallo() {
+      // Con el asistente abierto, el aviso se muestra al cerrarlo.
+      if (pausada) return;
       ocultar();
+    },
+
+    // El asistente ocupa el tiempo de la intro: la espera no debe aparecer encima.
+    pausarEspera() {
+      pausada = true;
+    },
+
+    reanudarEspera() {
+      pausada = false;
+      if (activas > 0) mostrarSoloEspera();
+    },
+
+    alTerminarIntro() {
+      return introTerminada;
     },
   };
 }
@@ -587,11 +621,13 @@ async function iniciar() {
   const premioRegistro = document.getElementById("tp-registro-premio");
   const botonSolicitar = document.getElementById("tp-solicitar");
   const botonNueva = document.getElementById("tp-nueva");
+  const botonComoFunciona = document.getElementById("tp-como-funciona");
   const toasts = document.getElementById("tp-toasts");
   let tiposCargados = false;
   let catalogo = [];
   let toastCarga = null;
   let temporizadorCarga = 0;
+  let asistenteEnCurso = false;
 
   // Iconos estáticos de los avisos; nunca se inyecta contenido de la API.
   const ICONOS_TOAST = {
@@ -711,6 +747,7 @@ async function iniciar() {
   async function cargarTipos() {
     if (tiposCargados) return;
     tiposCargados = true;
+    esperaTipos.hidden = false;
     const terminarEspera = pantalla.peticion();
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/tipos`, {
@@ -757,10 +794,25 @@ async function iniciar() {
       tiposCargados = false;
       esperaTipos.hidden = true;
       pantalla.fallo();
-      mostrarToast("error", "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
+      // Con el asistente abierto el aviso se difiere: al cerrarlo se reintenta
+      // la carga y, si vuelve a fallar, el aviso se muestra sin tapar la guía.
+      if (!asistenteEnCurso) {
+        mostrarToast("error", "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
+      }
     } finally {
       terminarEspera();
     }
+  }
+
+  // Flujo QR: se oculta el código y se descarga el catálogo mientras se ve la
+  // intro y el asistente; el formulario espera a que la clienta cierre la guía.
+  function prepararRegistro() {
+    registro.hidden = true;
+    seccionAcceso.hidden = true;
+    contenido.hidden = true;
+    botonNueva.hidden = true;
+    ocultarCarga();
+    cargarTipos();
   }
 
   function mostrarRegistro() {
@@ -899,7 +951,42 @@ async function iniciar() {
   entrada.addEventListener("keydown", (evento) => {
     if (evento.key === "Enter") consultar(entrada.value.trim());
   });
-  if (parametros.get("nueva") === "1") mostrarRegistro();
+
+  if (botonComoFunciona) {
+    botonComoFunciona.addEventListener("click", async () => {
+      pantalla.pausarEspera();
+      asistenteEnCurso = true;
+      try {
+        await abrirAsistenteSellos();
+      } finally {
+        asistenteEnCurso = false;
+        // Si el catálogo aún no llegó, se reintenta al cerrar la guía.
+        if (!tiposCargados) cargarTipos();
+        pantalla.reanudarEspera();
+      }
+    });
+  }
+
+  const desdeQr = parametros.get("nueva") === "1" && !codigoInicial;
+  if (desdeQr) {
+    // Las tres fotos viajan junto al catálogo, mientras se ve el logo.
+    ["asistente-1-que-es", "asistente-2-sellos", "asistente-3-premio"].forEach((nombre) => {
+      const imagen = new Image();
+      imagen.src = `img/asistente/${nombre}.jpg`;
+    });
+    botonComoFunciona.hidden = false;
+    pantalla.pausarEspera();
+    prepararRegistro();
+    await pantalla.alTerminarIntro();
+    asistenteEnCurso = true;
+    await abrirAsistenteSellos();
+    asistenteEnCurso = false;
+    mostrarRegistro();
+    pantalla.reanudarEspera();
+  } else if (parametros.get("nueva") === "1") {
+    mostrarRegistro();
+  }
+
   if (codigoInicial) await consultar(codigoInicial);
 }
 

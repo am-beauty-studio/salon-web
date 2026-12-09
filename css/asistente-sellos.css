@@ -1,0 +1,497 @@
+/* ============================================================
+   Asistente de tarjetas de sellos (solo tarjeta.html?nueva=1)
+   Port del prototipo Skill/asistente-sellos-referencia.html.
+   Todo va prefijado con as- para no tocar el resto de la página.
+   ============================================================ */
+
+@font-face {
+  font-family: "As Cormorant";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("../fonts/cormorant-garamond-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "As Raleway";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/raleway-latin.woff2") format("woff2");
+}
+
+body.as-abierto { overflow: hidden; }
+
+.as-capa {
+  --as-rosa: #d6336c;
+  --as-rosa-osc: #9d1f4d;
+  --as-rosa-claro: #fde7ef;
+  --as-crema: #fffafb;
+  --as-oro: #c9a24b;
+  --as-oro-claro: #ecd9a0;
+  --as-tinta: #3a1f2b;
+  --as-tinta-suave: #7a5666;
+  --as-serif: "As Cormorant", Georgia, "Times New Roman", serif;
+  --as-sans: "As Raleway", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--as-tinta);
+  font-family: var(--as-sans);
+  background: linear-gradient(120deg, #ffe3ee, #f9c9db, #f3b3cb, #ffd9e6);
+  background-size: 300% 300%;
+  animation: as-fluye 14s ease-in-out infinite;
+}
+
+@keyframes as-fluye {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Capa decorativa: brillos dorados y pétalos que caen. */
+.as-fondo {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(201, 162, 75, .25), transparent 32%),
+    radial-gradient(circle at 8% 92%, rgba(201, 162, 75, .22), transparent 30%);
+}
+
+.as-petalo {
+  position: absolute;
+  top: -24px;
+  width: 12px;
+  height: 16px;
+  border-radius: 80% 0 80% 0;
+  background: rgba(214, 51, 108, .4);
+  animation: as-cae linear infinite;
+}
+.as-petalo-oro { background: rgba(201, 162, 75, .55); }
+@keyframes as-cae {
+  to { transform: translate(var(--dx), 115vh) rotate(540deg); }
+}
+
+.as-asistente {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--as-crema);
+  box-shadow: 0 30px 70px rgba(157, 31, 77, .32), 0 0 0 1.5px var(--as-oro);
+}
+
+.as-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--as-rosa-osc);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+  transition: transform .35s, background .2s;
+}
+.as-cerrar:hover { transform: rotate(90deg); background: #fff; }
+
+.as-capa button:focus-visible,
+.as-capa a:focus-visible {
+  outline: 3px solid var(--as-oro);
+  outline-offset: 2px;
+}
+
+/* Páginas */
+.as-pagina { display: none; }
+.as-pagina.as-activa { display: block; animation: as-entra .45s ease both; }
+@keyframes as-entra {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.as-cabecera { display: block; padding: 0; }
+.as-fw {
+  display: block;
+  width: 100%;
+  height: clamp(190px, 30vh, 270px);
+  filter: drop-shadow(0 6px 0 var(--as-oro));
+}
+.as-foto {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #eee;
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 76% 100%, 0 100%);
+  animation: as-revela .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes as-revela {
+  from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 100% 0, 100% 84%, 76% 100%, 0 100%); }
+}
+.as-foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+  transform-origin: var(--ox, 50%) var(--oy, 55%);
+  animation: as-zoom 9s ease-in-out infinite alternate;
+}
+@keyframes as-zoom {
+  from { transform: scale(1.08); }
+  to { transform: scale(1.22); }
+}
+
+/* Encuadre de cada foto (equivale a los --ox/--oy del prototipo). */
+.as-foto-1 { --ox: 66%; --oy: 55%; }
+.as-foto-2 { --ox: 66%; --oy: 62%; }
+.as-foto-3 { --ox: 75%; --oy: 62%; }
+
+.as-cabecera > div:last-child { padding: 16px 26px 0; }
+.as-cabecera h1 {
+  display: inline-block;
+  margin: 0 0 4px;
+  color: var(--as-rosa-osc);
+  font-family: var(--as-serif);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  animation: as-sube .6s .35s ease backwards;
+}
+.as-cabecera h1::after {
+  content: "";
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  background: linear-gradient(90deg, var(--as-oro), var(--as-oro-claro), transparent);
+  transform-origin: left;
+  animation: as-linea .9s .6s ease backwards;
+}
+@keyframes as-linea {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes as-sube {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.as-cabecera p {
+  margin: 0;
+  color: var(--as-tinta-suave);
+  font-size: 13.5px;
+  animation: as-sube .6s .45s ease backwards;
+}
+
+/* Cuerpo */
+.as-cuerpo { padding: 14px 26px 4px; }
+.as-cuerpo > p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  animation: as-sube .6s .5s ease backwards;
+}
+
+.as-ideas,
+.as-pasos {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.as-ideas li,
+.as-pasos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--as-oro-claro);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 14.5px;
+  line-height: 1.5;
+  transition: transform .25s, border-color .25s;
+  animation: as-sube .6s ease backwards;
+}
+.as-ideas li:hover,
+.as-pasos li:hover { transform: translateX(4px); border-color: var(--as-oro); }
+.as-ideas li:nth-child(1),
+.as-pasos li:nth-child(1) { animation-delay: .6s; }
+.as-ideas li:nth-child(2),
+.as-pasos li:nth-child(2) { animation-delay: .75s; }
+.as-ideas li:nth-child(3) { animation-delay: .9s; }
+.as-pasos-seguido { margin-top: 14px; }
+
+.as-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.as-ideas .as-n { background: linear-gradient(135deg, #e0bd63, var(--as-oro)); }
+.as-pasos .as-n { background: linear-gradient(135deg, #ec5a93, var(--as-rosa-osc)); }
+.as-ideas .as-n svg { width: 16px; height: 16px; }
+
+/* Ejemplo de sellos */
+.as-sellos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--as-oro-claro);
+  border-radius: 16px;
+  background: var(--as-rosa-claro);
+  animation: as-sube .6s .95s ease backwards;
+}
+.as-sello {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px dashed var(--as-oro-claro);
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+  font-size: 18px;
+}
+.as-sello.as-ok {
+  border: 2px solid var(--as-rosa);
+  background: var(--as-rosa);
+  animation: as-pop .5s 1.1s ease both;
+}
+.as-sello.as-ok:nth-child(2) { animation-delay: 1.35s; }
+@keyframes as-pop {
+  0% { transform: scale(.3); opacity: 0; }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.as-sello.as-regalo {
+  border: 2px solid var(--as-oro);
+  background: #fff;
+  color: var(--as-rosa);
+  animation: as-late 2s ease-in-out infinite;
+}
+@keyframes as-late {
+  50% { transform: scale(1.12); }
+}
+.as-sellos small {
+  margin-left: auto;
+  color: var(--as-rosa-osc);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Premio */
+.as-premio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--as-oro);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff, #fff3d9);
+  animation: as-sube .6s .6s ease backwards;
+}
+.as-premio::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -80px;
+  width: 60px;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .85), transparent);
+  animation: as-brillo 3.2s 1.4s ease-in-out infinite;
+}
+@keyframes as-brillo {
+  to { left: 110%; }
+}
+.as-premio .as-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--as-rosa);
+  color: #fff;
+  animation: as-salto 2.4s 1.2s ease-in-out infinite;
+}
+@keyframes as-salto {
+  0%, 60%, 100% { transform: none; }
+  70% { transform: translateY(-7px) rotate(-6deg); }
+  80% { transform: rotate(5deg); }
+  90% { transform: rotate(-2deg); }
+}
+.as-premio b {
+  display: block;
+  color: var(--as-rosa-osc);
+  font-family: var(--as-serif);
+  font-size: 22px;
+  line-height: 1.1;
+}
+.as-premio span {
+  color: var(--as-tinta-suave);
+  font-size: 13px;
+}
+
+/* Pie: progreso y acciones */
+.as-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px 22px;
+}
+.as-progreso { display: grid; gap: 7px; }
+.as-contador {
+  color: var(--as-rosa-osc);
+  font-size: 13px;
+  font-weight: 600;
+}
+.as-puntos { display: flex; gap: 7px; }
+.as-puntos i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--as-oro-claro);
+  transition: .3s;
+}
+.as-puntos i.as-on {
+  width: 24px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--as-rosa), var(--as-oro));
+}
+.as-acciones { display: flex; align-items: center; gap: 8px; }
+
+.as-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #e24a86, var(--as-rosa-osc));
+  color: #fff;
+  font: 600 15px var(--as-sans);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(157, 31, 77, .3);
+  transition: transform .2s, box-shadow .2s;
+}
+.as-btn[hidden] { display: none; }
+.as-btn:active { transform: translateY(1px); }
+.as-btn:not(.as-suave):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(157, 31, 77, .38);
+}
+.as-btn:not(.as-suave)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: as-barre 3.4s 1s ease-in-out infinite;
+}
+@keyframes as-barre {
+  60%, 100% { left: 130%; }
+}
+.as-btn.as-suave {
+  padding: 12px 10px;
+  background: none;
+  color: var(--as-tinta-suave);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+/* Confeti de la página 3 */
+.as-conf {
+  position: absolute;
+  top: 150px;
+  left: 50%;
+  z-index: 7;
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  pointer-events: none;
+  animation: as-conf 1.5s .4s cubic-bezier(.15, .7, .3, 1) forwards;
+}
+@keyframes as-conf {
+  from { opacity: 1; }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+  }
+}
+
+@media (max-width: 420px) {
+  .as-fw { height: clamp(170px, 27vh, 220px); }
+  .as-cabecera > div:last-child { padding: 14px 20px 0; }
+  .as-cabecera h1 { font-size: 28px; }
+  .as-cuerpo { padding: 12px 20px 2px; }
+  .as-pie { padding: 12px 18px 18px; }
+}
+
+@media (max-height: 560px) {
+  .as-fw { height: 150px; }
+  .as-cabecera h1 { font-size: 25px; }
+  .as-cuerpo { padding-top: 10px; }
+  .as-pie { padding-top: 10px; padding-bottom: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-capa,
+  .as-pagina.as-activa,
+  .as-foto,
+  .as-foto img,
+  .as-cabecera h1,
+  .as-cabecera h1::after,
+  .as-cabecera p,
+  .as-cuerpo > p,
+  .as-ideas li,
+  .as-pasos li,
+  .as-sellos,
+  .as-sello,
+  .as-sello.as-ok,
+  .as-sello.as-regalo,
+  .as-premio,
+  .as-premio::after,
+  .as-premio .as-ico,
+  .as-btn::after {
+    animation: none !important;
+  }
+  .as-petalo,
+  .as-conf { display: none !important; }
+  .as-capa,
+  .as-puntos i { transition: none; }
+}

@@ -165,6 +165,21 @@ body {
   font: 700 13px inherit;
 }
 .tp-registro button:disabled { cursor: wait; opacity: .6; }
+/* Enlace "¿Cómo funciona?" del flujo QR: píldora discreta dentro de la solicitud. */
+.tp-registro .tp-ayuda-asistente {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 7px 14px;
+  border: 1px solid rgba(217, 181, 90, .6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .85);
+  color: var(--tp-rosa-oscuro);
+  cursor: pointer;
+  font: 700 12.5px inherit;
+}
+.tp-registro .tp-ayuda-asistente:hover { background: var(--tp-rosa-suave); }
 .tp-trampa {
   position: absolute;
   left: -9999px;
