@@ -869,9 +869,9 @@ body.tp-js .tp-despertar { animation: none; }
 /* Capas PNG transparentes: aro, AM, firma y "Beauty Studio". */
 .tp-marca-am {
   position: relative;
-  /* El doble del logo del login: min(168px, 42vw). El tope en 72vh evita
-     que se salga de la pantalla en móviles apaisados. */
-  width: min(336px, 84vw, 72vh);
+  /* Un 30 % menos que el doble del logo del login: min(336px, 84vw, 72vh).
+     El tope en 50.4vh evita que se salga de la pantalla en móviles apaisados. */
+  width: min(235px, 58.8vw, 50.4vh);
   aspect-ratio: 1;
   margin: 0 auto 16px;
   z-index: 1;
@@ -1013,9 +1013,8 @@ body.tp-js .tp-despertar { animation: none; }
 }
 
 /* ===== Espera guiada: el logo se reduce y aparece el progreso ===== */
-/* Un 30 % menos que la intro: de 336 px a 235 px. */
 .tp-despertar-espera .tp-marca-am {
-  width: min(235px, 58.8vw, 50.4vh);
+  width: min(190px, 52vw, 46vh);
   margin-bottom: 22px;
   animation: none;
   transition: width .6s ease, margin-bottom .6s ease;
@@ -1111,7 +1110,7 @@ body.tp-js .tp-despertar { animation: none; }
 
 /* Móvil apaisado: el logo no debe empujar la barra fuera de la pantalla. */
 @media (max-height: 520px) {
-  .tp-despertar-espera .tp-marca-am { width: min(173px, 42vh); margin-bottom: 14px; }
+  .tp-despertar-espera .tp-marca-am { width: min(140px, 34vh); margin-bottom: 14px; }
   .tp-despertar-espera .tp-am-textos { display: none; }
   .tp-espera-msg { min-height: 0; margin-top: 10px; }
 }
