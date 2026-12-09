@@ -9,12 +9,12 @@
   <meta name="theme-color" content="#FDF7F9" />
   <title>Mi tarjeta · AM Luxury Beauty Studio</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/tarjeta-publica.css?v=22" />
-  <script type="module" src="js/tarjeta-publica.js?v=21"></script>
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=23" />
+  <script type="module" src="js/tarjeta-publica.js?v=22"></script>
 </head>
 <body>
   <!-- Pantalla inicial: el mismo logo animado del login, al doble de tamaño.
-       Se retira 3 s después de completar la entrada mientras Render despierta. -->
+       Si Render sigue despertando al acabar la intro, pasa a espera guiada. -->
   <div id="tp-despertar" class="tp-despertar">
     <canvas class="tp-despertar-fx" id="tp-despertar-fx" aria-hidden="true"></canvas>
     <div class="tp-despertar-caja">
@@ -28,6 +28,15 @@
       <div class="tp-am-textos" aria-hidden="true">
         <div class="tp-am-titulo">AM Luxury</div>
         <div class="tp-am-subtitulo">Beauty Studio</div>
+      </div>
+      <!-- Espera guiada: se muestra si el servidor sigue despertando al acabar la intro. -->
+      <div class="tp-espera" id="tp-espera" hidden>
+        <div class="tp-espera-pista" aria-hidden="true"><i id="tp-espera-barra"></i></div>
+        <p class="tp-espera-msg" id="tp-espera-msg" role="status" aria-live="polite">El servidor estaba en reposo y se está despertando.</p>
+        <div class="tp-espera-seg" id="tp-espera-seg" aria-hidden="true">0 s</div>
+        <a class="tp-espera-ayuda" id="tp-espera-ayuda" hidden
+           href="https://wa.me/5354117337?text=Hola%2C%20estoy%20abriendo%20mi%20tarjeta%20de%20sellos%20y%20la%20p%C3%A1gina%20est%C3%A1%20tardando."
+           target="_blank" rel="noopener noreferrer">¿Necesitas ayuda? Escríbenos por WhatsApp</a>
       </div>
       <p class="tp-sr-only" role="status">Cargando tu tarjeta…</p>
     </div>

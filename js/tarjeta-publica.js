@@ -168,10 +168,24 @@ function crearTarjeta(tarjeta, clienta = {}) {
 }
 
 // Pantalla inicial: misma secuencia del logo del login (js/vistas/login.js).
-// Dura la entrada completa más 3 s y después deja ver la página.
+// La intro dura INTRO_MS. Si al terminar sigue una petición abierta, la
+// pantalla no desaparece: pasa a una espera guiada (Render puede tardar ~40 s).
 const INTRO_MS = 7700;
 const INTRO_REDUCIDO_MS = 700;
-let ocultarIntro = () => {};
+const ESPERA_RETARDO_MS = 300;   // peticiones posteriores: no tapar respuestas rápidas
+const ESPERA_MIN_MS = 600;       // evita un parpadeo si la respuesta llega justo al mostrarse
+const ESPERA_AYUDA_MS = 30000;   // a partir de aquí se ofrece ayuda por WhatsApp
+const BARRA_DURACION_MS = 60000;
+const BARRA_TOPE = 0.92;
+const ESPERA_MENSAJES = [
+  { hasta: 9, texto: "El servidor estaba en reposo y se está despertando." },
+  { hasta: 30, texto: "La primera vez del día puede tardar hasta 1 minuto. Gracias por esperar." },
+  { hasta: 50, texto: "Ya casi está. Gracias por tu paciencia." },
+  { hasta: Infinity, texto: "Está tardando más de lo normal. Revisa tu conexión a internet." },
+];
+
+// Se reemplaza al arrancar con el controlador real de la pantalla.
+let pantalla = { peticion: () => () => {}, fallo: () => {} };
 
 function animarMarcaInicio() {
   const marca = document.getElementById("tp-marca-am");
@@ -372,40 +386,186 @@ function animarMarcaInicio() {
   return detener;
 }
 
-function iniciarPantallaInicial() {
+/**
+ * Controla la pantalla: intro animada → espera guiada → oculta.
+ * - `peticion()` marca una petición en curso y devuelve la función para cerrarla.
+ * - `fallo()` retira la pantalla de inmediato para mostrar el aviso de error.
+ */
+function crearPantallaInicial() {
   const capa = document.getElementById("tp-despertar");
-  if (!capa) return () => {};
+  if (!capa) return { peticion: () => () => {}, fallo: () => {} };
 
   const principal = document.querySelector("main");
+  const bloqueEspera = document.getElementById("tp-espera");
+  const barra = document.getElementById("tp-espera-barra");
+  const mensaje = document.getElementById("tp-espera-msg");
+  const reloj = document.getElementById("tp-espera-seg");
+  const ayuda = document.getElementById("tp-espera-ayuda");
+
   principal?.setAttribute("inert", "");
   document.body.classList.add("tp-intro");
+  // El JS está vivo: se anula el respaldo CSS que retiraba la capa sola.
+  document.body.classList.add("tp-js");
 
-  let detener = () => {};
+  let detenerMarca = () => {};
   try {
-    detener = animarMarcaInicio();
+    detenerMarca = animarMarcaInicio();
   } catch {
     // Si el lienzo falla, la secuencia CSS sigue y la pantalla se retira igual.
   }
-  const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let oculto = false;
 
-  const ocultar = () => {
-    if (oculto) return;
-    oculto = true;
-    detener();
+  const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let estado = "intro"; // intro | espera | oculta
+  let pendientes = 0;
+  let generacion = 0; // invalida temporizadores de peticiones ya descartadas
+  let esperaInicio = 0;
+  let rafEspera = 0;
+  let temporizadorIntro = 0;
+  let temporizadorFin = 0;
+  let ayudaVisible = false;
+  let mensajeActual = "";
+  let segundosActual = -1;
+
+  function pintarEspera(ms) {
+    const segundos = Math.floor(ms / 1000);
+    if (barra) {
+      const avance = Math.min(ms / BARRA_DURACION_MS, 1);
+      // Curva suave: avanza rápido al principio y frena cerca del 92 %.
+      const progreso = BARRA_TOPE * (1 - Math.pow(1 - avance, 2));
+      barra.style.width = `${(progreso * 100).toFixed(1)}%`;
+    }
+    if (reloj && segundos !== segundosActual) {
+      segundosActual = segundos;
+      reloj.textContent = `${segundos} s`;
+    }
+    if (mensaje) {
+      const texto = ESPERA_MENSAJES.find((m) => segundos < m.hasta).texto;
+      if (texto !== mensajeActual) {
+        mensajeActual = texto;
+        mensaje.textContent = texto;
+      }
+    }
+    if (!ayudaVisible && ayuda && ms >= ESPERA_AYUDA_MS) {
+      ayudaVisible = true;
+      ayuda.hidden = false;
+    }
+  }
+
+  function cicloEspera() {
+    if (estado !== "espera") return;
+    pintarEspera(performance.now() - esperaInicio);
+    rafEspera = requestAnimationFrame(cicloEspera);
+  }
+
+  function ocultar() {
+    if (estado === "oculta") return;
+    estado = "oculta";
+    generacion += 1;
+    pendientes = 0;
+    clearTimeout(temporizadorIntro);
+    clearTimeout(temporizadorFin);
+    cancelAnimationFrame(rafEspera);
+    detenerMarca();
     document.body.classList.remove("tp-intro");
     principal?.removeAttribute("inert");
     capa.classList.add("tp-despertar-fuera");
     capa.setAttribute("aria-hidden", "true");
-    setTimeout(() => capa.remove(), 400);
-  };
+  }
 
-  setTimeout(ocultar, reducir ? INTRO_REDUCIDO_MS : INTRO_MS);
-  return ocultar;
+  function entrarEnEspera() {
+    if (estado === "oculta") return;
+    estado = "espera";
+    clearTimeout(temporizadorIntro);
+    detenerMarca();
+    capa.classList.add("tp-despertar-espera");
+    if (bloqueEspera) bloqueEspera.hidden = false;
+    esperaInicio = performance.now();
+    pintarEspera(0);
+    rafEspera = requestAnimationFrame(cicloEspera);
+  }
+
+  // La capa se reutiliza: una petición posterior (p. ej. "Ver tarjeta") puede
+  // volver a mostrarla sin repetir la intro.
+  function mostrarSoloEspera() {
+    if (estado === "espera") return;
+    estado = "espera";
+    detenerMarca();
+    clearTimeout(temporizadorFin);
+    capa.classList.remove("tp-despertar-fuera");
+    capa.removeAttribute("aria-hidden");
+    capa.classList.add("tp-despertar-solo-espera", "tp-despertar-espera");
+    if (bloqueEspera) bloqueEspera.hidden = false;
+    if (ayuda) ayuda.hidden = true;
+    ayudaVisible = false;
+    mensajeActual = "";
+    segundosActual = -1;
+    document.body.classList.add("tp-intro");
+    principal?.setAttribute("inert", "");
+    esperaInicio = performance.now();
+    pintarEspera(0);
+    cancelAnimationFrame(rafEspera);
+    rafEspera = requestAnimationFrame(cicloEspera);
+  }
+
+  temporizadorIntro = setTimeout(() => {
+    if (estado !== "intro") return;
+    if (pendientes > 0) entrarEnEspera();
+    else ocultar();
+  }, reducir ? INTRO_REDUCIDO_MS : INTRO_MS);
+
+  return {
+    peticion() {
+      let terminada = false;
+      let mostrada = false;
+      let temporizador = 0;
+      const gen = generacion;
+
+      const sumar = () => {
+        if (mostrada) return;
+        mostrada = true;
+        pendientes += 1;
+        clearTimeout(temporizadorFin);
+      };
+
+      const terminar = () => {
+        if (terminada) return;
+        terminada = true;
+        clearTimeout(temporizador);
+        if (mostrada) {
+          mostrada = false;
+          pendientes = Math.max(0, pendientes - 1);
+        }
+        if (estado === "espera" && pendientes === 0) {
+          const restante = Math.max(0, ESPERA_MIN_MS - (performance.now() - esperaInicio));
+          clearTimeout(temporizadorFin);
+          temporizadorFin = setTimeout(() => {
+            if (estado === "espera" && pendientes === 0) ocultar();
+          }, restante);
+        }
+      };
+
+      if (estado === "oculta") {
+        // Petición posterior: la espera aparece solo si tarda un poco.
+        temporizador = setTimeout(() => {
+          if (terminada || gen !== generacion) return;
+          sumar();
+          mostrarSoloEspera();
+        }, ESPERA_RETARDO_MS);
+      } else {
+        sumar();
+      }
+
+      return terminar;
+    },
+
+    fallo() {
+      ocultar();
+    },
+  };
 }
 
 async function iniciar() {
-  ocultarIntro = iniciarPantallaInicial();
+  pantalla = crearPantallaInicial();
   const parametros = new URLSearchParams(window.location.search);
   const codigoInicial = (parametros.get("c") || "").trim();
   const api = apiParaEstaVisita(parametros);
@@ -551,6 +711,7 @@ async function iniciar() {
   async function cargarTipos() {
     if (tiposCargados) return;
     tiposCargados = true;
+    const terminarEspera = pantalla.peticion();
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/tipos`, {
         headers: { Accept: "application/json" },
@@ -595,8 +756,10 @@ async function iniciar() {
     } catch {
       tiposCargados = false;
       esperaTipos.hidden = true;
-      ocultarIntro();
+      pantalla.fallo();
       mostrarToast("error", "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
+    } finally {
+      terminarEspera();
     }
   }
 
@@ -673,7 +836,7 @@ async function iniciar() {
       seccionAcceso.hidden = false;
       botonNueva.hidden = false;
     } catch (fallo) {
-      ocultarIntro();
+      pantalla.fallo();
       mostrarToast(
         "error",
         "No pudimos enviar tu solicitud",
@@ -696,7 +859,8 @@ async function iniciar() {
       return;
     }
     boton.disabled = true;
-    mostrarCarga("Abriendo tu tarjeta…", "Esto toma solo un momento.");
+    // La pantalla inicial cubre la espera; el aviso flotante solo se usa al enviar.
+    const terminarEspera = pantalla.peticion();
     try {
       const respuesta = await fetch(`${api}/tarjetas/publico/${encodeURIComponent(codigo)}`, {
         method: "GET",
@@ -722,11 +886,11 @@ async function iniciar() {
       registro.hidden = true;
       contenido.hidden = false;
     } catch {
-      ocultarIntro();
+      pantalla.fallo();
       mostrarToast("error", ERROR_TARJETA.titulo, ERROR_TARJETA.mensaje);
       contenido.hidden = true;
     } finally {
-      ocultarCarga();
+      terminarEspera();
       boton.disabled = false;
     }
   }

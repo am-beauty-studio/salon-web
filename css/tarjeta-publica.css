@@ -812,6 +812,8 @@ body.tp-intro { overflow: hidden; }
   /* Red de seguridad: si el JS no corre, la capa se retira sola. */
   animation: tp-despertar-auto .01s 8.2s forwards;
 }
+/* Con el JS activo la capa no se retira sola: puede pasar a la espera guiada. */
+body.tp-js .tp-despertar { animation: none; }
 .tp-despertar.tp-despertar-fuera {
   opacity: 0;
   visibility: hidden;
@@ -995,6 +997,109 @@ body.tp-intro { overflow: hidden; }
   31%, 100% { background-position: 100% 0; opacity: 0; }
 }
 
+/* ===== Espera guiada: el logo se reduce y aparece el progreso ===== */
+.tp-despertar-espera .tp-marca-am {
+  width: min(190px, 52vw, 46vh);
+  margin-bottom: 22px;
+  animation: none;
+  transition: width .6s ease, margin-bottom .6s ease;
+}
+.tp-despertar-espera .tp-am-halo {
+  animation: none;
+  opacity: .26;
+  transition: opacity .5s ease;
+}
+.tp-despertar-espera .tp-am-textos {
+  animation: none;
+  opacity: .72;
+  transition: opacity .5s ease;
+}
+.tp-despertar-espera .tp-am-sweep { animation: none; opacity: 0; }
+/* Las chispas de la intro se apagan: el logo ya es más pequeño. */
+.tp-despertar-espera .tp-despertar-fx { opacity: 0; transition: opacity .5s ease; }
+
+/* Pantalla reutilizada sin intro (peticiones posteriores): capas completas. */
+.tp-despertar-solo-espera .tp-am-layer,
+.tp-despertar-solo-espera .tp-am-textos,
+.tp-despertar-solo-espera .tp-am-halo {
+  animation: none !important;
+  opacity: 1;
+}
+.tp-despertar-solo-espera .tp-am-textos { opacity: .72; }
+.tp-despertar-solo-espera .tp-am-halo { opacity: .26; }
+.tp-despertar-solo-espera .tp-am-ring { --a: 366deg; }
+.tp-despertar-solo-espera .tp-am-script { --tp-am-w: 114%; }
+.tp-despertar-solo-espera .tp-am-am,
+.tp-despertar-solo-espera .tp-am-sub { clip-path: none; filter: none; transform: none; }
+.tp-despertar-solo-espera .tp-am-glint,
+.tp-despertar-solo-espera .tp-despertar-fx { display: none; }
+
+.tp-espera {
+  width: min(320px, 100%);
+  margin: 18px auto 0;
+  text-align: center;
+}
+.tp-espera[hidden] { display: none; }
+.tp-espera-pista {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(150, 64, 92, .14);
+}
+.tp-espera-pista i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--tp-rosa), var(--tp-rosa-oscuro));
+  transition: width .18s linear;
+}
+.tp-espera-msg {
+  min-height: 2.9em;
+  margin-top: 14px;
+  color: var(--tp-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tp-espera-seg {
+  margin-top: 4px;
+  color: var(--tp-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  opacity: .8;
+}
+.tp-espera-ayuda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border: 1px solid var(--tp-borde);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .82);
+  color: var(--tp-rosa-oscuro);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  text-decoration: none;
+  animation: tp-espera-ayuda-in .4s ease both;
+}
+.tp-espera-ayuda[hidden] { display: none; }
+.tp-espera-ayuda:hover { background: #fff; border-color: var(--tp-rosa); }
+.tp-espera-ayuda:focus-visible { outline: 2px solid var(--tp-rosa-oscuro); outline-offset: 3px; }
+@keyframes tp-espera-ayuda-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Móvil apaisado: el logo no debe empujar la barra fuera de la pantalla. */
+@media (max-height: 520px) {
+  .tp-despertar-espera .tp-marca-am { width: min(140px, 34vh); margin-bottom: 14px; }
+  .tp-despertar-espera .tp-am-textos { display: none; }
+  .tp-espera-msg { min-height: 0; margin-top: 10px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tp-marca-am, .tp-am-halo, .tp-am-am, .tp-am-script, .tp-am-sub, .tp-am-textos {
     animation: none !important;
@@ -1006,4 +1111,9 @@ body.tp-intro { overflow: hidden; }
   .tp-am-script { --tp-am-w: 114%; }
   .tp-am-glint, .tp-despertar-fx { display: none; }
   .tp-despertar { transition: none; }
+  .tp-despertar-espera .tp-marca-am,
+  .tp-despertar-espera .tp-am-halo,
+  .tp-despertar-espera .tp-am-textos,
+  .tp-espera-pista i,
+  .tp-espera-ayuda { transition: none; animation: none; }
 }

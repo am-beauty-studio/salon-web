@@ -371,6 +371,10 @@ Variantes `.error` (rojo) y `.ok` (verde). Duración corta, sin bloquear.
 - Carga: `esperar("Cargando…")` / `soltar()` de `js/util.js`.
 - Arranque: pantalla `#despertar` (logo + "Conectando con el servidor…") que
   cubre la app mientras Render despierta; no la elimines.
+- Tarjeta pública: `tarjeta.html` usa la intro del logo del login (7,7 s) y, si
+  Render sigue despertando, la misma capa pasa a espera guiada: logo a 190 px,
+  barra que llega al 92 % en 60 s, mensajes por tiempo y enlace de ayuda por
+  WhatsApp a los 30 s. Nunca se muestra el código personal en ese enlace.
 - Esqueletos: no hay sistema de skeletons; se prefiere el overlay de espera.
 
 ### 6.13 Selector de moneda y switches
