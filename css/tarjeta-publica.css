@@ -781,3 +781,229 @@ body::before, body::after {
   .tp-registro .tj-medallon { width: 56px; height: 56px; }
   .tp-tipo-medallones img { width: 38px; height: 38px; }
 }
+
+/* ============================================================
+   Pantalla inicial: mismo logo animado del login, al doble de
+   tamaño. Dura lo que tarda la secuencia de entrada y se retira.
+   ============================================================ */
+@property --tp-am-w {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@property --tp-am-r {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+body.tp-intro { overflow: hidden; }
+
+.tp-despertar {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 36%, #FFF9FB 0%, var(--tp-fondo) 52%, #F7E7EE 100%);
+  transition: opacity .35s ease, visibility .35s ease;
+  /* Red de seguridad: si el JS no corre, la capa se retira sola. */
+  animation: tp-despertar-auto .01s 5.2s forwards;
+}
+.tp-despertar.tp-despertar-fuera {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@keyframes tp-despertar-auto {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+.tp-despertar-fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tp-despertar-caja {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  text-align: center;
+}
+
+.tp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Capas PNG transparentes: aro, AM, firma y "Beauty Studio". */
+.tp-marca-am {
+  position: relative;
+  /* El doble del logo del login: min(168px, 42vw). El tope en 72vh evita
+     que se salga de la pantalla en móviles apaisados. */
+  width: min(336px, 84vw, 72vh);
+  aspect-ratio: 1;
+  margin: 0 auto 16px;
+  z-index: 1;
+  animation: tp-am-flotar 6s ease-in-out 4.6s infinite;
+}
+@keyframes tp-am-flotar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* Resplandor rosado detrás del logo. */
+.tp-am-halo {
+  position: absolute;
+  inset: -28%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(229, 123, 150, .45), rgba(229, 123, 150, 0) 62%);
+  opacity: 0;
+  animation: tp-am-halo-in 1.6s .3s both, tp-am-halo 5s ease-in-out 1.9s infinite;
+}
+@keyframes tp-am-halo-in { to { opacity: .45; } }
+@keyframes tp-am-halo {
+  0%, 100% { opacity: .45; transform: scale(.96); }
+  50% { opacity: .95; transform: scale(1.06); }
+}
+
+.tp-am-layer { position: absolute; inset: 0; }
+.tp-am-layer img { display: block; width: 100%; height: 100%; }
+.tp-am-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+/* 1 · Aro: el JS lo dibuja girando y después corre una luz. */
+.tp-am-ring {
+  --a: 0deg;
+  -webkit-mask-image: conic-gradient(#000 calc(var(--a) - 5deg), transparent var(--a));
+  mask-image: conic-gradient(#000 calc(var(--a) - 5deg), transparent var(--a));
+  translate: calc(var(--tp-logo-px, 0) * -2px) calc(var(--tp-logo-py, 0) * -2px);
+}
+.tp-am-ringlight {
+  opacity: 0;
+  background: conic-gradient(from var(--tp-am-r), transparent 0 290deg, rgba(255, 255, 255, .95) 335deg, transparent 360deg);
+  animation: tp-am-light-in 1s 2s both, tp-am-giro 4.5s linear 2s infinite;
+}
+@keyframes tp-am-light-in { to { opacity: 1; } }
+@keyframes tp-am-giro { to { --tp-am-r: 360deg; } }
+
+/* 2 · AM: emerge desde abajo con desenfoque. */
+.tp-am-am {
+  transform-origin: 50% 100%;
+  animation: tp-am-in 1.5s cubic-bezier(.2, .8, .2, 1) .9s both;
+  translate: calc(var(--tp-logo-px, 0) * -5px) calc(var(--tp-logo-py, 0) * -5px);
+}
+@keyframes tp-am-in {
+  from { clip-path: inset(100% 0 0 0); opacity: 0; transform: translateY(26px) scaleY(.7); }
+  30% { opacity: 1; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; transform: none; }
+}
+
+/* 3 · Firma: se escribe de izquierda a derecha. */
+.tp-am-script {
+  --tp-am-w: 0%;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--tp-am-w) - 14%), transparent var(--tp-am-w));
+  mask-image: linear-gradient(90deg, #000 calc(var(--tp-am-w) - 14%), transparent var(--tp-am-w));
+  animation: tp-am-escribir 1.9s cubic-bezier(.4, 0, .2, 1) 1.8s both;
+  translate: calc(var(--tp-logo-px, 0) * 7px) calc(var(--tp-logo-py, 0) * 7px);
+}
+@keyframes tp-am-escribir { to { --tp-am-w: 114%; } }
+
+/* 4 · Beauty Studio: se abre desde el centro, dentro del aro. */
+.tp-am-sub {
+  animation: tp-am-sub-in 1.3s cubic-bezier(.2, .8, .2, 1) 3.3s both;
+  translate: calc(var(--tp-logo-px, 0) * 3px) calc(var(--tp-logo-py, 0) * 3px);
+}
+@keyframes tp-am-sub-in {
+  from { clip-path: inset(0 50% 0 50%); opacity: 0; filter: blur(5px); }
+  to { clip-path: inset(0 0 0 0); opacity: 1; filter: blur(0); }
+}
+
+/* 5 · Marca en texto, debajo del logo. */
+.tp-am-textos {
+  opacity: 0;
+  animation: tp-am-form-in .9s ease 2.5s both;
+}
+.tp-am-titulo {
+  color: var(--tp-rosa-oscuro);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.tp-am-subtitulo {
+  margin-top: 5px;
+  color: var(--tp-muted);
+  font-size: 11.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+@keyframes tp-am-form-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Máscara del brillo: la misma forma de cada capa. */
+.tp-am-ring .tp-am-glint {
+  -webkit-mask-image: url("../img/login-anim/ring.png");
+  mask-image: url("../img/login-anim/ring.png");
+}
+.tp-am-am .tp-am-glint {
+  -webkit-mask-image: url("../img/login-anim/am.png");
+  mask-image: url("../img/login-anim/am.png");
+}
+.tp-am-script .tp-am-glint {
+  -webkit-mask-image: url("../img/login-anim/script.png");
+  mask-image: url("../img/login-anim/script.png");
+}
+.tp-am-sub .tp-am-glint {
+  -webkit-mask-image: url("../img/login-anim/sub.png");
+  mask-image: url("../img/login-anim/sub.png");
+}
+
+/* Destello de luz que cruza el logo. */
+.tp-am-sweep {
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .95) 50%, transparent 62%);
+  background-size: 300% 100%;
+  background-position: 0 0;
+  opacity: 0;
+  animation: tp-am-barrido 7s ease-in-out 5.6s infinite;
+}
+@keyframes tp-am-barrido {
+  0% { background-position: 0 0; opacity: 1; }
+  30% { background-position: 100% 0; opacity: 1; }
+  31%, 100% { background-position: 100% 0; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-marca-am, .tp-am-halo, .tp-am-am, .tp-am-script, .tp-am-sub, .tp-am-textos {
+    animation: none !important;
+    opacity: 1;
+  }
+  .tp-marca-am { transform: none; }
+  .tp-am-halo { opacity: .5; }
+  .tp-am-ring { --a: 366deg; }
+  .tp-am-script { --tp-am-w: 114%; }
+  .tp-am-glint, .tp-despertar-fx { display: none; }
+  .tp-despertar { transition: none; }
+}

@@ -167,7 +167,245 @@ function crearTarjeta(tarjeta, clienta = {}) {
   return articulo;
 }
 
+// Pantalla inicial: misma secuencia del logo del login (js/vistas/login.js).
+// Dura lo que tarda la entrada completa y después deja ver la página.
+const INTRO_MS = 4700;
+const INTRO_REDUCIDO_MS = 700;
+let ocultarIntro = () => {};
+
+function animarMarcaInicio() {
+  const marca = document.getElementById("tp-marca-am");
+  const lienzo = document.getElementById("tp-despertar-fx");
+  const raiz = document.getElementById("tp-despertar");
+  if (!marca || !lienzo || !raiz) return () => {};
+
+  const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducir) return () => {};
+
+  const ctx = lienzo.getContext("2d");
+  if (!ctx) return () => {};
+
+  const anillo = marca.querySelector(".tp-am-ring");
+  const COLORES = ["229,123,150", "152,50,90", "255,150,185", "240,95,140"];
+  const CORAZON = Array.from({ length: 28 }, (_, i) => {
+    const t = i / 28 * 6.2832;
+    return [
+      Math.pow(Math.sin(t), 3),
+      -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16,
+    ];
+  });
+
+  let ancho = 0;
+  let alto = 0;
+  let particulas = [];
+  let vivo = true;
+  let raf = 0;
+  let estallido = false;
+  const inicio = performance.now();
+  const raton = { x: -999, y: -999 };
+  const objetivo = { x: innerWidth / 2, y: innerHeight * .42 };
+  const cursor = { ...objetivo };
+  const suavizar = (p) => (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+  const color = () => COLORES[Math.random() * 4 | 0];
+
+  // El aro empieza vacío y el JS lo va dibujando en el primer segundo.
+  anillo?.style.setProperty("--a", "0deg");
+
+  function redimensionar() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    ancho = lienzo.clientWidth;
+    alto = lienzo.clientHeight;
+    lienzo.width = ancho * dpr;
+    lienzo.height = alto * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // Caja del logo relativa al lienzo (que ocupa toda la ventana).
+  function caja() {
+    const r = marca.getBoundingClientRect();
+    const c = lienzo.getBoundingClientRect();
+    return {
+      x: r.left - c.left,
+      y: r.top - c.top,
+      w: r.width,
+      cx: r.left - c.left + r.width / 2,
+      cy: r.top - c.top + r.height / 2,
+      R: r.width / 2,
+    };
+  }
+
+  const agregar = (p) => particulas.push(Object.assign({ vida: 0, vx: 0, vy: 0, fase: Math.random() * 6.28 }, p));
+
+  function ambiente() {
+    const b = caja();
+    const a = Math.random() * 6.283;
+    if (Math.random() < .35) {
+      // Destello sobre el aro.
+      agregar({ t: "d", x: b.cx + Math.cos(a) * b.R, y: b.cy + Math.sin(a) * b.R,
+        s: 2 + Math.random() * 3, max: 60 + Math.random() * 40, col: color() });
+    } else {
+      // Brillo que sube alrededor del logo.
+      const R = b.R * (1.05 + Math.random() * .45);
+      agregar({ t: "f", x: b.cx + Math.cos(a) * R, y: b.cy + Math.sin(a) * R * .9,
+        vx: (Math.random() - .5) * .3, vy: -(.25 + Math.random() * .5),
+        s: 1.5 + Math.random() * 2.5, max: 150 + Math.random() * 120, col: color(),
+        fase: Math.random() * 6.28 });
+    }
+  }
+
+  function corazon(x, y, s, giro) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(giro);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    CORAZON.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function cuadro(ahora) {
+    if (!vivo) return;
+    // Si la pantalla ya no está en el documento, se detiene y limpia sola.
+    if (!document.contains(marca)) { detener(); return; }
+
+    const t = (ahora - inicio) / 1000;
+    const b = caja();
+
+    // Aro: se dibuja girando, con chispa en la punta.
+    if (t < 2.0) {
+      const p = suavizar(Math.min(t / 1.9, 1));
+      const ang = p * 366;
+      anillo?.style.setProperty("--a", ang + "deg");
+      const th = ang * Math.PI / 180;
+      for (let i = 0; i < 2; i++) {
+        agregar({ t: "s", x: b.cx + Math.sin(th) * b.R * .995,
+          y: b.cy - Math.cos(th) * b.R * .995,
+          vx: (Math.random() - .5) * .8, vy: (Math.random() - .5) * .8,
+          s: 1 + Math.random() * 2.2, max: 22 + Math.random() * 14, col: color() });
+      }
+    } else if (t < 2.1) {
+      anillo?.style.setProperty("--a", "366deg");
+    }
+
+    // Chispas siguiendo el frente de la firma mientras se escribe.
+    if (t > 1.8 && t < 3.7) {
+      const f = suavizar((t - 1.8) / 1.9) * 1.14 - .07;
+      if (f > 0 && f < 1 && Math.random() < .6) {
+        agregar({ t: "s", x: b.x + f * b.w, y: b.y + b.w * (.40 + Math.random() * .24),
+          vx: (Math.random() - .5) * .6, vy: -Math.random() * .6,
+          s: 1.5 + Math.random() * 2.5, max: 28 + Math.random() * 16, col: color() });
+      }
+    }
+
+    // Estallido de luz cuando aparece "Beauty Studio".
+    if (!estallido && t > 4.0) {
+      estallido = true;
+      for (let i = 0; i < 9; i++) {
+        const a = Math.random() * 6.283;
+        const d = b.R * (.3 + Math.random() * .7);
+        agregar({ t: "d", x: b.cx + Math.cos(a) * d, y: b.cy + Math.sin(a) * d,
+          s: 2 + Math.random() * 3.5, max: 50 + Math.random() * 30, col: color() });
+      }
+    }
+
+    // Ambiente: pocas partículas para no recargar.
+    const maxAmb = ancho < 600 ? 7 : 12;
+    if (t > 2.4 && particulas.filter((p) => p.t === "f" || p.t === "d").length < maxAmb && Math.random() < .06) {
+      ambiente();
+    }
+
+    ctx.clearRect(0, 0, ancho, alto);
+    for (let i = particulas.length - 1; i >= 0; i--) {
+      const p = particulas[i];
+      p.vida++;
+      const k = p.vida / p.max;
+      if (k >= 1) { particulas.splice(i, 1); continue; }
+      const al = Math.sin(k * Math.PI);
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.t === "f") {
+        p.x += Math.sin(p.vida * .03 + p.fase) * .3;
+        const dx = p.x - raton.x;
+        const dy = p.y - raton.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 90 && d > 0) { p.x += dx / d * (90 - d) * .06; p.y += dy / d * (90 - d) * .06; }
+      }
+      ctx.fillStyle = `rgba(${p.col},${al * .9})`;
+      ctx.shadowColor = `rgba(${p.col},${al})`;
+      ctx.shadowBlur = 8;
+      corazon(p.x, p.y, p.s * (p.t === "s" ? 1.6 : 2.2) * (.55 + al * .45),
+        Math.sin(p.vida * .05 + p.fase) * .4);
+    }
+    ctx.shadowBlur = 0;
+
+    // Luz y paralaje suaves hacia el cursor.
+    cursor.x += (objetivo.x - cursor.x) * .06;
+    cursor.y += (objetivo.y - cursor.y) * .06;
+    raiz.style.setProperty("--tp-logo-px", ((cursor.x / innerWidth) - .5) * 2);
+    raiz.style.setProperty("--tp-logo-py", ((cursor.y / innerHeight) - .5) * 2);
+
+    raf = requestAnimationFrame(cuadro);
+  }
+
+  function moverRaton(e) {
+    objetivo.x = e.clientX;
+    objetivo.y = e.clientY;
+    const r = lienzo.getBoundingClientRect();
+    raton.x = e.clientX - r.left;
+    raton.y = e.clientY - r.top;
+  }
+
+  function detener() {
+    vivo = false;
+    cancelAnimationFrame(raf);
+    window.removeEventListener("pointermove", moverRaton);
+    window.removeEventListener("resize", redimensionar);
+  }
+
+  window.addEventListener("pointermove", moverRaton);
+  window.addEventListener("resize", redimensionar);
+  redimensionar();
+  raf = requestAnimationFrame(cuadro);
+
+  return detener;
+}
+
+function iniciarPantallaInicial() {
+  const capa = document.getElementById("tp-despertar");
+  if (!capa) return () => {};
+
+  const principal = document.querySelector("main");
+  principal?.setAttribute("inert", "");
+  document.body.classList.add("tp-intro");
+
+  let detener = () => {};
+  try {
+    detener = animarMarcaInicio();
+  } catch {
+    // Si el lienzo falla, la secuencia CSS sigue y la pantalla se retira igual.
+  }
+  const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let oculto = false;
+
+  const ocultar = () => {
+    if (oculto) return;
+    oculto = true;
+    detener();
+    document.body.classList.remove("tp-intro");
+    principal?.removeAttribute("inert");
+    capa.classList.add("tp-despertar-fuera");
+    capa.setAttribute("aria-hidden", "true");
+    setTimeout(() => capa.remove(), 400);
+  };
+
+  setTimeout(ocultar, reducir ? INTRO_REDUCIDO_MS : INTRO_MS);
+  return ocultar;
+}
+
 async function iniciar() {
+  ocultarIntro = iniciarPantallaInicial();
   const parametros = new URLSearchParams(window.location.search);
   const codigoInicial = (parametros.get("c") || "").trim();
   const api = apiParaEstaVisita(parametros);
@@ -357,6 +595,7 @@ async function iniciar() {
     } catch {
       tiposCargados = false;
       esperaTipos.hidden = true;
+      ocultarIntro();
       mostrarToast("error", "No pudimos cargar las tarjetas", "Revisa tu conexión e inténtalo de nuevo en unos minutos.");
     }
   }
@@ -434,6 +673,7 @@ async function iniciar() {
       seccionAcceso.hidden = false;
       botonNueva.hidden = false;
     } catch (fallo) {
+      ocultarIntro();
       mostrarToast(
         "error",
         "No pudimos enviar tu solicitud",
@@ -482,6 +722,7 @@ async function iniciar() {
       registro.hidden = true;
       contenido.hidden = false;
     } catch {
+      ocultarIntro();
       mostrarToast("error", ERROR_TARJETA.titulo, ERROR_TARJETA.mensaje);
       contenido.hidden = true;
     } finally {

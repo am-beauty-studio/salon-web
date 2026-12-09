@@ -9,10 +9,30 @@
   <meta name="theme-color" content="#FDF7F9" />
   <title>Mi tarjeta · AM Luxury Beauty Studio</title>
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <link rel="stylesheet" href="css/tarjeta-publica.css?v=20" />
-  <script type="module" src="js/tarjeta-publica.js?v=19"></script>
+  <link rel="stylesheet" href="css/tarjeta-publica.css?v=21" />
+  <script type="module" src="js/tarjeta-publica.js?v=20"></script>
 </head>
 <body>
+  <!-- Pantalla inicial: el mismo logo animado del login, al doble de tamaño.
+       Se retira al completar la secuencia de entrada mientras Render despierta. -->
+  <div id="tp-despertar" class="tp-despertar">
+    <canvas class="tp-despertar-fx" id="tp-despertar-fx" aria-hidden="true"></canvas>
+    <div class="tp-despertar-caja">
+      <div class="tp-marca-am" id="tp-marca-am" role="img" aria-label="AM Luxury Beauty Studio">
+        <div class="tp-am-halo" aria-hidden="true"></div>
+        <div class="tp-am-layer tp-am-ring"><img src="img/login-anim/ring.png" alt="" aria-hidden="true" /><i class="tp-am-glint tp-am-ringlight"></i></div>
+        <div class="tp-am-layer tp-am-am"><img src="img/login-anim/am.png" alt="" aria-hidden="true" /><i class="tp-am-glint tp-am-sweep"></i></div>
+        <div class="tp-am-layer tp-am-script"><img src="img/login-anim/script.png" alt="" aria-hidden="true" /><i class="tp-am-glint tp-am-sweep"></i></div>
+        <div class="tp-am-layer tp-am-sub"><img src="img/login-anim/sub.png" alt="" aria-hidden="true" /><i class="tp-am-glint tp-am-sweep"></i></div>
+      </div>
+      <div class="tp-am-textos" aria-hidden="true">
+        <div class="tp-am-titulo">AM Luxury</div>
+        <div class="tp-am-subtitulo">Beauty Studio</div>
+      </div>
+      <p class="tp-sr-only" role="status">Cargando tu tarjeta…</p>
+    </div>
+  </div>
+
   <main class="tp-pagina">
     <header class="tp-marca">
       <img class="tp-logo" src="img/logo.png" alt="AM Luxury Beauty Studio" width="76" height="76" />
