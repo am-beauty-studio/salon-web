@@ -8640,14 +8640,37 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   color: var(--text);
 }
 .perm-select {
-  min-width: 168px;
-  height: 36px;
-  padding: 0 10px;
-  font-size: 13.5px;
+  min-width: 178px;
+  width: 100%;
+  max-width: 240px;
+  padding: 9px 36px 9px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text);
+  background-color: #FFFFFF;
+  /* Flecha propia: el control nativo recorta el texto en algunos navegadores. */
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2396405C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  color-scheme: light;
+}
+.perm-select option {
+  color: var(--text);
+  background: #FFFFFF;
+}
+.perm-select:focus {
+  background-color: #FFF5F8;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2396405C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
 }
 .perm-select.perm-cambiado {
   border-color: var(--gold);
-  background: #FFF5F8;
+  background-color: #FFF5F8;
 }
 .perm-fija {
   display: inline-flex;
