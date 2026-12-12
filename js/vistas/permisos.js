@@ -44,8 +44,17 @@ function iconoSec(clave, tam = 13) {
 
 function opciones(actual) {
   return NIVELES.map((n) =>
-    `<option value="${n.valor}" ${Number(actual) === n.valor ? "selected" : ""}>${n.texto}</option>`
+    `<option value="${n.valor}" ${Number(actual) === n.valor ? "selected" : ""}>${iconoPermiso(n.valor)} ${n.texto}</option>`
   ).join("");
+}
+
+function iconoPermiso(nivel) {
+  switch (nivel) {
+    case 0: return icono.ojoTachado(10);
+    case 1: return icono.ojo(10);
+    case 2: return icono.lapiz(10);
+    default: return "";
+  }
 }
 
 function clonar(datos) {
