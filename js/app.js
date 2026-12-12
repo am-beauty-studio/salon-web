@@ -30,7 +30,7 @@ import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=86";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=44";
-import { render as vistaPermisos } from "./vistas/permisos.js?v=1";
+import { render as vistaPermisos } from "./vistas/permisos.js?v=2";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=69";
 import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=25";
 
