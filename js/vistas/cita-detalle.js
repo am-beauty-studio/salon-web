@@ -1,4 +1,4 @@
-// Detalle de cita: ver, editar servicio/horario, completar o cancelar.
+﻿// Detalle de cita: ver, editar servicio/horario, completar o cancelar.
 // Equivalente a src/app/cita/[id].tsx.
 
 import { get, patch } from "../api.js?v=49";
@@ -8,7 +8,7 @@ import {
   badgeCita, textoSubtipo, marcarReprogramadas, nombreCorto, esReprogramada,
   combinables, compatible, duracionTxt, mostrarCategoria, normalizarClave,
 } from "../util.js?v=57";
-import { esAdmin } from "../auth.js?v=52";
+import { puedeEditar } from "../permisos.js?v=1";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { mostrarExitoReprogramar } from "../modal-exito.js?v=50";
@@ -82,7 +82,7 @@ export async function render(raiz, params, query) {
   let verificandoHorario = false;
   // El rol `usuario` solo puede consultar la cita: sin reprogramar, completar,
   // cancelar ni modificar sus servicios adicionales.
-  const puedeEditar = esAdmin();
+  const puedeEditarCita = puedeEditar("agenda", "editar");
 
   // ---------- Catálogo permitido en la edición ----------
   // La categoría de la cita queda fijada: solo se ofrecen servicios
@@ -185,7 +185,7 @@ export async function render(raiz, params, query) {
                 ${g.id === cita.id ? `<span class="reserva-aqui">Esta</span>` : badgeCita(g)}
               </a>`).join("")}
           </div>
-          ${puedeEditar && grupo.some((g) => g.estado === "programada") ? `
+          ${puedeEditarCita && grupo.some((g) => g.estado === "programada") ? `
             <div class="fila-btns reserva-acciones">
               <button class="btn btn-suave-ok" id="btn-completar-reserva" type="button">${icono.check(15)}Completar reserva</button>
               <button class="btn btn-suave-peligro" id="btn-cancelar-reserva" type="button">${icono.equis(15)}Cancelar reserva</button>
@@ -196,7 +196,7 @@ export async function render(raiz, params, query) {
         <a class="btn btn-suave btn-bloque" href="#/clientes/${cita.cliente_id}">${icono.personas(15)}Ver ficha de la clienta</a>
       </div>
 
-      ${cita.estado === "programada" && puedeEditar ? `
+      ${cita.estado === "programada" && puedeEditarCita ? `
         <div class="detalle-acciones">
           <button class="btn btn-suave-dorado btn-bloque" id="btn-reprogramar" type="button"
                   aria-expanded="${reprogramando}">
@@ -211,7 +211,7 @@ export async function render(raiz, params, query) {
       <div id="zona-reprogramar"></div>`;
 
     // Acciones sobre TODA la reserva enlazada
-    if (puedeEditar && enReserva && grupo.some((g) => g.estado === "programada")) {
+    if (puedeEditarCita && enReserva && grupo.some((g) => g.estado === "programada")) {
       const pendientes = grupo.filter((g) => g.estado === "programada").length;
       $("#btn-completar-reserva").onclick = async () => {
         if (!(await confirmar("Completar reserva",
@@ -237,7 +237,7 @@ export async function render(raiz, params, query) {
       };
     }
 
-    if (puedeEditar && cita.estado === "programada") {
+    if (puedeEditarCita && cita.estado === "programada") {
       $("#btn-completar").onclick = async () => {
         if (await confirmar("Completar cita",
           `${cita.cliente_nombre} · ${hora(cita.inicio)}`, "Sí, completar")) {

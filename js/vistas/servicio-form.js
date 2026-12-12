@@ -4,6 +4,7 @@
 import { get, post, patch, del } from "../api.js?v=49";
 import { $, $$, aviso, confirmar, escapeHtml, categoriasDe, mostrarCategoria, categoriaCanonica, nombreCorto, compararCategorias, normalizarClave, usd } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=65";
+import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=1";
 
 const ROSAS = [
   "#B25572", "#C06A86", "#CD7E97", "#D992A8",
@@ -385,5 +386,9 @@ export async function render(raiz, params, query) {
         }
       }
     };
+  }
+
+  if (!puedeEditar("servicios", "editar")) {
+    marcarSoloLectura(raiz, "Solo lectura: tu cuenta puede consultar los servicios, pero no modificarlos.");
   }
 }

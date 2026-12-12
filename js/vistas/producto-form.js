@@ -7,6 +7,7 @@ import {
   compararCategorias, mostrarCategoria, normalizarClave, textoSubtipo,
 } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=65";
+import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=1";
 
 function numero(valor, defecto = 0) {
   const texto = String(valor ?? "").trim().replace(",", ".");
@@ -776,5 +777,9 @@ export async function render(raiz, params, query) {
         aviso(e.message, "error");
       }
     };
+  }
+
+  if (!puedeEditar("productos", "editar")) {
+    marcarSoloLectura(raiz, "Solo lectura: tu cuenta puede consultar los productos, pero no modificarlos.");
   }
 }

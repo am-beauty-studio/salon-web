@@ -5,6 +5,7 @@ import { get, post, patch, put, del } from "../api.js?v=49";
 import { $, $$, aviso, confirmar, escapeHtml, mostrarCategoria, errorTelefonoCuba, compararCategorias, colorCategoriaCabecera } from "../util.js?v=57";
 import { icoCategoria } from "../iconos.js?v=65";
 import { icono } from "../iconos.js?v=65";
+import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=1";
 
 const DIAS_SIGLA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const HORARIO_DEFECTO = [
@@ -533,5 +534,9 @@ export async function render(raiz, params) {
         }
       }
     };
+  }
+
+  if (!puedeEditar("empleadas", "editar")) {
+    marcarSoloLectura(raiz, "Solo lectura: tu cuenta puede consultar las empleadas, pero no modificarlas.");
   }
 }

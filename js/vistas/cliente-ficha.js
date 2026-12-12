@@ -7,7 +7,7 @@ import {
   textoSubtipo, errorTelefonoCuba, esReprogramada,
 } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
-import { esAdmin } from "../auth.js?v=52";
+import { puedeEditar } from "../permisos.js?v=1";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -168,8 +168,8 @@ export async function render(raiz, params) {
       ${cliente.notas ? `<div class="tarjeta cliente-notas"><div class="cita-nota" style="margin:0">“${escapeHtml(cliente.notas)}”</div></div>` : ""}
 
       <div class="fila-btns">
-        ${esAdmin() ? `<button class="btn btn-dorado" id="btn-agendar" type="button">${icono.calendario(15)}Agendar cita</button>` : ""}
-        <button class="btn btn-suave" id="btn-editar" type="button">${icono.lapiz(15)}Editar datos</button>
+        ${puedeEditar("agenda", "nueva") ? `<button class="btn btn-dorado" id="btn-agendar" type="button">${icono.calendario(15)}Agendar cita</button>` : ""}
+        ${puedeEditar("clientes", "editar") ? `<button class="btn btn-suave" id="btn-editar" type="button">${icono.lapiz(15)}Editar datos</button>` : ""}
       </div>
 
       <div class="hist-cab">
@@ -178,7 +178,7 @@ export async function render(raiz, params) {
       </div>
       <div class="hist-lista" id="historial"></div>
 
-      ${esAdmin() ? `
+      ${puedeEditar("clientes", "editar") ? `
         <div class="zona-peligro">
           <h3>Eliminar clienta</h3>
           <p>Se borrará definitivamente. Si tiene citas registradas, la API lo
@@ -189,8 +189,8 @@ export async function render(raiz, params) {
     $("#btn-agendar")?.addEventListener("click", () => {
       location.hash = `#/cita/nueva?cliente=${cliente.id}&nombre=${encodeURIComponent(cliente.nombre)}`;
     });
-    $("#btn-editar").onclick = () => pintarEdicion();
-    if (esAdmin()) {
+    if ($("#btn-editar")) $("#btn-editar").onclick = () => pintarEdicion();
+    if (puedeEditar("clientes", "editar")) {
       $("#btn-eliminar").onclick = async () => {
         if (!(await confirmar(
           "Eliminar clienta",

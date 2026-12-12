@@ -8565,3 +8565,136 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   .sellos-modal-enlace { grid-area: enlace; }
   .sellos-modal-filigrana { display: none; }
 }
+
+/* ---------- Permisos de secciones (#/permisos) ---------- */
+.perm-leyenda {
+  margin-bottom: 14px;
+}
+.perm-leyenda > p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.perm-leyenda strong {
+  color: var(--gold-dark);
+}
+.perm-leyenda-niveles {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.perm-leyenda-niveles b {
+  color: var(--text);
+}
+.perm-tabla-caja {
+  padding: 0;
+  overflow: hidden;
+}
+.perm-tabla-scroll {
+  overflow-x: auto;
+}
+.perm-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+.perm-tabla thead th {
+  position: sticky;
+  top: 0;
+  background: #FBEDF2;
+  color: var(--gold-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  z-index: 1;
+}
+.perm-tabla thead th:first-child { width: 44%; }
+.perm-grupo th {
+  background: #FFF5F8;
+  color: var(--gold-dark);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-align: left;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.perm-tabla tbody td {
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(227, 188, 204, .5);
+  vertical-align: middle;
+  font-size: 14px;
+}
+.perm-tabla tbody tr:last-child td { border-bottom: 0; }
+.perm-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text);
+}
+.perm-select {
+  min-width: 168px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+.perm-select.perm-cambiado {
+  border-color: var(--gold);
+  background: #FFF5F8;
+}
+.perm-fija {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.perm-reservadas {
+  margin-top: 12px;
+  background: #FFF9FB;
+}
+.perm-reservadas p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.perm-reservadas-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-dark) !important;
+  font-weight: 700;
+  margin-bottom: 6px !important;
+}
+.perm-acciones {
+  margin-top: 14px;
+}
+
+/* Formularios abiertos en solo lectura (sin permiso de escritura). */
+.nota-solo-lectura {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 12px;
+  background: #FFF5F8;
+  color: var(--gold-dark);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.solo-lectura .input:disabled,
+.solo-lectura input:disabled,
+.solo-lectura select:disabled,
+.solo-lectura textarea:disabled {
+  background: #FBF5F7;
+  color: var(--muted);
+  cursor: default;
+  opacity: 1;
+}

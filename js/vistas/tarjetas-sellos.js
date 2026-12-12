@@ -8,6 +8,7 @@ import { icono } from "../iconos.js?v=66";
 import {
   CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,
 } from "../tarjeta-visual.js?v=1";
+import { puedeEditar } from "../permisos.js?v=1";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, enviarNotificacionWhatsApp, liberarImagen,
 } from "../tarjeta-imagen.js?v=9";
@@ -87,6 +88,9 @@ function citasElegibles(tarjeta, citas) {
 
 export async function render(raiz, params, query) {
   const tipos = await get("/tarjetas/tipos");
+  // Acciones sobre las tarjetas según la matriz de permisos.
+  const puedeOperar = puedeEditar("personal", "operar");
+  const puedeSolicitudes = puedeEditar("personal", "solicitudes");
   let datos = null;
   let telefono = "";
   // Cuando se llega desde un aviso de sello automático se busca por cita.
@@ -428,6 +432,7 @@ export async function render(raiz, params, query) {
               <span class="sellos-solicitud-meta">${icono.reloj(13)}${e(fechaHora(s.creada_en))}</span>
             </div>
           </div>
+          ${puedeSolicitudes ? `
           <div class="sellos-solicitud-acciones">
             <button class="btn btn-mini btn-dorado" type="button" data-aprobar="${id}">${icono.check(14)} Activar tarjeta</button>
             <div class="sellos-solicitud-rechazo">
@@ -435,7 +440,7 @@ export async function render(raiz, params, query) {
                      aria-label="Motivo de rechazo" placeholder="Motivo de rechazo" />
               <button class="btn btn-mini btn-rojo-contorno" type="button" data-rechazar="${id}">${icono.equis(14)} Rechazar</button>
             </div>
-          </div>
+          </div>` : ""}
         </article>`;
     }).join("")}</div>`;
     enlazarAvisoActivacion(zona);
@@ -544,15 +549,17 @@ export async function render(raiz, params, query) {
                   aria-label="Sello ${i + 1}: ver detalle o anular">✓</button>`;
       }
       if (i === sellos && clave === "activa") {
-        return `<button class="tj-sello tj-siguiente" type="button" data-tj-nuevo
-                  aria-label="Añadir sello">${icono.mas(18)}</button>`;
+        return puedeOperar
+          ? `<button class="tj-sello tj-siguiente" type="button" data-tj-nuevo
+                  aria-label="Añadir sello">${icono.mas(18)}</button>`
+          : `<span class="tj-sello${capa ? ` tj-capa-${capa}` : ""}" aria-hidden="true"></span>`;
       }
       return `<span class="tj-sello${capa ? ` tj-capa-${capa}` : ""}" aria-hidden="true"></span>`;
     }).join("");
 
     // Sello de regalo: siempre tras el último sello. Solo actúa al completar la meta;
     // mientras tanto es decorativo (sin foco ni acción).
-    const regaloHtml = clave === "completa"
+    const regaloHtml = clave === "completa" && puedeOperar
       ? `<button class="tj-sello tj-sello-regalo tj-regalo-listo" type="button" data-tj-canjear
                  aria-label="Canjear el premio" title="Canjear el premio"></button>`
       : `<span class="tj-sello tj-sello-regalo${clave === "canjeada" ? " tj-regalo-hecho" : ""}"
@@ -566,10 +573,10 @@ export async function render(raiz, params, query) {
           : tarjeta.premio_personalizado ? "PREMIO PERSONALIZADO" : "PREMIO"}</span>
         <strong class="tj-premio-nombre">${e(tarjeta.premio)}</strong>
       </span>
-      ${clave === "canjeada" ? "" : `
+      ${clave === "canjeada" || !puedeOperar ? "" : `
         <button class="tj-premio-editar" type="button" data-tj-premio
                 aria-label="Cambiar el premio de esta tarjeta" title="Cambiar premio">${icono.lapiz(14)}</button>`}`;
-    const premioHtml = clave === "canjeada"
+    const premioHtml = clave === "canjeada" && puedeOperar
       ? `<button class="tj-premio" type="button" data-tj-anular-canje>${premioInterior}<span class="tj-premio-accion">Anular canje</span></button>`
       : `<div class="tj-premio">${premioInterior}</div>`;
 
@@ -589,7 +596,7 @@ export async function render(raiz, params, query) {
             <span class="tj-estado" style="margin-top:8px">${e(estado)}</span>
           </div>
           <div class="tj-cab-acciones">
-            <button class="tj-mas" type="button" data-tj-menu aria-label="Más opciones de la tarjeta">${icono.ajustes(16)}</button>
+            ${puedeOperar ? `<button class="tj-mas" type="button" data-tj-menu aria-label="Más opciones de la tarjeta">${icono.ajustes(16)}</button>` : ""}
             ${htmlMedallones(iconos)}
           </div>
         </div>
@@ -725,7 +732,7 @@ export async function render(raiz, params, query) {
           const selloId = Number(boton.dataset.selloId) || 0;
           const numero = Number(boton.dataset.tjSello) + 1;
           const sello = detalles.find((item) => Number(item.id) === selloId);
-          const puedeAnular = selloId && tarjeta.estado !== "canjeada";
+          const puedeAnular = selloId && tarjeta.estado !== "canjeada" && puedeOperar;
           abrir(`Sello ${numero}`, `
             <div class="tj-pop-dato">
               <strong>${sello ? e(fechaHora(sello.fecha)) : "Sello conseguido"}</strong>
@@ -798,7 +805,8 @@ export async function render(raiz, params, query) {
       }
 
       // ⋯ Opciones: historial y eliminar
-      art.querySelector("[data-tj-menu]").onclick = () => {
+      const botonMenu = art.querySelector("[data-tj-menu]");
+      if (botonMenu) botonMenu.onclick = () => {
         abrir("Opciones", `
           <div class="tj-pop-menu">
             ${tarjeta.estado === "canjeada" ? "" : `
@@ -1009,6 +1017,7 @@ export async function render(raiz, params, query) {
               ${enlace ? `<a class="btn btn-contorno" href="${e(enlace)}" target="_blank" rel="noopener noreferrer">${icono.ojo(15)} Abrir tarjeta pública</a>` : ""}
             </div>
             ${!whatsapp ? `<p class="nota">No hay un número de WhatsApp disponible para esta clienta.</p>` : ""}
+            ${puedeOperar ? `
             <details class="sellos-regenerar">
               <summary>${icono.repetir(14)} Regenerar código de acceso</summary>
               <div class="sellos-regenerar-cuerpo">
@@ -1018,7 +1027,7 @@ export async function render(raiz, params, query) {
                 <button class="btn btn-mini btn-rojo-contorno" id="sellos-regenerar" type="button">${icono.repetir(14)} Regenerar código</button>
                 <p class="nota">El código y el QR anteriores dejarán de funcionar.</p>
               </div>
-            </details>
+            </details>` : ""}
           </div>
         </div>
       </section>
@@ -1045,7 +1054,9 @@ export async function render(raiz, params, query) {
                 <div class="sellos-tipo-pie">
                   ${enCurso
                     ? `<span class="sellos-tipo-estado">${icono.check(12)} Tarjeta en curso</span>`
-                    : `<button class="btn btn-dorado btn-mini sellos-tipo-btn" type="button" data-activar="${e(tipo.slug)}">${icono.mas(14)} Activar tarjeta</button>`}
+                    : puedeOperar
+                      ? `<button class="btn btn-dorado btn-mini sellos-tipo-btn" type="button" data-activar="${e(tipo.slug)}">${icono.mas(14)} Activar tarjeta</button>`
+                      : ""}
                 </div>
               </article>`;
           }).join("")}
@@ -1080,7 +1091,8 @@ export async function render(raiz, params, query) {
     enlazarTarjetas(contenido, tarjetas);
     enlazarCompletadas(contenido, tarjetas);
 
-    $("#sellos-regenerar", raiz).onclick = async () => {
+    const regenerar = $("#sellos-regenerar", raiz);
+    if (regenerar) regenerar.onclick = async () => {
       const motivo = $("#sellos-motivo-regenerar", raiz).value.trim();
       if (motivo.length < 3) {
         mostrarError({ message: "Indica un motivo de al menos 3 caracteres para regenerar el código." });

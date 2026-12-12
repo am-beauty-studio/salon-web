@@ -3,8 +3,9 @@
 
 import { del, get, put } from "./api.js?v=49";
 import {
-  actualizarUsuario, cerrarSesion, esAdmin, esSuperadmin, haySesion, usuario,
+  actualizarUsuario, cerrarSesion, esSuperadmin, haySesion, usuario,
 } from "./auth.js?v=52";
+import { puedeEditar, puedeVer } from "./permisos.js?v=1";
 import { icono } from "./iconos.js?v=65";
 import { $, aviso, escapeHtml } from "./util.js?v=57";
 
@@ -24,16 +25,18 @@ export function pintarMenuInferior() {
   const nav = $("#menu-inferior");
   if (!nav) return;
 
-  // El rol `usuario` solo puede consultar las citas: no se le ofrecen acciones
-  // para agendar ni archivar.
+  // Las acciones rápidas dependen de la matriz de permisos: agendar y
+  // archivar exigen escritura, y la campana exige ver notificaciones.
   const items = [
-    ...(esAdmin()
-      ? [
-          { id: "nueva", texto: "Nueva cita", ico: icono.mas(20), clase: "mi-principal" },
-          { id: "archivar", texto: "Archivar cita", ico: icono.archivo(19) },
-        ]
+    ...(puedeEditar("agenda", "nueva")
+      ? [{ id: "nueva", texto: "Nueva cita", ico: icono.mas(20), clase: "mi-principal" }]
       : []),
-    { id: "notificaciones", texto: "Notificaciones", ico: icono.campana(19) },
+    ...(puedeEditar("agenda", "archivar")
+      ? [{ id: "archivar", texto: "Archivar cita", ico: icono.archivo(19) }]
+      : []),
+    ...(puedeVer("notificaciones", "ver")
+      ? [{ id: "notificaciones", texto: "Notificaciones", ico: icono.campana(19) }]
+      : []),
     { id: "usuario", texto: "Usuario", ico: icono.usuario(19) },
   ];
 
@@ -52,9 +55,9 @@ export function pintarMenuInferior() {
   nav.querySelector("[data-mi='archivar']")?.addEventListener("click", () => {
     location.hash = "#/cita/nueva?archivar=1";
   });
-  nav.querySelector("[data-mi='notificaciones']").onclick = () => {
+  nav.querySelector("[data-mi='notificaciones']")?.addEventListener("click", () => {
     location.hash = "#/notificaciones";
-  };
+  });
   nav.querySelector("[data-mi='usuario']").onclick = abrirCuenta;
 
   escucharTeclado(nav);
@@ -95,6 +98,10 @@ function pintarBadge(nav, total) {
 export function refrescarBadgeNotificaciones() {
   const nav = $("#menu-inferior");
   if (!nav || !haySesion()) return;
+  if (!puedeVer("notificaciones", "ver")) {
+    pintarBadge(nav, 0);
+    return;
+  }
   get("/notificaciones/contador")
     .then((c) => pintarBadge(nav, Number(c.no_leidas) || 0))
     .catch(() => { /* sin conexión: se conserva el badge anterior */ });

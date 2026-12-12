@@ -18,17 +18,17 @@ import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./compo
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { mostrarExitoCita } from "../modal-exito.js?v=50";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
-import { esAdmin } from "../auth.js?v=52";
+import { puedeEditar } from "../permisos.js?v=1";
 
 const MAX_SERVICIOS = 3;
 
 export async function render(raiz, _params, query) {
-  // Agendar y archivar son acciones exclusivas de las administradoras.
+  // Agendar y archivar dependen de los permisos de la agenda.
   const archivar = query.get("archivar") === "1";
-  if (!esAdmin()) {
+  if (!puedeEditar("agenda", archivar ? "archivar" : "nueva")) {
     raiz.innerHTML = `
       <div class="vista-cab"><h1 class="vista-titulo">${archivar ? "Archivar cita" : "Nueva cita"}</h1></div>
-      <p class="error-txt">Solo las administradoras pueden agendar o archivar citas.</p>`;
+      <p class="error-txt">Tu cuenta no tiene permiso para ${archivar ? "archivar" : "agendar"} citas.</p>`;
     return;
   }
   const ayer = sumarDias(new Date(), -1);
@@ -41,6 +41,8 @@ export async function render(raiz, _params, query) {
     get("/configuracion/monedas").catch(() => null),
   ]);
   const tasaCup = Number(configMoneda?.tasa_cambio_cup || 0);
+  // Crear una clienta desde la agenda también depende de clientes/editar.
+  const puedeCrearCliente = puedeEditar("clientes", "editar");
 
   let clienteId = query.get("cliente") ? Number(query.get("cliente")) : null;
   let clienteNombre = query.get("nombre") || (clienteId ? clientes.find((c) => c.id === clienteId)?.nombre : null);
@@ -150,6 +152,7 @@ export async function render(raiz, _params, query) {
         <input class="input" id="buscar-clienta" placeholder="Buscar por nombre o teléfono" />
       </div>
       <div id="resultados-clienta"></div>
+      ${puedeCrearCliente ? `
       <button class="chip-enlace" id="nueva-clienta" type="button">＋ Crear clienta nueva</button>
       <form id="form-nueva-clienta" class="tarjeta oculto" style="margin-top:10px">
         <div class="campo">
@@ -171,7 +174,7 @@ export async function render(raiz, _params, query) {
           <button class="btn btn-contorno" type="button" id="nc-cancelar">Volver</button>
           <button class="btn btn-dorado" type="submit">Crear</button>
         </div>
-      </form>`;
+      </form>` : ""}`;
 
     $("#buscar-clienta").addEventListener("input", (e) => {
       clearTimeout(buscarTemporizador);
@@ -179,6 +182,7 @@ export async function render(raiz, _params, query) {
       buscarTemporizador = setTimeout(() => buscarClientas(texto), 300);
     });
 
+    if (!puedeCrearCliente) return;
     $("#nueva-clienta").onclick = () => $("#form-nueva-clienta").classList.toggle("oculto");
     $("#nc-cancelar").onclick = () => $("#form-nueva-clienta").classList.add("oculto");
     $("#form-nueva-clienta").onsubmit = async (e) => {

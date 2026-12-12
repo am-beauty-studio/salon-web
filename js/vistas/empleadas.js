@@ -3,6 +3,7 @@
 import { get } from "../api.js?v=49";
 import { $, escapeHtml, diasTxt } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
+import { puedeEditar } from "../permisos.js?v=1";
 
 export async function render(raiz) {
   const empleadas = await get("/empleados");
@@ -13,7 +14,7 @@ export async function render(raiz) {
     <div class="vista-cab">
       <span class="vista-ico">${icono.usuario(22)}</span>
       <h1 class="vista-titulo">Empleadas</h1>
-      <a class="chip-enlace" href="#/empleadas/nueva">＋ Nueva</a>
+      ${puedeEditar("empleadas", "editar") ? `<a class="chip-enlace" href="#/empleadas/nueva">＋ Nueva</a>` : ""}
     </div>
     <div class="buscador-fila">
       <div class="campo-ico" style="flex:1">

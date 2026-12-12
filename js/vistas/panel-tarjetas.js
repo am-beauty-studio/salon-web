@@ -8,6 +8,7 @@ import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=66";
 import { htmlDecoracion, htmlMedallones, iconosServicio } from "../tarjeta-visual.js?v=1";
+import { puedeEditar } from "../permisos.js?v=1";
 
 const e = escapeHtml;
 
@@ -56,11 +57,14 @@ export async function montar(raiz) {
   let pagina = 1;
   let ocupado = false;
 
+  const puedeTipos = puedeEditar("personal", "tipos");
+  const puedeEliminar = puedeEditar("personal", "operar");
+
   raiz.innerHTML = `
     <div class="panel-tabs" role="tablist" aria-label="Control de tarjetas de sellos">
       <button class="panel-tab activo" type="button" role="tab" data-ptab="clientes"
               aria-selected="true" aria-controls="ptab-clientes">Clientes con tarjetas</button>
-      <button class="panel-tab" type="button" role="tab" data-ptab="editar"
+      <button class="panel-tab ${puedeTipos ? "" : "oculto"}" type="button" role="tab" data-ptab="editar"
               aria-selected="false" aria-controls="ptab-editar">Editar mis tarjetas</button>
     </div>
     <div id="ptab-clientes" role="tabpanel">
@@ -432,8 +436,8 @@ export async function montar(raiz) {
           <div class="pe-fila-acciones">
             ${telefono ? `<a class="btn btn-mini btn-contorno"
                href="#/personal?telefono=${encodeURIComponent(telefono)}">Ver tarjeta</a>` : ""}
-            <button class="btn btn-mini btn-rojo-contorno" type="button"
-                    data-eliminar="${id}">Eliminar</button>
+            ${puedeEliminar ? `<button class="btn btn-mini btn-rojo-contorno" type="button"
+                    data-eliminar="${id}">Eliminar</button>` : ""}
           </div>
         </article>`;
     }).join("")}</div>${totalPaginas > 1 ? htmlPaginacion(desde, visibles.length, totalPaginas) : ""}`;
@@ -585,5 +589,5 @@ export async function montar(raiz) {
   clientesCargadas = true;
   tiposCargados = true;
   zonaCargando($("#pt-lista", raiz), "Cargando tarjetas…");
-  await Promise.all([cargarTarjetas(), cargarTipos()]);
+  await Promise.all([cargarTarjetas(), puedeTipos ? cargarTipos() : null]);
 }

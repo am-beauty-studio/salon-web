@@ -1,36 +1,38 @@
-﻿// Enrutador principal (equivalente al Stack de Expo Router en salon_app).
+// Enrutador principal (equivalente al Stack de Expo Router en salon_app).
 // Rutas por hash: #/agenda, #/cita/nueva, #/clientes/3, etc.
 
-import { $, esperar, soltar } from "./util.js?v=57";
+import { $, aviso, esperar, soltar } from "./util.js?v=57";
 import {
-  haySesion, esAdmin, esSuperadmin, usuario, cerrarSesion, restaurarSesion,
+  haySesion, esSuperadmin, usuario, cerrarSesion, restaurarSesion,
   iniciarPresencia,
 } from "./auth.js?v=52";
+import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=1";
 import { icono } from "./iconos.js?v=66";
-import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=58";
+import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=60";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=63";
-import { render as vistaAgenda } from "./vistas/agenda.js?v=64";
-import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=63";
-import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=85";
-import { render as vistaClientes } from "./vistas/clientes.js?v=52";
-import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=64";
-import { render as vistaServicios } from "./vistas/servicios.js?v=64";
-import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=54";
-import { render as vistaProductos } from "./vistas/productos.js?v=70";
-import { render as vistaProductoForm } from "./vistas/producto-form.js?v=75";
-import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=55";
-import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=52";
+import { render as vistaAgenda } from "./vistas/agenda.js?v=65";
+import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=64";
+import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=86";
+import { render as vistaClientes } from "./vistas/clientes.js?v=53";
+import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=65";
+import { render as vistaServicios } from "./vistas/servicios.js?v=65";
+import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=55";
+import { render as vistaProductos } from "./vistas/productos.js?v=71";
+import { render as vistaProductoForm } from "./vistas/producto-form.js?v=76";
+import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=56";
+import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=53";
 import { render as vistaGanancias } from "./vistas/ganancias.js?v=86";
 import { render as vistaCierre } from "./vistas/cierre.js?v=8";
 import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=86";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
-import { render as vistaPanel } from "./vistas/panel.js?v=42";
-import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=67";
-import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=24";
+import { render as vistaPanel } from "./vistas/panel.js?v=44";
+import { render as vistaPermisos } from "./vistas/permisos.js?v=1";
+import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=69";
+import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=25";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
 const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";
@@ -38,63 +40,81 @@ const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";
 const RUTAS = [
   { patron: /^\/login$/, vista: vistaLogin, publica: true, sinCabecera: true },
   // "/" y "/agenda" son la misma pantalla (la principal).
-  { patron: /^\/(agenda)?$/, vista: vistaAgenda },
-  // Agendar y archivar citas es exclusivo de las administradoras.
-  { patron: /^\/cita\/nueva$/, vista: vistaCitaNueva, soloAdmin: true },
-  { patron: /^\/cita\/(\d+)$/, vista: vistaCitaDetalle, params: ["id"] },
-  { patron: /^\/notificaciones$/, vista: vistaNotificaciones },
-  { patron: /^\/clientes$/, vista: vistaClientes },
-  { patron: /^\/clientes\/nueva$/, vista: vistaClienteFicha, modo: "nueva" },
-  { patron: /^\/clientes\/(\d+)$/, vista: vistaClienteFicha, params: ["id"] },
-  { patron: /^\/personal$/, vista: vistaTarjetasSellos, soloAdmin: true },
-  { patron: /^\/servicios$/, vista: vistaServicios, soloAdmin: true },
-  { patron: /^\/servicios\/nuevo$/, vista: vistaServicioForm, soloAdmin: true, modo: "nuevo" },
-  { patron: /^\/servicios\/(\d+)$/, vista: vistaServicioForm, soloAdmin: true, params: ["id"] },
-  { patron: /^\/productos$/, vista: vistaProductos, soloAdmin: true },
-  { patron: /^\/productos\/nuevo$/, vista: vistaProductoForm, soloAdmin: true, modo: "nuevo" },
-  { patron: /^\/productos\/(\d+)$/, vista: vistaProductoForm, soloAdmin: true, params: ["id"] },
-  { patron: /^\/empleadas$/, vista: vistaEmpleadas, soloAdmin: true },
-  { patron: /^\/empleadas\/nueva$/, vista: vistaEmpleadaForm, soloAdmin: true, modo: "nueva" },
-  { patron: /^\/empleadas\/(\d+)$/, vista: vistaEmpleadaForm, soloAdmin: true, params: ["id"] },
-  { patron: /^\/ganancias$/, vista: vistaGanancias, soloAdmin: true },
-  { patron: /^\/cierre$/, vista: vistaCierre, soloAdmin: true },
-  { patron: /^\/estadisticas$/, vista: vistaEstadisticas, soloAdmin: true },
-  { patron: /^\/panel$/, vista: vistaPanel, soloAdmin: true },
+  { patron: /^\/(agenda)?$/, vista: vistaAgenda, acceso: ["agenda", "ver"] },
+  // Agendar y archivar citas se controla desde la matriz de permisos.
+  { patron: /^\/cita\/nueva$/, vista: vistaCitaNueva, acceso: ["agenda", "nueva", 2] },
+  { patron: /^\/cita\/(\d+)$/, vista: vistaCitaDetalle, params: ["id"], acceso: ["agenda", "ver"] },
+  { patron: /^\/notificaciones$/, vista: vistaNotificaciones, acceso: ["notificaciones", "ver"] },
+  { patron: /^\/clientes$/, vista: vistaClientes, acceso: ["clientes", "ver"] },
+  { patron: /^\/clientes\/nueva$/, vista: vistaClienteFicha, modo: "nueva", acceso: ["clientes", "editar", 2] },
+  { patron: /^\/clientes\/(\d+)$/, vista: vistaClienteFicha, params: ["id"], acceso: ["clientes", "ver"] },
+  { patron: /^\/personal$/, vista: vistaTarjetasSellos, acceso: ["personal", "ver"] },
+  { patron: /^\/servicios$/, vista: vistaServicios, acceso: ["servicios", "ver"] },
+  { patron: /^\/servicios\/nuevo$/, vista: vistaServicioForm, modo: "nuevo", acceso: ["servicios", "editar", 2] },
+  { patron: /^\/servicios\/(\d+)$/, vista: vistaServicioForm, params: ["id"], acceso: ["servicios", "ver"] },
+  { patron: /^\/productos$/, vista: vistaProductos, acceso: ["productos", "ver"] },
+  { patron: /^\/productos\/nuevo$/, vista: vistaProductoForm, modo: "nuevo", acceso: ["productos", "editar", 2] },
+  { patron: /^\/productos\/(\d+)$/, vista: vistaProductoForm, params: ["id"], acceso: ["productos", "ver"] },
+  { patron: /^\/empleadas$/, vista: vistaEmpleadas, acceso: ["empleadas", "ver"] },
+  { patron: /^\/empleadas\/nueva$/, vista: vistaEmpleadaForm, modo: "nueva", acceso: ["empleadas", "editar", 2] },
+  { patron: /^\/empleadas\/(\d+)$/, vista: vistaEmpleadaForm, params: ["id"], acceso: ["empleadas", "ver"] },
+  { patron: /^\/ganancias$/, vista: vistaGanancias, acceso: ["ganancias", "ver"] },
+  { patron: /^\/cierre$/, vista: vistaCierre, acceso: ["cierre", "ver"] },
+  { patron: /^\/estadisticas$/, vista: vistaEstadisticas, acceso: ["estadisticas", "ver"] },
+  { patron: /^\/panel$/, vista: vistaPanel, acceso: ["panel"] },
+  { patron: /^\/permisos$/, vista: vistaPermisos, soloSuperadmin: true },
   { patron: /^\/usuarios$/, vista: vistaUsuarios, soloSuperadmin: true },
   { patron: /^\/usuarios\/nuevo$/, vista: vistaUsuarioForm, soloSuperadmin: true, modo: "nuevo" },
   { patron: /^\/usuarios\/(\d+)$/, vista: vistaUsuarioForm, soloSuperadmin: true, params: ["id"] },
 ];
 
+// Página de inicio permitida: se usa cuando falta permiso para la ruta pedida
+// (por ejemplo, abrir el formulario de un servicio en solo lectura).
+function permiteRuta(acceso) {
+  if (!acceso) return true;
+  const [seccion, subseccion, requerido] = acceso;
+  if (subseccion === undefined) return verSeccion(seccion);
+  return nivel(seccion, subseccion) >= (requerido ?? 1);
+}
+
+// Primera pantalla permitida (misma regla que js/permisos.js).
+function rutaInicial() {
+  return primeraRuta();
+}
+
 // Barra superior: SOLO estas cuatro operaciones.
 const CHIPS = [
-  { hash: "#/agenda", texto: "Agenda", ico: icono.calendario() },
-  { hash: "#/clientes", texto: "Clientes", ico: icono.personas() },
-  { hash: "#/empleadas", texto: "Empleadas", admin: true, ico: icono.usuario() },
-  { hash: "#/panel", texto: "Panel de control", admin: true, ico: icono.escudo() },
+  { hash: "#/agenda", texto: "Agenda", ico: icono.calendario(), permiso: ["agenda", "ver"] },
+  { hash: "#/clientes", texto: "Clientes", ico: icono.personas(), permiso: ["clientes", "ver"] },
+  { hash: "#/empleadas", texto: "Empleadas", ico: icono.usuario(), permiso: ["empleadas", "ver"] },
+  { hash: "#/panel", texto: "Panel de control", ico: icono.escudo(), permiso: ["panel"] },
 ];
 
 // Resto de secciones de administración, dentro del menú plegable.
 const PLEGABLE = [
-  { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta() },
-  { hash: "#/productos", texto: "Productos", ico: icono.caja() },
-  { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico() },
-  { hash: "#/estadisticas", texto: "Estadísticas", ico: icono.estadisticas() },
-  { hash: "#/cierre", texto: "Cierre", ico: icono.lista() },
-  { hash: "#/personal", texto: "Tarjetas de sellos", ico: icono.tarjeta() },
+  { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta(), permiso: ["servicios", "ver"] },
+  { hash: "#/productos", texto: "Productos", ico: icono.caja(), permiso: ["productos", "ver"] },
+  { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico(), permiso: ["ganancias", "ver"] },
+  { hash: "#/estadisticas", texto: "Estadísticas", ico: icono.estadisticas(), permiso: ["estadisticas", "ver"] },
+  { hash: "#/cierre", texto: "Cierre", ico: icono.lista(), permiso: ["cierre", "ver"] },
+  { hash: "#/personal", texto: "Tarjetas de sellos", ico: icono.tarjeta(), permiso: ["personal", "ver"] },
 ];
 
 function pintarNav() {
-  const chips = CHIPS.filter((c) => (!c.admin || esAdmin()) && (!c.superadmin || esSuperadmin()));
+  const chips = CHIPS.filter((c) =>
+    (!c.permiso || permiteRuta(c.permiso)) &&
+    (!c.superadmin || esSuperadmin())
+  );
   $("#nav-chips").innerHTML = chips
     .map((c) => `<a class="chip" href="${c.hash}">${c.ico}${c.texto}</a>`)
     .join("");
 
-  // El menú plegable solo existe para administradoras (todas sus rutas son admin).
+  // El menú plegable solo aparece si la cuenta tiene alguna sección dentro.
   const btnMenu = $("#btn-menu");
-  const esAdminSesion = esAdmin();
-  btnMenu.classList.toggle("oculto", !esAdminSesion);
-  if (esAdminSesion) {
-    $("#menu-plegable-items").innerHTML = PLEGABLE
+  const plegables = PLEGABLE.filter((c) => !c.permiso || permiteRuta(c.permiso));
+  btnMenu.classList.toggle("oculto", plegables.length === 0);
+  if (plegables.length) {
+    $("#menu-plegable-items").innerHTML = plegables
       .map((c) => `<a class="chip" href="${c.hash}">${c.ico}${c.texto}</a>`)
       .join("");
   } else {
@@ -143,8 +163,10 @@ async function navegar() {
     location.hash = "#/login";
     return;
   }
+  // Permisos efectivos (se cachean; se refrescan al recargar o al reentrar).
+  if (haySesion()) await cargarPermisos();
   if (haySesion() && ruta === "/login") {
-    location.hash = "#/agenda";
+    location.hash = rutaInicial() || "#/agenda";
     return;
   }
 
@@ -163,7 +185,7 @@ async function navegar() {
   document.body.classList.toggle("en-login", coincidencia?.sinCabecera === true);
 
   if (!coincidencia) {
-    location.hash = haySesion() ? "#/agenda" : "#/login";
+    location.hash = haySesion() ? (rutaInicial() || "#/agenda") : "#/login";
     return;
   }
 
@@ -177,21 +199,39 @@ async function navegar() {
   marcarChipActiva(ruta);
   marcarMenuInferior(ruta);
 
-  if (coincidencia.soloAdmin && !esAdmin()) {
+  if (coincidencia.soloSuperadmin && !esSuperadmin()) {
     $("#app").innerHTML = `
       <div class="tarjeta"><p style="color:var(--muted)">
-        Esta sección es solo para administradoras.
+        Esta sección es solo para el superadministrador.
       </p></div>`;
     marcarChipActiva(ruta);
     terminarDespertar();
     return;
   }
 
-  if (coincidencia.soloSuperadmin && !esSuperadmin()) {
+  // Agendar y archivar comparten la misma pantalla (#/cita/nueva?archivar=1),
+  // así que el permiso exigido depende del parámetro de la URL.
+  let acceso = coincidencia.acceso;
+  if (ruta === "/cita/nueva") {
+    acceso = ["agenda", parametrosQuery.get("archivar") === "1" ? "archivar" : "nueva", 2];
+  }
+
+  if (!permiteRuta(acceso)) {
+    // Se manda a la primera pantalla realmente permitida. Así, si la cuenta
+    // perdió una sección pero conserva otra, no ve un aviso de bloqueo total.
+    const destino = rutaInicial();
+    if (destino && destino !== `#${ruta}`) {
+      aviso("Tu cuenta no tiene permiso para esa sección.", "error");
+      location.hash = destino;
+      return;
+    }
     $("#app").innerHTML = `
-      <div class="tarjeta"><p style="color:var(--muted)">
-        Esta sección es solo para el superadministrador.
-      </p></div>`;
+      <div class="tarjeta">
+        <p style="color:var(--muted)">
+          Tu cuenta todavía no tiene ninguna sección habilitada. Pídele al
+          superadministrador que active los permisos que necesitas.
+        </p>
+      </div>`;
     marcarChipActiva(ruta);
     terminarDespertar();
     return;
@@ -209,7 +249,7 @@ async function navegar() {
     $("#app").innerHTML = `
       <div class="tarjeta">
         <p class="error-txt">${e.message || "Ocurrió un error."}</p>
-        <div class="fila-btns"><a class="btn btn-contorno" href="#/agenda">Volver a la agenda</a></div>
+        <div class="fila-btns"><a class="btn btn-contorno" href="${rutaInicial() || "#/agenda"}">Volver al inicio</a></div>
       </div>`;
   } finally {
     soltar();

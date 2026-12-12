@@ -6,7 +6,7 @@ import {
   esHoy, hora, usd, importe, etiquetaMoneda, normalizarMoneda, textoSubtipo,
   badgeCita, nombreCorto, esReprogramada,
 } from "../util.js?v=57";
-import { esAdmin } from "../auth.js?v=52";
+import { puedeEditar } from "../permisos.js?v=1";
 import { icono } from "../iconos.js?v=65";
 import { abrirCalendario } from "./componentes.js?v=52";
 
@@ -200,7 +200,7 @@ export function tarjetaCita(c) {
         <span class="cita-linea">${icono.usuario(14)}<span>Con ${escapeHtml(c.empleado_nombre)}</span></span>
       </div>
       ${c.notas ? `<div class="cita-nota">“${escapeHtml(c.notas)}”</div>` : ""}
-      ${c.estado === "programada" && esAdmin() ? `
+      ${c.estado === "programada" && puedeEditar("agenda", "editar") ? `
         <div class="cita-btns">
           <button class="btn btn-completar" data-accion="completar" type="button">${icono.check(14)}Completar</button>
           <button class="btn btn-cancelar" data-accion="cancelar" type="button">${icono.equis(14)}Cancelar</button>

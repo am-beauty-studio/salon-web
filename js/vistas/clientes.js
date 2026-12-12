@@ -3,16 +3,18 @@
 import { get } from "../api.js?v=49";
 import { $, escapeHtml } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
+import { puedeEditar } from "../permisos.js?v=1";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";
 
 export async function render(raiz) {
   let temporizador = null;
+  const puedeCrear = puedeEditar("clientes", "editar");
 
   raiz.innerHTML = `
     <div class="vista-cab">
       <span class="vista-ico">${icono.personas(22)}</span>
       <h1 class="vista-titulo">Clientas</h1>
-      <a class="chip-enlace" id="btn-nueva-cliente" href="#/clientes/nueva">＋ Nueva</a>
+      ${puedeCrear ? `<a class="chip-enlace" id="btn-nueva-cliente" href="#/clientes/nueva">＋ Nueva</a>` : ""}
     </div>
     <div class="buscador-fila">
       <div class="campo-ico" style="flex:1">
@@ -21,8 +23,8 @@ export async function render(raiz) {
       </div>
     </div>
     <div id="lista"></div>
-    <a class="fab-nueva" id="fab-nueva-cliente" href="#/clientes/nueva"
-       aria-label="Nueva clienta" title="Nueva clienta">${icono.mas(24)}</a>`;
+    ${puedeCrear ? `<a class="fab-nueva" id="fab-nueva-cliente" href="#/clientes/nueva"
+       aria-label="Nueva clienta" title="Nueva clienta">${icono.mas(24)}</a>` : ""}`;
 
   async function cargar(texto = "") {
     const caja = $("#lista");

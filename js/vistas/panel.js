@@ -9,8 +9,9 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { montar as montarTarjetas } from "./panel-tarjetas.js?v=12";
+import { montar as montarTarjetas } from "./panel-tarjetas.js?v=13";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
+import { puedeEditar, puedeVer } from "../permisos.js?v=1";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {
@@ -231,6 +232,15 @@ let quitarCierrePicker = null;
 export async function render(raiz) {
   if (quitarCierrePicker) { quitarCierrePicker(); quitarCierrePicker = null; }
   const esSuper = esSuperadmin();
+  // Cada tarjeta del panel depende de una subsección de la matriz de permisos.
+  const verKpis = puedeVer("panel", "resumen");
+  const verRein = puedeVer("panel", "reinversion");
+  const editarRein = puedeEditar("panel", "reinversion");
+  const verMoneda = puedeVer("panel", "moneda");
+  const editarMoneda = puedeEditar("panel", "moneda");
+  const verTarjetas = puedeVer("personal", "ver");
+  const verCitas = puedeVer("panel", "citas");
+  const editarCitas = puedeEditar("panel", "citas");
   let resumen = null;
   let accesos = null;
   let configMoneda = null;
@@ -258,11 +268,11 @@ export async function render(raiz) {
         : "Resumen del salón, tasa de cambio e historial de citas completadas."}
     </p>
 
-    <div class="dash-kpis" id="panel-kpis">
+    <div class="dash-kpis ${verKpis ? "" : "oculto"}" id="panel-kpis">
       <div class="dash-vacio">Cargando resumen…</div>
     </div>
 
-    <div class="dash-card rein-control">
+    <div class="dash-card rein-control ${verRein ? "" : "oculto"}">
       <div class="dash-cab dash-cab-banda">
         <div class="dash-cab-titulo">
           <span class="dash-kpi-ico">${icono.dolar(19)}</span>
@@ -271,7 +281,7 @@ export async function render(raiz) {
             <p>Registra los usos del presupuesto y consulta su historial mensual.</p>
           </div>
         </div>
-        <button class="rein-add" id="rein-nueva" type="button"
+        <button class="rein-add ${editarRein ? "" : "oculto"}" id="rein-nueva" type="button"
           aria-label="Añadir una nueva reinversión" title="Nueva reinversión">
           ${icono.mas(21)}
         </button>
@@ -350,19 +360,20 @@ export async function render(raiz) {
       </div>
     </div>
 
-    <div class="dash-card panel-moneda-card">
+    <div class="dash-card panel-moneda-card ${verMoneda || editarRein ? "" : "oculto"}">
       <div class="panel-tabs" role="tablist" aria-label="Opciones de moneda">
-        <button class="panel-tab activo" type="button" role="tab" data-tab-moneda="tasa"
-          aria-selected="true" aria-controls="panel-tab-tasa">
+        <button class="panel-tab ${verMoneda ? "activo" : ""}" type="button" role="tab" data-tab-moneda="tasa"
+          aria-selected="${verMoneda ? "true" : "false"}" aria-controls="panel-tab-tasa">
           ${icono.dolar(15)} Tasa de cambio
         </button>
-        <button class="panel-tab" type="button" role="tab" data-tab-moneda="cambio"
-          aria-selected="false" aria-controls="panel-tab-cambio">
+        <button class="panel-tab ${!verMoneda && editarRein ? "activo" : ""} ${editarRein ? "" : "oculto"}"
+          type="button" role="tab" data-tab-moneda="cambio"
+          aria-selected="${!verMoneda && editarRein ? "true" : "false"}" aria-controls="panel-tab-cambio">
           ${icono.repetir(15)} Cambiar dinero
         </button>
       </div>
 
-      <div id="panel-tab-tasa" role="tabpanel">
+      <div id="panel-tab-tasa" class="${verMoneda ? "" : "oculto"}" role="tabpanel">
         <div class="dash-cab">
           <div>
             <h2>Tasa de cambio USD → CUP</h2>
@@ -376,7 +387,7 @@ export async function render(raiz) {
             <input class="input" id="panel-tasa" type="number" inputmode="decimal"
               min="0.0001" step="0.0001" required />
           </div>
-          <button class="btn btn-dorado" id="panel-tasa-guardar" type="submit">
+          <button class="btn btn-dorado ${editarMoneda ? "" : "oculto"}" id="panel-tasa-guardar" type="submit">
             ${icono.dolar(15)} Guardar tasa
           </button>
         </form>
@@ -385,7 +396,7 @@ export async function render(raiz) {
         </p>
       </div>
 
-      <div id="panel-tab-cambio" class="oculto" role="tabpanel">
+      <div id="panel-tab-cambio" class="${verMoneda ? "oculto" : ""}" role="tabpanel">
         <div class="dash-cab">
           <div>
             <h2>Cambiar dinero del presupuesto</h2>
@@ -415,7 +426,7 @@ export async function render(raiz) {
       </div>
     </div>
 
-    <div class="dash-card">
+    <div class="dash-card ${verTarjetas ? "" : "oculto"}">
       <div class="dash-cab dash-cab-banda">
         <div class="dash-cab-titulo">
           <span class="dash-kpi-ico">${icono.tarjeta(19)}</span>
@@ -450,9 +461,24 @@ export async function render(raiz) {
       <div id="panel-accesos">
         <div class="dash-vacio">Cargando accesos…</div>
       </div>
-    </div>` : ""}
+    </div>
 
     <div class="dash-card">
+      <div class="dash-cab dash-cab-banda">
+        <div class="dash-cab-titulo">
+          <span class="dash-kpi-ico">${icono.escudo(19)}</span>
+          <div>
+            <h2>Permisos de secciones</h2>
+            <p>Decide qué puede ver y modificar cada rol dentro de la aplicación.</p>
+          </div>
+        </div>
+        <a class="btn btn-mini btn-contorno" href="#/permisos">
+          ${icono.ajustes(14)} Configurar permisos
+        </a>
+      </div>
+    </div>` : ""}
+
+    <div class="dash-card ${verCitas ? "" : "oculto"}">
       <div class="dash-cab dash-cab-banda">
         <div class="dash-cab-titulo">
           <span class="dash-kpi-ico">${icono.lupa(19)}</span>
@@ -545,6 +571,8 @@ export async function render(raiz) {
   const $cambioError = $("#cambio-error");
   const $cambioGuardar = $("#cambio-guardar");
   const $direccionesCambio = $$("[data-direccion]");
+
+  if (!editarMoneda) $tasaInput.disabled = true;
 
   // Pinta el periodo inicial (mes/año actuales) antes de que lleguen los datos.
   sincronizarPicker();
@@ -754,10 +782,10 @@ export async function render(raiz) {
                   )}</strong><small>${r.moneda}</small>
                 </td>
                 <td class="accion">
-                  <button class="rein-eliminar" type="button" data-rein-eliminar="${r.id}"
+                  ${editarRein ? `<button class="rein-eliminar" type="button" data-rein-eliminar="${r.id}"
                     aria-label="Eliminar ${escapeHtml(r.concepto)}" title="Eliminar movimiento">
                     ${icono.papelera(14)}
-                  </button>
+                  </button>` : ""}
                 </td>
               </tr>`;
             }).join("")}
@@ -928,7 +956,7 @@ export async function render(raiz) {
             Etiqueta generada por <b>${escapeHtml(usuarioEtiqueta(c))}</b>
           </span>
         </span>
-        <span class="panel-cita-acciones">
+        ${editarCitas ? `<span class="panel-cita-acciones">
           ${c.estado === "completada" ? `
             <button class="btn btn-mini btn-suave-ok" type="button" data-reabrir="${c.id}">
               ${icono.repetir(14)} Reabrir
@@ -936,7 +964,7 @@ export async function render(raiz) {
           <button class="btn btn-mini btn-suave-peligro" type="button" data-eliminar="${c.id}">
             ${icono.papelera(14)} Eliminar
           </button>
-        </span>
+        </span>` : ""}
       </div>`).join("");
 
     $citas.querySelectorAll("[data-reabrir]").forEach((boton) => {
@@ -982,11 +1010,11 @@ export async function render(raiz) {
 
   async function cargar() {
     await Promise.all([
-      cargarResumen(),
-      cargarMoneda(),
-      cargarReinversiones(),
+      verKpis || verRein ? cargarResumen() : null,
+      verMoneda || editarRein ? cargarMoneda() : null,
+      verRein ? cargarReinversiones() : null,
       esSuper ? cargarAccesos() : null,
-      buscado ? buscarCitas() : null,
+      buscado && verCitas ? buscarCitas() : null,
     ]);
   }
 
@@ -1404,5 +1432,5 @@ export async function render(raiz) {
     // tarjeta conserva su propio estado.
     aviso(error?.message || "No se pudieron cargar los datos del panel.", "error");
   }
-  montarTarjetas($("#panel-tarjetas"));
+  if (verTarjetas) montarTarjetas($("#panel-tarjetas"));
 }

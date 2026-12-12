@@ -3,9 +3,10 @@
 
 import { get, patch, del } from "../api.js?v=49";
 import { esAdmin } from "../auth.js?v=52";
+import { puedeEditar } from "../permisos.js?v=1";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=58";
+import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=60";
 import { $, aviso, escapeHtml } from "../util.js?v=57";
 
 const ICONO_TIPO = {
@@ -205,8 +206,8 @@ async function pintar(raiz) {
 
   const sinNada = !stock.length && !notificaciones.length;
   const ajustesVisibles = AJUSTES.filter((a) => !a.soloAdmin || esAdmin());
-  // Borrar avisos es exclusivo de las administradoras.
-  const puedeBorrar = esAdmin();
+  // Eliminar avisos depende del permiso de gestión de notificaciones.
+  const puedeBorrar = puedeEditar("notificaciones", "gestionar");
 
   const vacio = ocultas
     ? `

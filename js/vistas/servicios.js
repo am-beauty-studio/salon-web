@@ -3,6 +3,7 @@
 import { get } from "../api.js?v=49";
 import { $, categoriasDe, escapeHtml, mostrarCategoria, usd, compararCategorias, colorCategoria, colorCategoriaCabecera, textoSubtipo } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=65";
+import { puedeEditar } from "../permisos.js?v=1";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";
 
 /** Duración compacta para el catálogo: "45m", "1h", "1h 30m". */
@@ -18,6 +19,7 @@ function duracionCorta(min) {
 export async function render(raiz) {
   const [servicios, empleados] = await Promise.all([get("/servicios"), get("/empleados")]);
   const nombresPorId = new Map((empleados || []).map((e) => [e.id, e.nombre]));
+  const puedeCrear = puedeEditar("servicios", "editar");
   let mostrarInactivos = false;
   let textoBusqueda = "";
 
@@ -25,7 +27,7 @@ export async function render(raiz) {
     <div class="vista-cab">
       <span class="vista-ico">${icono.etiqueta(22)}</span>
       <h1 class="vista-titulo">Servicios</h1>
-      <a class="chip-enlace" id="btn-nuevo-servicio" href="#/servicios/nuevo">＋ Nuevo</a>
+      ${puedeCrear ? `<a class="chip-enlace" id="btn-nuevo-servicio" href="#/servicios/nuevo">＋ Nuevo</a>` : ""}
     </div>
     <div class="buscador-fila">
       <div class="campo-ico" style="flex:1">
@@ -38,8 +40,8 @@ export async function render(raiz) {
       <span class="contador" id="contador"></span>
     </div>
     <div id="lista"></div>
-    <a class="fab-nueva" id="fab-nuevo-servicio" href="#/servicios/nuevo"
-       aria-label="Nuevo servicio" title="Nuevo servicio">${icono.mas(24)}</a>`;
+    ${puedeCrear ? `<a class="fab-nueva" id="fab-nuevo-servicio" href="#/servicios/nuevo"
+       aria-label="Nuevo servicio" title="Nuevo servicio">${icono.mas(24)}</a>` : ""}`;
 
   $("#chip-inactivos").onclick = () => {
     mostrarInactivos = !mostrarInactivos;
@@ -89,9 +91,9 @@ export async function render(raiz) {
           <div class="grupo-cat-cab" style="background:${fondoOscuro}">
             ${ico ? `<img class="cat-ico" src="${ico}" alt="" />` : ""}
             <span class="grupo-cat-titulo">${escapeHtml(mostrarCategoria(cat))}</span>
-            <a class="grupo-cat-add" href="#/servicios/nuevo?categoria=${encodeURIComponent(cat)}"
+            ${puedeCrear ? `<a class="grupo-cat-add" href="#/servicios/nuevo?categoria=${encodeURIComponent(cat)}"
                title="Añadir servicio a ${escapeHtml(mostrarCategoria(cat))}"
-               aria-label="Añadir servicio a ${escapeHtml(mostrarCategoria(cat))}">${icono.mas(14)}</a>
+               aria-label="Añadir servicio a ${escapeHtml(mostrarCategoria(cat))}">${icono.mas(14)}</a>` : ""}
             <span class="grupo-cat-chip">${lista.length}</span>
           </div>
           <div class="cat-cuerpo-lista">
