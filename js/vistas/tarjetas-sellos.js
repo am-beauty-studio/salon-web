@@ -596,7 +596,7 @@ export async function render(raiz, params, query) {
             <span class="tj-estado" style="margin-top:8px">${e(estado)}</span>
           </div>
           <div class="tj-cab-acciones">
-            ${puedeOperar ? `<button class="tj-mas" type="button" data-tj-menu aria-label="Más opciones de la tarjeta">${icono.ajustes(16)}</button>` : ""}
+            ${puedeOperar || detalles.length ? `<button class="tj-mas" type="button" data-tj-menu aria-label="Más opciones de la tarjeta">${icono.ajustes(16)}</button>` : ""}
             ${htmlMedallones(iconos)}
           </div>
         </div>
@@ -804,15 +804,17 @@ export async function render(raiz, params, query) {
         };
       }
 
-      // ⋯ Opciones: historial y eliminar
+      // ⋯ Opciones: historial y eliminar. En solo lectura el menú queda solo
+      // con el historial, que es una consulta.
       const botonMenu = art.querySelector("[data-tj-menu]");
       if (botonMenu) botonMenu.onclick = () => {
         abrir("Opciones", `
           <div class="tj-pop-menu">
-            ${tarjeta.estado === "canjeada" ? "" : `
+            ${!puedeOperar || tarjeta.estado === "canjeada" ? "" : `
               <button class="btn btn-contorno" type="button" data-tj-cambiar-premio>${icono.lapiz(15)}Cambiar premio</button>`}
             <button class="btn btn-contorno" type="button" data-tj-historial ${detalles.length ? "" : "disabled data-deshabilitado=\"true\""}>${icono.reloj(15)}Historial de sellos (${e(detalles.length)})</button>
-            <button class="btn btn-rojo-contorno" type="button" data-tj-eliminar>${icono.papelera(15)}Eliminar tarjeta</button>
+            ${puedeOperar ? `
+              <button class="btn btn-rojo-contorno" type="button" data-tj-eliminar>${icono.papelera(15)}Eliminar tarjeta</button>` : ""}
           </div>`);
         const cambiarPremio = q("[data-tj-cambiar-premio]");
         if (cambiarPremio) cambiarPremio.onclick = abrirPremio;
@@ -826,7 +828,9 @@ export async function render(raiz, params, query) {
                 ${sello.anulado_en ? `<span>Anulado: ${e(fechaHora(sello.anulado_en))}${sello.motivo_anulacion ? ` · ${e(sello.motivo_anulacion)}` : ""}</span>` : ""}
               </div>`).join("")}</div>`);
         }
-        q("[data-tj-eliminar]").onclick = async () => {
+        const eliminar = q("[data-tj-eliminar]");
+        if (!eliminar) return;
+        eliminar.onclick = async () => {
           const sellos = Math.max(0, Number(tarjeta.sellos) || 0);
           if (!(await confirmar("Eliminar tarjeta",
             `Se borrarán definitivamente «${tarjeta.nombre || "esta tarjeta"}» y sus ${sellos} sello(s), junto con su historial. Esta acción no se puede deshacer.`,
