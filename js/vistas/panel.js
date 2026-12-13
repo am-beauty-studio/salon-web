@@ -9,7 +9,7 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { montar as montarTarjetas } from "./panel-tarjetas.js?v=14";
+import { montar as montarTarjetas } from "./panel-tarjetas.js?v=15";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
 import { puedeEditar, puedeVer } from "../permisos.js?v=2";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
@@ -239,6 +239,7 @@ export async function render(raiz) {
   const verMoneda = puedeVer("panel", "moneda");
   const editarMoneda = puedeEditar("panel", "moneda");
   const verTarjetas = puedeVer("panel", "tarjetas");
+  const editarTarjetas = puedeEditar("panel", "tarjetas") && puedeEditar("personal", "tipos");
   const verCitas = puedeVer("panel", "citas");
   const editarCitas = puedeEditar("panel", "citas");
   let resumen = null;
@@ -432,7 +433,9 @@ export async function render(raiz) {
           <span class="dash-kpi-ico">${icono.tarjeta(19)}</span>
           <div>
             <h2>Control de tarjetas de sellos</h2>
-            <p>Revisa las tarjetas de tus clientas y edita premios, sellos y catálogo.</p>
+            <p>${editarTarjetas
+              ? "Revisa las tarjetas de tus clientas y edita premios, sellos y catálogo."
+              : "Revisa las tarjetas de tus clientas y el catálogo del salón."}</p>
           </div>
         </div>
       </div>

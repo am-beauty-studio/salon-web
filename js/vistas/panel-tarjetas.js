@@ -3,6 +3,10 @@
 // y eliminación definitiva. Pestaña 2: editar el catálogo DIRECTAMENTE SOBRE
 // cada tarjeta (nombre, sellos, premio, símbolo, cubierta y si admite nuevas
 // activaciones), con la misma decoración que ve la clienta.
+//
+// Con solo lectura (nivel 1) la pestaña 2 se sigue mostrando, pero como vista
+// previa: nombre, sellos y premio se leen como texto y las acciones de edición
+// no se pintan, porque la API exige escritura en «personal/tipos».
 
 import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
@@ -67,8 +71,10 @@ export async function montar(raiz) {
     <div class="panel-tabs" role="tablist" aria-label="Control de tarjetas de sellos">
       <button class="panel-tab activo" type="button" role="tab" data-ptab="clientes"
               aria-selected="true" aria-controls="ptab-clientes">Clientes con tarjetas</button>
-      <button class="panel-tab ${puedeTipos ? "" : "oculto"}" type="button" role="tab" data-ptab="editar"
-              aria-selected="false" aria-controls="ptab-editar">Editar mis tarjetas</button>
+      <button class="panel-tab" type="button" role="tab" data-ptab="editar"
+              aria-selected="false" aria-controls="ptab-editar">${
+                puedeTipos ? "Editar mis tarjetas" : "Tarjetas de sellos"
+              }</button>
     </div>
     <div id="ptab-clientes" role="tabpanel">
       <div class="pt-filtros pe-filtros">
@@ -130,47 +136,60 @@ export async function montar(raiz) {
   }
 
   /** Tarjeta-formulario: todo se edita encima de la propia tarjeta. */
-  function htmlEditor(tipo, nueva = false) {
+  function htmlEditor(tipo, nueva = false, soloLectura = false) {
     const id = tipo.id;
     const iconos = iconosServicio(tipo);
     const meta = limitarMeta(tipo.meta);
     return `
-      <form class="tj tj-adm tj-edit ${tipo.activo ? "tj-activa" : "tj-retirada"}${nueva ? " pe-nueva" : ""}"
+      <form class="tj tj-adm tj-edit ${tipo.activo ? "tj-activa" : "tj-retirada"}${
+              nueva ? " pe-nueva" : ""}${soloLectura ? " solo-lectura" : ""}"
             data-tipo="${id}" ${nueva ? "id=\"pe-nueva-form\" hidden" : ""} autocomplete="off">
         ${htmlDecoracion(iconos)}
         <div class="tj-cab">
           <div class="tj-titulos">
             <p class="tj-etq">${nueva ? "NUEVA TARJETA DE SELLOS" : "TARJETA DE SELLOS"}</p>
+            ${soloLectura ? `
+            <div class="pe-campo pe-campo-nombre">
+              <span class="pe-nombre pe-nombre-texto">${e(tipo.nombre)}</span>
+            </div>` : `
             <label class="pe-campo pe-campo-nombre">
               <input class="pe-nombre" name="nombre" maxlength="100" required value="${e(tipo.nombre)}"
                      placeholder="Nombre (ej.: Gel semipermanente)" aria-label="Nombre de la tarjeta" />
               ${icono.lapiz(14)}
-            </label>
+            </label>`}
             <span class="tj-estado" data-pe="estado">${nueva ? "Nueva" : tipo.activo ? "Activa" : "Retirada"}</span>
           </div>
           <div class="tj-cab-acciones" data-pe="medallones">${htmlMedallones(iconos)}</div>
         </div>
 
         <div class="tj-progreso pe-progreso">
+          ${soloLectura ? `
+          <span class="pe-paso pe-paso-texto">${meta}</span>` : `
           <div class="pe-paso">
             <button type="button" data-paso="-1" aria-label="Un sello menos">−</button>
             <input name="meta" type="number" min="1" max="20" value="${meta}" required aria-label="Sellos necesarios" />
             <button type="button" data-paso="1" aria-label="Un sello más">+</button>
-          </div>
+          </div>`}
           <span>sellos necesarios</span>
         </div>
         <div class="tj-sellos" data-pe="puntos" aria-hidden="true">${puntosVista(meta, tipo.icono, tipo.capa)}</div>
 
         <div class="tj-premio">
           <span class="tj-premio-icono" aria-hidden="true"></span>
+          ${soloLectura ? `
+          <div class="pe-campo pe-campo-premio">
+            <span class="tj-premio-etiqueta">PREMIO</span>
+            <span class="pe-premio pe-premio-texto">${e(tipo.premio)}</span>
+          </div>` : `
           <label class="pe-campo pe-campo-premio">
             <span class="tj-premio-etiqueta">PREMIO</span>
             <input class="pe-premio" name="premio" maxlength="200" required value="${e(tipo.premio)}"
                    placeholder="Ej.: Diseño de uñas de regalo" aria-label="Premio" />
             ${icono.lapiz(14)}
-          </label>
+          </label>`}
         </div>
 
+        ${soloLectura ? "" : `
         <div class="pe-pie">
           <button class="pe-chip" type="button" data-pe-sellos aria-expanded="false">${icono.capas(15)}Sellos</button>
           <label class="pe-interruptor" title="Permitir nuevas activaciones">
@@ -197,22 +216,30 @@ export async function montar(raiz) {
           <p class="pe-pop-t">Cubierta de los sellos pendientes</p>
           <div class="pe-muestras">${opcionesCubierta(`pt-capa-${id}`, tipo.capa || "")}</div>
           <button class="btn btn-mini btn-contorno" type="button" data-pe-cerrar>Listo</button>
-        </div>
+        </div>`}
       </form>`;
   }
 
   function pintarEditor() {
     const zona = $("#ptab-editar", raiz);
+    const soloLectura = !puedeTipos;
     zona.innerHTML = `
+      ${soloLectura
+        ? `<p class="nota-solo-lectura">Tu cuenta puede consultar las tarjetas, pero no modificarlas.</p>`
+        : ""}
       <div class="pe-barra">
-        <p class="nota pe-ayuda">Edita nombre, sellos y premio directamente sobre la tarjeta. Lo que ves es lo que verá la clienta.</p>
-        <button class="btn btn-mini btn-dorado" id="pt-nueva-abrir" type="button">${icono.mas(14)}Nueva tarjeta</button>
+        <p class="nota pe-ayuda">${soloLectura
+          ? "Así ve la clienta cada tarjeta del catálogo."
+          : "Edita nombre, sellos y premio directamente sobre la tarjeta. Lo que ves es lo que verá la clienta."}</p>
+        ${soloLectura ? "" : `<button class="btn btn-mini btn-dorado" id="pt-nueva-abrir" type="button">${icono.mas(14)}Nueva tarjeta</button>`}
       </div>
       <div class="pe-rejilla">
-        ${htmlEditor(TIPO_NUEVO, true)}
-        ${tipos.map((tipo) => htmlEditor(tipo)).join("")}
+        ${soloLectura ? "" : htmlEditor(TIPO_NUEVO, true)}
+        ${tipos.map((tipo) => htmlEditor(tipo, false, soloLectura)).join("")}
       </div>
       ${tipos.length ? "" : `<div class="dash-vacio">No hay tipos de tarjeta configurados.</div>`}`;
+
+    if (soloLectura) return;
 
     const formularioNuevo = $("#pe-nueva-form", raiz);
     $("#pt-nueva-abrir", raiz).onclick = () => {
@@ -592,5 +619,7 @@ export async function montar(raiz) {
   clientesCargadas = true;
   tiposCargados = true;
   zonaCargando($("#pt-lista", raiz), "Cargando tarjetas…");
-  await Promise.all([cargarTarjetas(), puedeTipos ? cargarTipos() : null]);
+  // El catálogo se carga siempre: en solo lectura alimenta el filtro y la
+  // vista previa de las tarjetas.
+  await Promise.all([cargarTarjetas(), cargarTipos()]);
 }

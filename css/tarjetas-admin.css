@@ -274,3 +274,21 @@
 
 .pe-fila .tj-barra > i { animation: none; min-width: 4px; background: linear-gradient(90deg, #e9b7c8, #ce7c94, #d9b55a); }
 .pe-fila .tj-barra { background: rgba(206, 124, 148, .2); }
+
+/* Solo lectura: la tarjeta se muestra tal como la ve la clienta. El nombre, el
+   premio y los sellos son texto (no campos), así que se leen completos y no
+   hay nada que enfocar ni enviar. */
+.tj-edit.solo-lectura .pe-campo { cursor: default; }
+.tj-edit.solo-lectura .pe-nombre-texto,
+.tj-edit.solo-lectura .pe-premio-texto {
+  display: block;
+  padding-right: 0;
+  overflow-wrap: anywhere;
+}
+.tj-edit.solo-lectura .pe-paso-texto {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tj-texto);
+  font: 800 18px inherit;
+}
