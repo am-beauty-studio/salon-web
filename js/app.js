@@ -6,33 +6,33 @@ import {
   haySesion, esSuperadmin, usuario, cerrarSesion, restaurarSesion,
   iniciarPresencia,
 } from "./auth.js?v=52";
-import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=1";
+import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=2";
 import { icono } from "./iconos.js?v=66";
-import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=60";
+import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=61";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=63";
-import { render as vistaAgenda } from "./vistas/agenda.js?v=65";
-import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=64";
-import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=86";
-import { render as vistaClientes } from "./vistas/clientes.js?v=53";
-import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=65";
-import { render as vistaServicios } from "./vistas/servicios.js?v=65";
-import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=55";
-import { render as vistaProductos } from "./vistas/productos.js?v=71";
-import { render as vistaProductoForm } from "./vistas/producto-form.js?v=76";
-import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=56";
-import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=53";
+import { render as vistaAgenda } from "./vistas/agenda.js?v=66";
+import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=65";
+import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=87";
+import { render as vistaClientes } from "./vistas/clientes.js?v=54";
+import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=66";
+import { render as vistaServicios } from "./vistas/servicios.js?v=66";
+import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=56";
+import { render as vistaProductos } from "./vistas/productos.js?v=72";
+import { render as vistaProductoForm } from "./vistas/producto-form.js?v=77";
+import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=57";
+import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=54";
 import { render as vistaGanancias } from "./vistas/ganancias.js?v=86";
 import { render as vistaCierre } from "./vistas/cierre.js?v=8";
 import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=86";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
-import { render as vistaPanel } from "./vistas/panel.js?v=44";
-import { render as vistaPermisos } from "./vistas/permisos.js?v=2";
-import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=69";
-import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=25";
+import { render as vistaPanel } from "./vistas/panel.js?v=46";
+import { render as vistaPermisos } from "./vistas/permisos.js?v=3";
+import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=70";
+import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=26";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
 const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";

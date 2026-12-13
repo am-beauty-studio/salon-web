@@ -2,11 +2,10 @@
 // persistentes de citas nuevas, reprogramadas y canceladas.
 
 import { get, patch, del } from "../api.js?v=49";
-import { esAdmin } from "../auth.js?v=52";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar, puedeVer } from "../permisos.js?v=2";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=60";
+import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=61";
 import { $, aviso, escapeHtml } from "../util.js?v=57";
 
 const ICONO_TIPO = {
@@ -27,7 +26,6 @@ const AJUSTES = [
     clave: "stock_bajo",
     titulo: "Stock bajo o agotado",
     detalle: "Productos en su mínimo, para reponer a tiempo.",
-    soloAdmin: true,
   },
   {
     clave: "cita_nueva",
@@ -53,7 +51,6 @@ const AJUSTES = [
     clave: "cita_pendiente",
     titulo: "Citas sin completar",
     detalle: "Recordatorio de citas de días pasados que siguen programadas.",
-    soloAdmin: true,
   },
   {
     clave: "cita_adicional",
@@ -64,19 +61,16 @@ const AJUSTES = [
     clave: "tarjeta_solicitud",
     titulo: "Solicitudes de tarjetas",
     detalle: "Cuando una clienta pide su tarjeta desde el QR del estudio.",
-    soloAdmin: true,
   },
   {
     clave: "tarjeta_sello",
     titulo: "Sellos automáticos",
     detalle: "Mostrar avisos cuando se añaden sellos automáticamente por citas completadas.",
-    soloAdmin: true,
   },
   {
     clave: "tarjeta_completa",
     titulo: "Tarjetas completas",
     detalle: "Cuando una clienta completa su tarjeta y el premio queda listo para canjear.",
-    soloAdmin: true,
   },
 ];
 
@@ -205,7 +199,9 @@ async function pintar(raiz) {
   ].filter(Boolean).join(" · ");
 
   const sinNada = !stock.length && !notificaciones.length;
-  const ajustesVisibles = AJUSTES.filter((a) => !a.soloAdmin || esAdmin());
+  const ajustesVisibles = AJUSTES.filter((a) =>
+    puedeVer("notificaciones", a.clave)
+  );
   // Eliminar avisos depende del permiso de gestión de notificaciones.
   const puedeBorrar = puedeEditar("notificaciones", "gestionar");
 

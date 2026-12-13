@@ -7,7 +7,7 @@ import {
   compararCategorias, mostrarCategoria, normalizarClave, textoSubtipo,
 } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=1";
+import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=2";
 
 function numero(valor, defecto = 0) {
   const texto = String(valor ?? "").trim().replace(",", ".");

@@ -5,7 +5,7 @@ import { del, get, put } from "./api.js?v=49";
 import {
   actualizarUsuario, cerrarSesion, esSuperadmin, haySesion, usuario,
 } from "./auth.js?v=52";
-import { puedeEditar, puedeVer } from "./permisos.js?v=1";
+import { puedeEditar, puedeVer } from "./permisos.js?v=2";
 import { icono } from "./iconos.js?v=65";
 import { $, aviso, escapeHtml } from "./util.js?v=57";
 

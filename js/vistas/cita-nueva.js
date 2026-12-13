@@ -18,7 +18,7 @@ import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./compo
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { mostrarExitoCita } from "../modal-exito.js?v=50";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;
 

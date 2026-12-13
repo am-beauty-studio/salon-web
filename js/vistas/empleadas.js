@@ -3,7 +3,7 @@
 import { get } from "../api.js?v=49";
 import { $, escapeHtml, diasTxt } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar } from "../permisos.js?v=2";
 
 export async function render(raiz) {
   const empleadas = await get("/empleados");

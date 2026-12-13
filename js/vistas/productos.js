@@ -7,7 +7,7 @@ import {
   colorCategoria, colorCategoriaCabecera,
 } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar } from "../permisos.js?v=2";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";
 
 /** "69.00" -> "69"; "0.350" -> "0.35" (sin ceros sobrantes). */

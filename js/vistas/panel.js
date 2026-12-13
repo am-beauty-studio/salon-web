@@ -9,9 +9,9 @@ import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
-import { montar as montarTarjetas } from "./panel-tarjetas.js?v=13";
+import { montar as montarTarjetas } from "./panel-tarjetas.js?v=14";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=5";
-import { puedeEditar, puedeVer } from "../permisos.js?v=1";
+import { puedeEditar, puedeVer } from "../permisos.js?v=2";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {
@@ -238,7 +238,7 @@ export async function render(raiz) {
   const editarRein = puedeEditar("panel", "reinversion");
   const verMoneda = puedeVer("panel", "moneda");
   const editarMoneda = puedeEditar("panel", "moneda");
-  const verTarjetas = puedeVer("personal", "ver");
+  const verTarjetas = puedeVer("panel", "tarjetas");
   const verCitas = puedeVer("panel", "citas");
   const editarCitas = puedeEditar("panel", "citas");
   let resumen = null;

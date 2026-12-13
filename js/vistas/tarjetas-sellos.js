@@ -8,7 +8,7 @@ import { icono } from "../iconos.js?v=66";
 import {
   CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,
 } from "../tarjeta-visual.js?v=1";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar } from "../permisos.js?v=2";
 import {
   compartirImagen, crearImagenTarjeta, descargarImagen, enviarNotificacionWhatsApp, liberarImagen,
 } from "../tarjeta-imagen.js?v=9";

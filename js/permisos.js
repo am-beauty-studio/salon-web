@@ -28,9 +28,13 @@ const POR_DEFECTO = {
     ganancias: { ver: 2 },
     estadisticas: { ver: 2 },
     cierre: { ver: 2 },
-    panel: { resumen: 2, reinversion: 2, moneda: 2, citas: 2, accesos: 0, peligro: 0 },
+    panel: { resumen: 2, reinversion: 2, moneda: 2, citas: 2, tarjetas: 2, accesos: 0, peligro: 0 },
     personal: { ver: 2, operar: 2, tipos: 2, solicitudes: 2 },
-    notificaciones: { ver: 2, gestionar: 2 },
+    notificaciones: {
+      ver: 2, gestionar: 2, cita_nueva: 2, cita_cambio: 2, cita_cancelacion: 2,
+      cita_archivada: 2, cita_adicional: 2, cita_pendiente: 2,
+      tarjeta_solicitud: 2, tarjeta_sello: 2, tarjeta_completa: 2, stock_bajo: 2,
+    },
   },
   usuario: {
     agenda: { ver: 1, nueva: 0, editar: 0, archivar: 0 },
@@ -41,9 +45,13 @@ const POR_DEFECTO = {
     ganancias: { ver: 0 },
     estadisticas: { ver: 0 },
     cierre: { ver: 0 },
-    panel: { resumen: 0, reinversion: 0, moneda: 0, citas: 0, accesos: 0, peligro: 0 },
+    panel: { resumen: 0, reinversion: 0, moneda: 0, citas: 0, tarjetas: 0, accesos: 0, peligro: 0 },
     personal: { ver: 0, operar: 0, tipos: 0, solicitudes: 0 },
-    notificaciones: { ver: 1, gestionar: 0 },
+    notificaciones: {
+      ver: 1, gestionar: 0, cita_nueva: 2, cita_cambio: 2, cita_cancelacion: 2,
+      cita_archivada: 2, cita_adicional: 2, cita_pendiente: 0,
+      tarjeta_solicitud: 0, tarjeta_sello: 0, tarjeta_completa: 0, stock_bajo: 0,
+    },
   },
 };
 

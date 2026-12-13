@@ -1,4 +1,4 @@
-﻿// Detalle de cita: ver, editar servicio/horario, completar o cancelar.
+// Detalle de cita: ver, editar servicio/horario, completar o cancelar.
 // Equivalente a src/app/cita/[id].tsx.
 
 import { get, patch } from "../api.js?v=49";
@@ -8,7 +8,7 @@ import {
   badgeCita, textoSubtipo, marcarReprogramadas, nombreCorto, esReprogramada,
   combinables, compatible, duracionTxt, mostrarCategoria, normalizarClave,
 } from "../util.js?v=57";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar } from "../permisos.js?v=2";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { mostrarExitoReprogramar } from "../modal-exito.js?v=50";

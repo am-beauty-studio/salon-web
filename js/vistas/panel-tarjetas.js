@@ -8,7 +8,7 @@ import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=66";
 import { htmlDecoracion, htmlMedallones, iconosServicio } from "../tarjeta-visual.js?v=1";
-import { puedeEditar } from "../permisos.js?v=1";
+import { puedeEditar, puedeVer } from "../permisos.js?v=2";
 
 const e = escapeHtml;
 
@@ -57,8 +57,11 @@ export async function montar(raiz) {
   let pagina = 1;
   let ocupado = false;
 
-  const puedeTipos = puedeEditar("personal", "tipos");
-  const puedeEliminar = puedeEditar("personal", "operar");
+  // El bloque del panel y sus acciones: «panel/tarjetas» decide si se ve y
+  // «personal/*» qué se puede modificar dentro.
+  const puedeTipos = puedeEditar("panel", "tarjetas") && puedeEditar("personal", "tipos");
+  const puedeEliminar = puedeEditar("panel", "tarjetas") && puedeEditar("personal", "operar");
+  const puedeAbrirPersonal = puedeVer("personal", "ver");
 
   raiz.innerHTML = `
     <div class="panel-tabs" role="tablist" aria-label="Control de tarjetas de sellos">
@@ -434,7 +437,7 @@ export async function montar(raiz) {
           </div>
           <span class="badge ${estado.badge}">${e(estado.texto)}</span>
           <div class="pe-fila-acciones">
-            ${telefono ? `<a class="btn btn-mini btn-contorno"
+            ${telefono && puedeAbrirPersonal ? `<a class="btn btn-mini btn-contorno"
                href="#/personal?telefono=${encodeURIComponent(telefono)}">Ver tarjeta</a>` : ""}
             ${puedeEliminar ? `<button class="btn btn-mini btn-rojo-contorno" type="button"
                     data-eliminar="${id}">Eliminar</button>` : ""}
