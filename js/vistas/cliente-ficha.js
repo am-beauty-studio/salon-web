@@ -8,6 +8,7 @@ import {
 } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
 import { puedeEditar } from "../permisos.js?v=2";
+import { textoPagoCita } from "../opciones-pago.js?v=1";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -226,6 +227,7 @@ export async function render(raiz, params) {
               <span class="hist-meta">
                 <span>${icono.reloj(12)}${hora(c.inicio)}</span>
                 <span>${icono.usuario(12)}${escapeHtml(c.empleado_nombre)}</span>
+                <span class="hist-pago">${icono.porcentaje(12)}${escapeHtml(textoPagoCita(c))}</span>
               </span>
             </span>
             <span class="hist-der">

@@ -16,8 +16,13 @@ import {
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { mostrarExitoCita } from "../modal-exito.js?v=50";
+import { mostrarExitoCita } from "../modal-exito.js?v=51";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
+import {
+  etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
+  selectorOpcionPago, conectarSelectorOpcionPago, resumenOpcionPago,
+  NOTA_INVENTARIO_OPCION_PAGO,
+} from "../opciones-pago.js?v=1";
 import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;
@@ -63,6 +68,8 @@ export async function render(raiz, _params, query) {
   // La clienta decide al final si paga en USD o en CUP. El catálogo sigue en
   // USD y la API guarda la tasa del día para calcular el importe en CUP.
   let moneda = "USD";
+  // Modalidad de pago común para la cita o reserva completa.
+  let opcionPago = "catalogo";
 
   raiz.innerHTML = `
     <div class="vista-cab"><h1 class="vista-titulo">${archivar ? "Archivar cita" : "Nueva cita"}</h1></div>
@@ -117,9 +124,10 @@ export async function render(raiz, _params, query) {
       <section class="stepper-item" id="paso6" role="listitem">
         <span class="stepper-circulo" aria-hidden="true">6</span>
         <div class="stepper-cuerpo">
-          <div class="stepper-etiqueta">Confirmar <span class="stepper-nota">moneda y notas</span></div>
+          <div class="stepper-etiqueta">Confirmar <span class="stepper-nota">pago, moneda y notas</span></div>
           <div class="paso-contenido">
             <div id="paso-reserva"></div>
+            <div id="paso-opcion-pago"></div>
             <div id="paso-moneda"></div>
             <div id="paso-notas"></div>
             <div id="resumen-final"></div>
@@ -540,17 +548,28 @@ export async function render(raiz, _params, query) {
     <textarea class="input" id="notas-cita" placeholder="Ej.: diseño floral, color rosa..."></textarea>`;
 
   // ---------- Resumen y botón ----------
+  function precioItem(it, opcion) {
+    const ex = it.extras.reduce((b, id) => {
+      const extra = servicios.find((x) => x.id === id);
+      return b + precioCobro(extra?.precio || 0, extra?.pct_trabajadora, opcion);
+    }, 0);
+    return precioCobro(it.servicio.precio, it.servicio.pct_trabajadora, opcion) + ex;
+  }
+
   function totales() {
     const todos = items.concat(draftComoItem());
     const duracion = todos.reduce((a, it) => {
       const ex = it.extras.reduce((b, id) => b + (servicios.find((x) => x.id === id)?.duracion_min || 0), 0);
       return a + it.servicio.duracion_min + ex;
     }, 0);
-    const precio = todos.reduce((a, it) => {
-      const ex = it.extras.reduce((b, id) => b + Number(servicios.find((x) => x.id === id)?.precio || 0), 0);
-      return a + Number(it.servicio.precio) + ex;
-    }, 0);
-    return { todos, duracion, precio };
+    const precioCatalogo = todos.reduce((a, it) => a + precioItem(it, "catalogo"), 0);
+    const precio = todos.reduce((a, it) => a + precioItem(it, opcionPago), 0);
+    return {
+      todos,
+      duracion,
+      precio: Math.round(precio * 100) / 100,
+      precioCatalogo: Math.round(precioCatalogo * 100) / 100,
+    };
   }
 
   // El borrador está completo solo si el servicio no exige subtipo o ya se
@@ -563,6 +582,22 @@ export async function render(raiz, _params, query) {
     return draftCompleto()
       ? [{ servicio, subtipo, extras: [...adicionales], empleadoId, slot }]
       : [];
+  }
+
+  // ---------- Opción de pago ----------
+  function pintarOpcionPago() {
+    const caja = $("#paso-opcion-pago");
+    if (!caja) return;
+    const { precio, precioCatalogo } = totales();
+    caja.innerHTML = `
+      <div class="paso-titulo">Opción de pago</div>
+      ${selectorOpcionPago(opcionPago)}
+      <p class="nota opcion-pago-resumen">${resumenOpcionPago(opcionPago, precioCatalogo, precio)}</p>
+      <p class="nota opcion-pago-inventario">${escapeHtml(NOTA_INVENTARIO_OPCION_PAGO)}</p>`;
+    conectarSelectorOpcionPago(caja, (nueva) => {
+      opcionPago = normalizarOpcionPago(nueva);
+      actualizar();
+    });
   }
 
   // ---------- Moneda de cobro ----------
@@ -644,7 +679,7 @@ export async function render(raiz, _params, query) {
   }
 
   function actualizar() {
-    const { todos, duracion, precio } = totales();
+    const { todos, duracion, precio, precioCatalogo } = totales();
     pintarStepper();
 
     // El botón de agregar otro servicio habilita solo con el borrador completo
@@ -661,11 +696,13 @@ export async function render(raiz, _params, query) {
     if (todos.length) {
       const totalCobro = convertirMoneda(precio, moneda, tasaCup);
       partes.push(`<div class="linea"><b>Total:</b> ${duracionTxt(duracion)} · ${importe(totalCobro, moneda)} ${etiquetaMoneda(moneda)}</div>`);
+      partes.push(`<div class="linea"><b>Pago:</b> ${escapeHtml(etiquetaOpcionPago(opcionPago))}${opcionPago !== "catalogo" && precioCatalogo > 0 ? ` · catálogo ${usd(precioCatalogo)} USD` : ""}</div>`);
       partes.push(`<div class="linea"><b>Fecha:</b> ${escapeHtml(etiqueta(fecha))}</div>`);
     }
     $("#resumen-final").innerHTML = partes.length
       ? `<div class="resumen-caja">${partes.join("")}</div>` : "";
 
+    pintarOpcionPago();
     pintarMoneda();
 
     $("#btn-agendar").disabled = agendando || !(clienteId && todos.length > 0);
@@ -678,7 +715,7 @@ export async function render(raiz, _params, query) {
 
   $("#btn-agendar").onclick = async () => {
     if (agendando) return;
-    const { todos, duracion, precio } = totales();
+    const { todos, duracion, precio, precioCatalogo } = totales();
     if (!clienteId || !todos.length) return;
     const error = $("#error-cita");
     error.classList.add("oculto");
@@ -689,6 +726,7 @@ export async function render(raiz, _params, query) {
       if (archivar) {
         await post("/citas/archivar", {
           cliente_id: clienteId,
+          opcion_pago: opcionPago,
           notas,
           items: todos.map((it) => ({
             empleado_id: it.empleadoId,
@@ -709,11 +747,13 @@ export async function render(raiz, _params, query) {
           subtipo: it.subtipo || null,
           inicio: it.slot.inicio,
           moneda,
+          opcion_pago: opcionPago,
           notas,
         });
       } else {
         await post("/citas/grupo", {
           cliente_id: clienteId,
+          opcion_pago: opcionPago,
           notas,
           items: todos.map((it) => ({
             empleado_id: it.empleadoId,
@@ -750,6 +790,8 @@ export async function render(raiz, _params, query) {
         total: precio,
         totalMoneda: convertirMoneda(precio, moneda, tasaCup),
         moneda,
+        opcionPago,
+        precioCatalogo,
         archivada: archivar,
       });
       location.hash = "#/agenda";

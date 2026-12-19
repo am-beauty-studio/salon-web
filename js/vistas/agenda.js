@@ -8,6 +8,7 @@ import {
 } from "../util.js?v=57";
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono } from "../iconos.js?v=65";
+import { textoPagoCita } from "../opciones-pago.js?v=1";
 import { abrirCalendario } from "./componentes.js?v=52";
 
 export async function render(raiz, params, query) {
@@ -198,6 +199,7 @@ export function tarjetaCita(c) {
         ${subtipoTxt ? `<span class="cita-linea cita-subtipo">${icono.capas(14)}<span>${escapeHtml(subtipoTxt)}</span></span>` : ""}
         ${adicionales.length ? `<span class="cita-linea cita-adicional">${icono.mas(14)}<span>${escapeHtml(adicionales.join(", "))}</span></span>` : ""}
         <span class="cita-linea">${icono.usuario(14)}<span>Con ${escapeHtml(c.empleado_nombre)}</span></span>
+        <span class="cita-linea cita-opcion">${icono.porcentaje(14)}<span>${escapeHtml(textoPagoCita(c))}</span></span>
       </div>
       ${c.notas ? `<div class="cita-nota">“${escapeHtml(c.notas)}”</div>` : ""}
       ${c.estado === "programada" && puedeEditar("agenda", "editar") ? `

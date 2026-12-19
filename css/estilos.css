@@ -2710,6 +2710,60 @@ body.en-login .app { padding-bottom: 16px; }
 }
 .radio-op.activo { border-color: var(--gold); background: rgba(206, 124, 148, .08); font-weight: 600; }
 
+/* ===== Opciones de pago de la cita ===== */
+.opciones-pago {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.opciones-pago .sel-card {
+  margin-bottom: 0;
+}
+.opcion-pago {
+  display: block;
+  padding: 11px 13px;
+}
+.opcion-pago.activo {
+  background: rgba(206, 124, 148, .08);
+}
+.opcion-pago-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.opcion-pago .sel-titulo,
+.opcion-pago .sel-meta {
+  display: block;
+}
+.opcion-pago .sel-meta {
+  line-height: 1.35;
+  margin-top: 3px;
+}
+.opcion-pago-marca {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+.opcion-pago-resumen {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.opcion-pago-resumen b { color: var(--gold-dark); }
+.opcion-pago-inventario {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .resumen-caja {
   background: rgba(206, 124, 148, .07);
   border: 1px solid var(--border);
@@ -3064,6 +3118,7 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .hist-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 12px; }
 .hist-meta span { display: inline-flex; align-items: center; gap: 4px; }
 .hist-meta .ico { color: var(--gold-dark); }
+.hist-meta .hist-pago { color: var(--text); }
 .hist-der { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .hist-precio { color: var(--gold-dark); font-size: 14.5px; font-weight: 800; white-space: nowrap; }
 .hist-precio small { color: var(--muted); font-size: 9.5px; font-weight: 700; margin-left: 2px; }

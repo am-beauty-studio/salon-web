@@ -7,8 +7,9 @@
 // El Promise se resuelve cuando la persona pulsa OK, la X, fuera de la tarjeta
 // o la tecla Esc.
 
-import { $, escapeHtml, importe, etiquetaMoneda } from "./util.js?v=57";
+import { $, escapeHtml, importe, etiquetaMoneda, usd } from "./util.js?v=57";
 import { icono } from "./iconos.js?v=65";
+import { etiquetaOpcionPago, normalizarOpcionPago } from "./opciones-pago.js?v=1";
 
 export function mostrarExitoCita(datos) {
   return new Promise((resolver) => {
@@ -16,6 +17,8 @@ export function mostrarExitoCita(datos) {
     const archivada = Boolean(datos.archivada);
     const moneda = datos.moneda || "USD";
     const total = datos.totalMoneda ?? datos.total;
+    const opcionPago = normalizarOpcionPago(datos.opcionPago);
+    const catalogo = Number(datos.precioCatalogo || 0);
 
     const filas = datos.items
       .map(
@@ -55,6 +58,12 @@ export function mostrarExitoCita(datos) {
             <div class="exito-fila">
               ${icono.calendario(16)}
               <span>${escapeHtml(datos.fecha)}</span>
+            </div>
+            <div class="exito-fila">
+              ${icono.porcentaje(16)}
+              <span>Pago: ${escapeHtml(etiquetaOpcionPago(opcionPago))}${opcionPago !== "catalogo" && catalogo > 0
+                ? ` · catálogo ${usd(catalogo)} USD`
+                : ""}</span>
             </div>
           </div>
 
