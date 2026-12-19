@@ -3,7 +3,7 @@
 
 import { post } from "./api.js?v=49";
 import { icono } from "./iconos.js?v=65";
-import { conectarSelectorMoneda, selectorMoneda } from "./moneda-switch.js?v=1";
+import { conectarSelectorMoneda, selectorMoneda } from "./moneda-switch.js?v=2";
 import { $, aISO, desdeISO, etiqueta, importe, sumarDias } from "./util.js?v=57";
 import { abrirCalendario } from "./vistas/componentes.js?v=52";
 

@@ -7,17 +7,23 @@ import { normalizarMoneda } from "./util.js?v=57";
 export function selectorMoneda(moneda = "USD", opciones = {}) {
   const actual = normalizarMoneda(moneda);
   const cupDeshabilitada = Boolean(opciones.cupDeshabilitada);
+  const deshabilitada = Boolean(opciones.deshabilitada);
   const etiqueta = opciones.etiqueta || "Moneda";
-  const boton = (valor) => `
+  const boton = (valor) => {
+    const bloqueado = deshabilitada || (valor === "CUP" && cupDeshabilitada);
+    return `
     <button class="selector-moneda-opcion ${actual === valor ? "activa" : ""}"
       type="button" data-moneda="${valor}" aria-pressed="${actual === valor}"
-      ${valor === "CUP" && cupDeshabilitada ? "disabled" : ""}>
+      ${bloqueado ? "disabled" : ""}>
       <span class="selector-moneda-simbolo" aria-hidden="true">$</span>
       <span>${valor}</span>
     </button>`;
+  };
 
   return `
-    <div class="selector-moneda" data-valor="${actual}" role="group" aria-label="${etiqueta}">
+    <div class="selector-moneda ${deshabilitada ? "deshabilitada" : ""}"
+      data-valor="${actual}" role="group" aria-label="${etiqueta}"
+      ${deshabilitada ? 'aria-disabled="true"' : ""}>
       <span class="selector-moneda-deslizador" aria-hidden="true"></span>
       ${boton("USD")}
       ${boton("CUP")}

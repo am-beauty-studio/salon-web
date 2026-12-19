@@ -8,7 +8,7 @@ import {
 } from "../util.js?v=57";
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono } from "../iconos.js?v=65";
-import { textoPagoCita } from "../opciones-pago.js?v=2";
+import { textoPagoCita } from "../opciones-pago.js?v=3";
 import { abrirCalendario } from "./componentes.js?v=52";
 
 export async function render(raiz, params, query) {

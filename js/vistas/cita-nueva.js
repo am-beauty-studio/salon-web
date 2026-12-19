@@ -16,12 +16,12 @@ import {
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { mostrarExitoCita } from "../modal-exito.js?v=52";
-import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
+import { mostrarExitoCita } from "../modal-exito.js?v=53";
+import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
   selectorOpcionPago, conectarSelectorOpcionPago, resumenOpcionPago,
-} from "../opciones-pago.js?v=2";
+} from "../opciones-pago.js?v=3";
 import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;
@@ -605,20 +605,28 @@ export async function render(raiz, _params, query) {
     const caja = $("#paso-moneda");
     if (!caja) return;
     if (tasaCup <= 0 && moneda === "CUP") moneda = "USD";
+    const sinCobro = opcionPago === "casa";
     const { precio } = totales();
     const totalCobro = convertirMoneda(precio, moneda, tasaCup);
     caja.innerHTML = `
       <div class="paso-titulo">Moneda de cobro</div>
-      <div class="selector-moneda-bicolor">${selectorMoneda(moneda, { cupDeshabilitada: tasaCup <= 0 })}</div>
+      <div class="selector-moneda-bicolor">
+        ${selectorMoneda(moneda, {
+          cupDeshabilitada: tasaCup <= 0,
+          deshabilitada: sinCobro,
+        })}
+      </div>
       <p class="nota" style="margin:8px 0 0">
-        ${moneda === "CUP"
-          ? `Se cobrará en CUP con la tasa 1 USD = ${tasaCup.toLocaleString("en-US", {
-              maximumFractionDigits: 4,
-            })} CUP: <b>${importe(totalCobro, "CUP")} CUP</b> (${usd(precio)} USD).`
-          : `Se cobrará en USD: <b>${importe(totalCobro, "USD")} USD</b>.`}
-        ${tasaCup <= 0
-          ? `<br/>El administrador aún no configuró la tasa del CUP.`
-          : `<br/>La tasa la configura el administrador en el Panel de control.`}
+        ${sinCobro
+          ? "No aplica: esta cita va por la casa (<b>$0.00</b>)."
+          : `${moneda === "CUP"
+              ? `Se cobrará en CUP con la tasa 1 USD = ${tasaCup.toLocaleString("en-US", {
+                  maximumFractionDigits: 4,
+                })} CUP: <b>${importe(totalCobro, "CUP")} CUP</b> (${usd(precio)} USD).`
+              : `Se cobrará en USD: <b>${importe(totalCobro, "USD")} USD</b>.`}
+            ${tasaCup <= 0
+              ? `<br/>El administrador aún no configuró la tasa del CUP.`
+              : `<br/>La tasa la configura el administrador en el Panel de control.`}`}
       </p>`;
     conectarSelectorMoneda(caja, (nuevaMoneda) => {
       moneda = nuevaMoneda;

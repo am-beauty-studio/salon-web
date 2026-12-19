@@ -8,7 +8,7 @@ import {
 } from "../util.js?v=57";
 import { icoCategoria, icono } from "../iconos.js?v=65";
 import { abrirCalendario } from "./componentes.js?v=52";
-import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
+import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 
 const ROSAS = [
   "#B25572", "#C06A86", "#CD7E97", "#D992A8",

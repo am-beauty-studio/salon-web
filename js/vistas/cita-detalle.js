@@ -11,12 +11,12 @@ import {
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
-import { mostrarExitoReprogramar } from "../modal-exito.js?v=52";
-import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
+import { mostrarExitoReprogramar } from "../modal-exito.js?v=53";
+import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
   selectorOpcionPago, conectarSelectorOpcionPago, textoPagoCita,
-} from "../opciones-pago.js?v=2";
+} from "../opciones-pago.js?v=3";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para
@@ -346,6 +346,7 @@ export async function render(raiz, params, query) {
       (cobroServicio(servicioNuevo) +
         extrasElegidos.reduce((n, s) => n + cobroServicio(s), 0)) * 100
     ) / 100;
+    const sinCobro = opcionPago === "casa";
     const subtipos = servicioNuevo.subtipos || [];
     const etiquetaSubtipo = categoria === "Pestañas"
       ? "Tipo de pestaña"
@@ -459,24 +460,33 @@ export async function render(raiz, params, query) {
             <span class="form-seccion-ico">${icono.dolar(17)}</span>
             <div class="form-seccion-textos">
               <p class="form-seccion-titulo">Moneda de cobro</p>
-              <p class="form-seccion-sub">La clienta puede pagar en USD o en CUP. El catálogo sigue en USD.</p>
+              <p class="form-seccion-sub">${sinCobro
+                ? "No aplica: la cita va por la casa ($0.00)."
+                : "La clienta puede pagar en USD o en CUP. El catálogo sigue en USD."}</p>
             </div>
           </div>
-          <div class="selector-moneda-bicolor">${selectorMoneda(monedaEditada, { cupDeshabilitada: !cupDisponible() })}</div>
-          <p class="nota" style="margin:8px 0 0">
-            Se cobrará <b>${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)}</b>
-            (${usd(totalPrecio)} USD)
-            ${monedaEditada === "CUP"
-              ? ` · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP`
-              : ""}.
-            ${grupo && grupo.length > 1
-              ? " El cambio se aplica a las citas programadas de esta reserva."
-              : ""}
-          </p>
-          ${!cupDisponible() ? `
-            <p class="nota" style="margin:4px 0 0;color:var(--danger)">
-              No se pudo cargar la tasa de cambio del Panel. Por ahora solo se puede cobrar en USD.
-            </p>` : ""}
+          <div class="selector-moneda-bicolor">
+            ${selectorMoneda(monedaEditada, {
+              cupDeshabilitada: !cupDisponible(),
+              deshabilitada: sinCobro,
+            })}
+          </div>
+          ${sinCobro
+            ? `<p class="nota" style="margin:8px 0 0">No aplica: esta cita va por la casa (<b>$0.00</b>).</p>`
+            : `<p class="nota" style="margin:8px 0 0">
+                Se cobrará <b>${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)}</b>
+                (${usd(totalPrecio)} USD)
+                ${monedaEditada === "CUP"
+                  ? ` · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP`
+                  : ""}.
+                ${grupo && grupo.length > 1
+                  ? " El cambio se aplica a las citas programadas de esta reserva."
+                  : ""}
+              </p>
+              ${!cupDisponible() ? `
+                <p class="nota" style="margin:4px 0 0;color:var(--danger)">
+                  No se pudo cargar la tasa de cambio del Panel. Por ahora solo se puede cobrar en USD.
+                </p>` : ""}`}
         </section>
 
         <section class="form-seccion">
@@ -501,7 +511,7 @@ export async function render(raiz, params, query) {
             ? `<div class="linea"><b>Catálogo:</b> ${usd(totalCatalogo)} USD</div>`
             : ""}
           <div class="linea"><b>Pago:</b> ${escapeHtml(etiquetaOpcionPago(opcionPago))}</div>
-          ${monedaEditada === "CUP"
+          ${!sinCobro && monedaEditada === "CUP"
             ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
             : ""}
           <div class="linea"><b>Servicio:</b> ${escapeHtml(servicioNuevo.nombre)}${textoSubtipo(subtipoNuevo) ? ` · ${escapeHtml(textoSubtipo(subtipoNuevo))}` : ""}</div>

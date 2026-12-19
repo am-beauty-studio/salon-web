@@ -6,6 +6,7 @@
 // anticipa el cobro para el resumen en vivo del formulario.
 
 import { escapeHtml, usd } from "./util.js?v=57";
+import { icono } from "./iconos.js?v=65";
 
 export const OPCION_CATALOGO = "catalogo";
 export const OPCION_EMPLEADA = "empleada";
@@ -15,14 +16,16 @@ export const OPCIONES_PAGO = [
   {
     id: OPCION_CATALOGO,
     titulo: "Catálogo (100 %)",
-    segmento: "Catálogo",
+    nombreLargo: "Catálogo completo",
+    nombreCorto: "Catálogo",
     pista: "100 %",
-    descripcion: "Se cobra el precio completo del servicio.",
+    descripcion: "Se cobra el 100 % del precio del servicio.",
   },
   {
     id: OPCION_EMPLEADA,
     titulo: "Solo empleada",
-    segmento: "Empleada",
+    nombreLargo: "Solo la empleada",
+    nombreCorto: "Empleada",
     pista: "Comisión",
     descripcion:
       "Solo se cobra la comisión configurada de la especialista; la casa no factura ganancia.",
@@ -30,12 +33,19 @@ export const OPCIONES_PAGO = [
   {
     id: OPCION_CASA,
     titulo: "Por la casa (0 %)",
-    segmento: "Casa",
+    nombreLargo: "Por la casa",
+    nombreCorto: "Casa",
     pista: "0 %",
     descripcion:
-      "La cita se registra en $0: sin ganancia para la especialista ni para la casa.",
+      "Sin cobro ni ganancias para la especialista ni para la casa.",
   },
 ];
+
+const ICONOS_OPCION = {
+  [OPCION_CATALOGO]: (t) => icono.etiqueta(t),
+  [OPCION_EMPLEADA]: (t) => icono.usuario(t),
+  [OPCION_CASA]: (t) => icono.caja(t),
+};
 
 /** Devuelve una opción válida; cualquier valor desconocido se trata como catálogo. */
 export function normalizarOpcionPago(opcion) {
@@ -92,30 +102,40 @@ export function textoPagoCita(cita, { incluirCatalogo = true } = {}) {
   return base;
 }
 
-/** HTML del selector compacto con deslizador. La opción activa queda en `data-valor`. */
+/**
+ * Tarjetas de opción de pago con icono. En escritorio muestran el nombre
+ * completo y una descripción breve; en móvil se compactan a tres fichas.
+ */
 export function selectorOpcionPago(opcion = OPCION_CATALOGO) {
   const actual = normalizarOpcionPago(opcion);
   return `
-    <div class="selector-pago" data-valor="${actual}" role="radiogroup" aria-label="Opción de pago">
-      <span class="selector-pago-deslizador" aria-hidden="true"></span>
+    <div class="pago-opciones" data-valor="${actual}" role="radiogroup" aria-label="Opción de pago">
       ${OPCIONES_PAGO.map((o) => {
         const activa = actual === o.id;
         return `
-          <button type="button" class="selector-pago-opcion ${activa ? "activa" : ""}"
+          <button type="button" class="pago-opcion ${activa ? "activa" : ""}"
                   data-opcion-pago="${o.id}" role="radio" aria-checked="${activa}"
                   title="${escapeHtml(o.descripcion)}">
-            <span class="selector-pago-nombre">${escapeHtml(o.segmento)}</span>
-            <span class="selector-pago-pista">${escapeHtml(o.pista)}</span>
+            <span class="pago-opcion-ico" aria-hidden="true">${ICONOS_OPCION[o.id](18)}</span>
+            <span class="pago-opcion-texto">
+              <span class="pago-opcion-titulo">
+                <span class="pago-opcion-nombre pago-opcion-nombre-largo">${escapeHtml(o.nombreLargo)}</span>
+                <span class="pago-opcion-nombre pago-opcion-nombre-corto">${escapeHtml(o.nombreCorto)}</span>
+                <span class="pago-opcion-pista">${escapeHtml(o.pista)}</span>
+              </span>
+              <span class="pago-opcion-desc">${escapeHtml(o.descripcion)}</span>
+            </span>
+            <span class="pago-opcion-check" aria-hidden="true">${icono.check(12)}</span>
           </button>`;
       }).join("")}
     </div>`;
 }
 
-/** Marca visualmente la opción elegida sin volver a crear el selector. */
+/** Marca visualmente la opción elegida sin volver a crear las tarjetas. */
 export function actualizarSelectorOpcionPago(raiz, opcion) {
-  const selector = raiz?.matches?.(".selector-pago")
+  const selector = raiz?.matches?.(".pago-opciones")
     ? raiz
-    : raiz?.querySelector?.(".selector-pago");
+    : raiz?.querySelector?.(".pago-opciones");
   if (!selector) return;
   const actual = normalizarOpcionPago(opcion);
   selector.dataset.valor = actual;
@@ -126,11 +146,11 @@ export function actualizarSelectorOpcionPago(raiz, opcion) {
   });
 }
 
-/** Conecta el selector de opción de pago dentro de `raiz`. */
+/** Conecta las tarjetas de opción de pago dentro de `raiz`. */
 export function conectarSelectorOpcionPago(raiz, alCambiar) {
-  const selector = raiz?.matches?.(".selector-pago")
+  const selector = raiz?.matches?.(".pago-opciones")
     ? raiz
-    : raiz?.querySelector?.(".selector-pago");
+    : raiz?.querySelector?.(".pago-opciones");
   if (!selector) return;
   selector.querySelectorAll("[data-opcion-pago]").forEach((boton) => {
     boton.onclick = () => {
@@ -147,9 +167,10 @@ export function resumenOpcionPago(opcion, precioCatalogo, precioCobroTotal) {
   const id = normalizarOpcionPago(opcion);
   const catalogo = Number(precioCatalogo || 0);
   const cobro = Number(precioCobroTotal || 0);
-  const total = `<b>${usd(cobro)} USD</b>`;
+  const prefijo = `<span class="opcion-pago-cobro-etq">Cobro: </span>`;
+  const total = `${prefijo}<b>${usd(cobro)} USD</b>`;
   if (id !== OPCION_CATALOGO && catalogo > 0) {
-    return `Cobro: ${total} <span class="opcion-pago-catalogo">· catálogo ${usd(catalogo)}</span>`;
+    return `${total} <span class="opcion-pago-catalogo">· catálogo ${usd(catalogo)}</span>`;
   }
-  return `Cobro: ${total}`;
+  return total;
 }
