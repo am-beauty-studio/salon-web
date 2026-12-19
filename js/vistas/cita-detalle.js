@@ -11,13 +11,12 @@ import {
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
-import { mostrarExitoReprogramar } from "../modal-exito.js?v=51";
+import { mostrarExitoReprogramar } from "../modal-exito.js?v=52";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
-  selectorOpcionPago, conectarSelectorOpcionPago, resumenOpcionPago,
-  textoPagoCita, NOTA_INVENTARIO_OPCION_PAGO,
-} from "../opciones-pago.js?v=1";
+  selectorOpcionPago, conectarSelectorOpcionPago, textoPagoCita,
+} from "../opciones-pago.js?v=2";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para
@@ -447,14 +446,12 @@ export async function render(raiz, params, query) {
             <span class="form-seccion-ico">${icono.porcentaje(17)}</span>
             <div class="form-seccion-textos">
               <p class="form-seccion-titulo">Opción de pago</p>
-              <p class="form-seccion-sub">${grupo && grupo.length > 1
-                ? "Si cambias la opción, se aplica a las citas programadas de esta reserva."
-                : "Puedes cambiarla mientras la cita esté programada."}</p>
+              ${grupo && grupo.length > 1
+                ? `<p class="form-seccion-sub">Se aplica a las citas programadas de la reserva.</p>`
+                : ""}
             </div>
           </div>
           ${selectorOpcionPago(opcionPagoEditada)}
-          <p class="nota opcion-pago-resumen">${resumenOpcionPago(opcionPago, totalCatalogo, totalPrecio)}</p>
-          <p class="nota opcion-pago-inventario">${escapeHtml(NOTA_INVENTARIO_OPCION_PAGO)}</p>
         </section>
 
         <section class="form-seccion moneda-cobro">

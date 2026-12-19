@@ -2710,58 +2710,104 @@ body.en-login .app { padding-bottom: 16px; }
 }
 .radio-op.activo { border-color: var(--gold); background: rgba(206, 124, 148, .08); font-weight: 600; }
 
-/* ===== Opciones de pago de la cita ===== */
-.opciones-pago {
+/* ===== Selector compacto de opción de pago (3 posiciones) ===== */
+.selector-pago {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 8px;
-  margin: 6px 0 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 360px);
+  padding: 4px;
+  border: 1px solid var(--border-fuerte);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FFF, var(--bg));
+  box-shadow: inset 0 1px 3px rgba(150, 64, 92, .08), 0 1px 2px rgba(58, 43, 49, .04);
 }
-.opciones-pago .sel-card {
-  margin-bottom: 0;
+.selector-pago-deslizador {
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  box-shadow: 0 3px 9px rgba(150, 64, 92, .28);
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1);
 }
-.opcion-pago {
-  display: block;
-  padding: 11px 13px;
+.selector-pago[data-valor="empleada"] .selector-pago-deslizador {
+  transform: translateX(100%);
 }
-.opcion-pago.activo {
-  background: rgba(206, 124, 148, .08);
+.selector-pago[data-valor="casa"] .selector-pago-deslizador {
+  transform: translateX(200%);
+}
+.selector-pago-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  cursor: pointer;
+  transition: color .18s, transform .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.selector-pago-opcion:hover:not(.activa) { color: var(--gold-dark); }
+.selector-pago-opcion.activa {
+  color: #FFF;
+  text-shadow: 0 1px 1px rgba(120, 42, 68, .28);
+}
+.selector-pago-opcion:active { transform: scale(.97); }
+.selector-pago-opcion:focus-visible {
+  outline: 2px solid var(--gold-dark);
+  outline-offset: 2px;
+}
+.selector-pago-nombre {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  line-height: 1.15;
+}
+.selector-pago-pista {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  opacity: .85;
 }
 .opcion-pago-cab {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0 8px;
 }
-.opcion-pago .sel-titulo,
-.opcion-pago .sel-meta {
-  display: block;
-}
-.opcion-pago .sel-meta {
+.opcion-pago-cab .paso-titulo { margin: 0; }
+.opcion-pago-cobro {
+  color: var(--muted);
+  font-size: 12.5px;
   line-height: 1.35;
-  margin-top: 3px;
+  white-space: nowrap;
+  text-align: right;
 }
-.opcion-pago-marca {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .4px;
-  text-transform: uppercase;
+.opcion-pago-cobro b { color: var(--gold-dark); font-weight: 800; }
+.opcion-pago-catalogo { color: var(--muted); }
+@media (max-width: 420px) {
+  .selector-pago-nombre { font-size: 12px; }
+  .selector-pago-pista { font-size: 9px; letter-spacing: .5px; }
+  .opcion-pago-cobro { font-size: 12px; }
 }
-.opcion-pago-resumen {
-  margin: 6px 0 0;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.opcion-pago-resumen b { color: var(--gold-dark); }
-.opcion-pago-inventario {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
+@media (prefers-reduced-motion: reduce) {
+  .selector-pago-deslizador,
+  .selector-pago-opcion { transition: none; }
 }
 
 .resumen-caja {

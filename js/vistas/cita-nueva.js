@@ -16,13 +16,12 @@ import {
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { mostrarExitoCita } from "../modal-exito.js?v=51";
+import { mostrarExitoCita } from "../modal-exito.js?v=52";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=1";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
   selectorOpcionPago, conectarSelectorOpcionPago, resumenOpcionPago,
-  NOTA_INVENTARIO_OPCION_PAGO,
-} from "../opciones-pago.js?v=1";
+} from "../opciones-pago.js?v=2";
 import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;
@@ -590,10 +589,11 @@ export async function render(raiz, _params, query) {
     if (!caja) return;
     const { precio, precioCatalogo } = totales();
     caja.innerHTML = `
-      <div class="paso-titulo">Opción de pago</div>
-      ${selectorOpcionPago(opcionPago)}
-      <p class="nota opcion-pago-resumen">${resumenOpcionPago(opcionPago, precioCatalogo, precio)}</p>
-      <p class="nota opcion-pago-inventario">${escapeHtml(NOTA_INVENTARIO_OPCION_PAGO)}</p>`;
+      <div class="opcion-pago-cab">
+        <div class="paso-titulo">Opción de pago</div>
+        <span class="opcion-pago-cobro">${resumenOpcionPago(opcionPago, precioCatalogo, precio)}</span>
+      </div>
+      ${selectorOpcionPago(opcionPago)}`;
     conectarSelectorOpcionPago(caja, (nueva) => {
       opcionPago = normalizarOpcionPago(nueva);
       actualizar();

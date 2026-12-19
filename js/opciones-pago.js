@@ -15,17 +15,23 @@ export const OPCIONES_PAGO = [
   {
     id: OPCION_CATALOGO,
     titulo: "Catálogo (100 %)",
+    segmento: "Catálogo",
+    pista: "100 %",
     descripcion: "Se cobra el precio completo del servicio.",
   },
   {
     id: OPCION_EMPLEADA,
     titulo: "Solo empleada",
+    segmento: "Empleada",
+    pista: "Comisión",
     descripcion:
       "Solo se cobra la comisión configurada de la especialista; la casa no factura ganancia.",
   },
   {
     id: OPCION_CASA,
     titulo: "Por la casa (0 %)",
+    segmento: "Casa",
+    pista: "0 %",
     descripcion:
       "La cita se registra en $0: sin ganancia para la especialista ni para la casa.",
   },
@@ -86,55 +92,64 @@ export function textoPagoCita(cita, { incluirCatalogo = true } = {}) {
   return base;
 }
 
-/** HTML de las tres opciones de pago como tarjetas seleccionables. */
+/** HTML del selector compacto con deslizador. La opción activa queda en `data-valor`. */
 export function selectorOpcionPago(opcion = OPCION_CATALOGO) {
   const actual = normalizarOpcionPago(opcion);
   return `
-    <div class="opciones-pago" role="radiogroup" aria-label="Opción de pago">
+    <div class="selector-pago" data-valor="${actual}" role="radiogroup" aria-label="Opción de pago">
+      <span class="selector-pago-deslizador" aria-hidden="true"></span>
       ${OPCIONES_PAGO.map((o) => {
         const activa = actual === o.id;
         return `
-          <button type="button" class="sel-card opcion-pago ${activa ? "activo" : ""}"
-                  data-opcion-pago="${o.id}" role="radio" aria-checked="${activa}">
-            <span class="opcion-pago-cab">
-              <span class="sel-titulo">${activa ? "✓ " : ""}${escapeHtml(o.titulo)}</span>
-              ${activa ? `<span class="opcion-pago-marca">Elegida</span>` : ""}
-            </span>
-            <span class="sel-meta">${escapeHtml(o.descripcion)}</span>
+          <button type="button" class="selector-pago-opcion ${activa ? "activa" : ""}"
+                  data-opcion-pago="${o.id}" role="radio" aria-checked="${activa}"
+                  title="${escapeHtml(o.descripcion)}">
+            <span class="selector-pago-nombre">${escapeHtml(o.segmento)}</span>
+            <span class="selector-pago-pista">${escapeHtml(o.pista)}</span>
           </button>`;
       }).join("")}
     </div>`;
 }
 
-/** Conecta las tarjetas de opción de pago dentro de `raiz`. */
+/** Marca visualmente la opción elegida sin volver a crear el selector. */
+export function actualizarSelectorOpcionPago(raiz, opcion) {
+  const selector = raiz?.matches?.(".selector-pago")
+    ? raiz
+    : raiz?.querySelector?.(".selector-pago");
+  if (!selector) return;
+  const actual = normalizarOpcionPago(opcion);
+  selector.dataset.valor = actual;
+  selector.querySelectorAll("[data-opcion-pago]").forEach((boton) => {
+    const activa = boton.dataset.opcionPago === actual;
+    boton.classList.toggle("activa", activa);
+    boton.setAttribute("aria-checked", activa ? "true" : "false");
+  });
+}
+
+/** Conecta el selector de opción de pago dentro de `raiz`. */
 export function conectarSelectorOpcionPago(raiz, alCambiar) {
-  if (!raiz) return;
-  raiz.querySelectorAll("[data-opcion-pago]").forEach((boton) => {
+  const selector = raiz?.matches?.(".selector-pago")
+    ? raiz
+    : raiz?.querySelector?.(".selector-pago");
+  if (!selector) return;
+  selector.querySelectorAll("[data-opcion-pago]").forEach((boton) => {
     boton.onclick = () => {
       const nueva = normalizarOpcionPago(boton.dataset.opcionPago);
-      const actual = normalizarOpcionPago(
-        raiz.querySelector("[data-opcion-pago].activo")?.dataset.opcionPago
-      );
-      if (nueva === actual) return;
+      if (nueva === normalizarOpcionPago(selector.dataset.valor)) return;
+      actualizarSelectorOpcionPago(selector, nueva);
       alCambiar(nueva);
     };
   });
 }
 
-/** Resumen en vivo del cobro según la modalidad elegida. */
+/** Línea breve de cobro según la modalidad elegida. */
 export function resumenOpcionPago(opcion, precioCatalogo, precioCobroTotal) {
   const id = normalizarOpcionPago(opcion);
   const catalogo = Number(precioCatalogo || 0);
   const cobro = Number(precioCobroTotal || 0);
-  if (id === OPCION_EMPLEADA) {
-    return `Solo se cobra la comisión de la especialista: <b>${usd(cobro)} USD</b> de ${usd(catalogo)} USD de catálogo.`;
+  const total = `<b>${usd(cobro)} USD</b>`;
+  if (id !== OPCION_CATALOGO && catalogo > 0) {
+    return `Cobro: ${total} <span class="opcion-pago-catalogo">· catálogo ${usd(catalogo)}</span>`;
   }
-  if (id === OPCION_CASA) {
-    return `Cita por la casa: <b>${usd(0)} USD</b> (catálogo ${usd(catalogo)} USD). Sin ganancias para la especialista ni para la casa.`;
-  }
-  return `Se cobra el catálogo completo: <b>${usd(cobro)} USD</b>.`;
+  return `Cobro: ${total}`;
 }
-
-/** Aviso común sobre el inventario, que no depende de la modalidad de pago. */
-export const NOTA_INVENTARIO_OPCION_PAGO =
-  "Los productos usados en la cita se rebajan del inventario al completarla o archivarla, sea cual sea la opción.";
