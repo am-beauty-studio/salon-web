@@ -11,12 +11,13 @@ import {
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
-import { mostrarExitoReprogramar } from "../modal-exito.js?v=53";
+import { mostrarExitoReprogramar } from "../modal-exito.js?v=54";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
-  etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
-  selectorOpcionPago, conectarSelectorOpcionPago, textoPagoCita,
-} from "../opciones-pago.js?v=3";
+  etiquetaOpcionPago, normalizarOpcionPago, precioCobro, textoPagoCita,
+  selectorPagoLinea, conectarSelectorPagoLinea, resumenCobroPago,
+  resumenPagoServicios,
+} from "../opciones-pago.js?v=4";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para
@@ -68,6 +69,24 @@ export async function render(raiz, params, query) {
   let empleadoNuevo = cita.empleado_id;
   let monedaEditada = normalizarMoneda(cita.moneda);
   let opcionPagoEditada = normalizarOpcionPago(cita.opcion_pago);
+  // Modalidad de pago de cada adicional seleccionado en la edición.
+  let adicionalesPagoEditados = {};
+
+  function guardarOpcionesAdicionales(deCita) {
+    const mapa = {};
+    (deCita.adicionales_detalle || []).forEach((d) => {
+      mapa[d.servicio_id] = normalizarOpcionPago(d.opcion_pago);
+    });
+    (deCita.adicional_ids || []).forEach((id) => {
+      if (!(id in mapa)) mapa[id] = normalizarOpcionPago(deCita.opcion_pago);
+    });
+    adicionalesPagoEditados = mapa;
+    opcionPagoEditada = normalizarOpcionPago(deCita.opcion_pago);
+  }
+
+  function opcionAdicionalEditada(id) {
+    return normalizarOpcionPago(adicionalesPagoEditados[id] ?? opcionPagoEditada);
+  }
   // Tasa de la previsualización: una cita que ya se cobra en CUP conserva la
   // tasa acordada; al pasar de USD a CUP se usa la tasa vigente del Panel.
   function tasaCobroVista() {
@@ -269,7 +288,7 @@ export async function render(raiz, params, query) {
         notaHora = "";
         if (reprogramando) {
           monedaEditada = normalizarMoneda(cita.moneda);
-          opcionPagoEditada = normalizarOpcionPago(cita.opcion_pago);
+          guardarOpcionesAdicionales(cita);
           servicioNuevo = todosServicios.find((s) => s.id === cita.servicio_id) || servicio;
           subtipoNuevo = cita.subtipo;
           adicionalesNuevos = new Set(cita.adicional_ids || []);
@@ -339,14 +358,23 @@ export async function render(raiz, params, query) {
     const totalDuracion = (servicioNuevo.duracion_min || 0) +
       extrasElegidos.reduce((n, s) => n + s.duracion_min, 0);
     const opcionPago = normalizarOpcionPago(opcionPagoEditada);
-    const cobroServicio = (s) => precioCobro(s.precio, s.pct_trabajadora, opcionPago);
+    const opcionDeExtra = (s) => opcionAdicionalEditada(s.id);
     const totalCatalogo = Number(servicioNuevo.precio || 0) +
       extrasElegidos.reduce((n, s) => n + Number(s.precio), 0);
     const totalPrecio = Math.round(
-      (cobroServicio(servicioNuevo) +
-        extrasElegidos.reduce((n, s) => n + cobroServicio(s), 0)) * 100
+      (precioCobro(servicioNuevo.precio, servicioNuevo.pct_trabajadora, opcionPago) +
+        extrasElegidos.reduce(
+          (n, s) => n + precioCobro(s.precio, s.pct_trabajadora, opcionDeExtra(s)), 0
+        )) * 100
     ) / 100;
-    const sinCobro = opcionPago === "casa";
+    const opcionesTodas = [opcionPago, ...extrasElegidos.map((s) => opcionDeExtra(s))];
+    const hayNoCatalogo = opcionesTodas.some((o) => o !== "catalogo");
+    const pagoTextoEdicion = resumenPagoServicios([
+      { nombre: servicioNuevo.nombre, opcion_pago: opcionPago },
+      ...extrasElegidos.map((s) => ({ nombre: s.nombre, opcion_pago: opcionDeExtra(s) })),
+    ], { catalogoTotal: totalCatalogo });
+    // Solo se desactiva la moneda cuando el total real es $0.
+    const sinCobro = totalPrecio === 0;
     const subtipos = servicioNuevo.subtipos || [];
     const etiquetaSubtipo = categoria === "Pestañas"
       ? "Tipo de pestaña"
@@ -446,13 +474,30 @@ export async function render(raiz, params, query) {
           <div class="form-seccion-cab">
             <span class="form-seccion-ico">${icono.porcentaje(17)}</span>
             <div class="form-seccion-textos">
-              <p class="form-seccion-titulo">Opción de pago</p>
-              ${grupo && grupo.length > 1
-                ? `<p class="form-seccion-sub">Se aplica a las citas programadas de la reserva.</p>`
-                : ""}
+              <p class="form-seccion-titulo">Pago por servicio</p>
+              <p class="form-seccion-sub">El principal y cada adicional pueden tener su propia modalidad.${grupo && grupo.length > 1
+                ? " El principal se aplica a las citas programadas de la reserva."
+                : ""}</p>
             </div>
+            <span class="opcion-pago-cobro">${resumenCobroPago(opcionesTodas, totalCatalogo, totalPrecio)}</span>
           </div>
-          ${selectorOpcionPago(opcionPagoEditada)}
+          <div class="pago-servicios">
+            <div class="pago-linea" data-pago-linea data-pago-tipo="principal">
+              <div class="pago-linea-info">
+                <span class="pago-linea-nombre">${escapeHtml(servicioNuevo.nombre)}</span>
+                <span class="pago-linea-detalle">Principal · ${usd(servicioNuevo.precio)} USD</span>
+              </div>
+              ${selectorPagoLinea(opcionPago, { etiqueta: servicioNuevo.nombre })}
+            </div>
+            ${extrasElegidos.map((s) => `
+              <div class="pago-linea pago-linea-extra" data-pago-linea data-pago-tipo="extra" data-pago-extra="${s.id}">
+                <div class="pago-linea-info">
+                  <span class="pago-linea-nombre">${escapeHtml(s.nombre)}</span>
+                  <span class="pago-linea-detalle">Adicional · ${usd(s.precio)} USD</span>
+                </div>
+                ${selectorPagoLinea(opcionDeExtra(s), { etiqueta: s.nombre })}
+              </div>`).join("")}
+          </div>
         </section>
 
         <section class="form-seccion moneda-cobro">
@@ -461,7 +506,7 @@ export async function render(raiz, params, query) {
             <div class="form-seccion-textos">
               <p class="form-seccion-titulo">Moneda de cobro</p>
               <p class="form-seccion-sub">${sinCobro
-                ? "No aplica: la cita va por la casa ($0.00)."
+                ? "No aplica: el total a cobrar es $0.00."
                 : "La clienta puede pagar en USD o en CUP. El catálogo sigue en USD."}</p>
             </div>
           </div>
@@ -472,7 +517,7 @@ export async function render(raiz, params, query) {
             })}
           </div>
           ${sinCobro
-            ? `<p class="nota" style="margin:8px 0 0">No aplica: esta cita va por la casa (<b>$0.00</b>).</p>`
+            ? `<p class="nota" style="margin:8px 0 0">No aplica: el total a cobrar es <b>$0.00</b>.</p>`
             : `<p class="nota" style="margin:8px 0 0">
                 Se cobrará <b>${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)}</b>
                 (${usd(totalPrecio)} USD)
@@ -507,10 +552,10 @@ export async function render(raiz, params, query) {
 
         <div class="resumen-caja reprog-resumen">
           <div class="linea"><b>Total:</b> ${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)} · ${duracionTxt(totalDuracion)}</div>
-          ${opcionPago !== "catalogo" && totalCatalogo > 0
+          ${hayNoCatalogo && totalCatalogo > 0
             ? `<div class="linea"><b>Catálogo:</b> ${usd(totalCatalogo)} USD</div>`
             : ""}
-          <div class="linea"><b>Pago:</b> ${escapeHtml(etiquetaOpcionPago(opcionPago))}</div>
+          <div class="linea">${escapeHtml(pagoTextoEdicion)}</div>
           ${!sinCobro && monedaEditada === "CUP"
             ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
             : ""}
@@ -530,9 +575,15 @@ export async function render(raiz, params, query) {
       monedaEditada = normalizarMoneda(nueva);
       pintarReprogramar();
     });
-    conectarSelectorOpcionPago(caja, (nueva) => {
-      opcionPagoEditada = normalizarOpcionPago(nueva);
-      pintarReprogramar();
+    $$("[data-pago-linea]", caja).forEach((fila) => {
+      conectarSelectorPagoLinea(fila, (nueva) => {
+        if (fila.dataset.pagoExtra) {
+          adicionalesPagoEditados[Number(fila.dataset.pagoExtra)] = nueva;
+        } else {
+          opcionPagoEditada = nueva;
+        }
+        pintarReprogramar();
+      });
     });
 
     function actualizarConfirmar() {
@@ -583,8 +634,15 @@ export async function render(raiz, params, query) {
     $$("[data-edit-adicional]", caja).forEach((input) => {
       input.onchange = () => {
         const id = Number(input.dataset.editAdicional);
-        if (input.checked) adicionalesNuevos.add(id);
-        else adicionalesNuevos.delete(id);
+        if (input.checked) {
+          adicionalesNuevos.add(id);
+          if (!(id in adicionalesPagoEditados)) {
+            adicionalesPagoEditados[id] = normalizarOpcionPago(opcionPagoEditada);
+          }
+        } else {
+          adicionalesNuevos.delete(id);
+          delete adicionalesPagoEditados[id];
+        }
         // Cambia la duración total: se vuelve a comprobar la hora elegida.
         pintar();
       };
@@ -699,7 +757,23 @@ export async function render(raiz, params, query) {
       };
       const servicioGuardado = servicioNuevo;
       const pagoNuevo = normalizarOpcionPago(opcionPagoEditada);
-      const pagoCambiado = pagoNuevo !== normalizarOpcionPago(cita.opcion_pago);
+      const pagoPrincipalCambiado = pagoNuevo !== normalizarOpcionPago(cita.opcion_pago);
+      const opcionesOriginales = {};
+      (cita.adicionales_detalle || []).forEach((d) => {
+        opcionesOriginales[d.servicio_id] = normalizarOpcionPago(d.opcion_pago);
+      });
+      const extrasElegidosGuardar = adicionalesDisponibles(servicioGuardado)
+        .filter((s) => adicionalesNuevos.has(s.id));
+      const adicionalesPagoNuevos = extrasElegidosGuardar.map((s) => ({
+        servicio_id: s.id,
+        opcion_pago: opcionAdicionalEditada(s.id),
+      }));
+      const extrasPagoCambiados = extrasElegidosGuardar.some((s) => {
+        const original = opcionesOriginales[s.id]
+          ?? normalizarOpcionPago(cita.opcion_pago);
+        return opcionAdicionalEditada(s.id) !== original;
+      });
+      const pagoCambiado = pagoPrincipalCambiado || extrasPagoCambiados;
       guardandoEdicion = true;
       actualizarConfirmar();
       try {
@@ -718,17 +792,17 @@ export async function render(raiz, params, query) {
           });
         }
         if (pagoCambiado) {
-          cita = await patch(`/citas/${cita.id}/opcion-pago`, {
-            opcion_pago: pagoNuevo,
-            aplicar_grupo: Boolean(cita.grupo_id),
-          });
+          const cuerpoPago = { aplicar_grupo: Boolean(cita.grupo_id) };
+          if (pagoPrincipalCambiado) cuerpoPago.opcion_pago = pagoNuevo;
+          if (extrasPagoCambiados) cuerpoPago.adicionales_pago = adicionalesPagoNuevos;
+          cita = await patch(`/citas/${cita.id}/opcion-pago`, cuerpoPago);
         }
         if ((monedaCambiada || pagoCambiado) && cita.grupo_id) {
           try {
             grupo = await get(`/citas?grupo_id=${encodeURIComponent(cita.grupo_id)}`);
           } catch { /* se mantiene la reserva ya cargada */ }
         }
-        opcionPagoEditada = normalizarOpcionPago(cita.opcion_pago);
+        guardarOpcionesAdicionales(cita);
         const movida = antes.inicio !== cita.inicio;
         const adicionalesCambiados =
           adicionalesNuevos.size !== antes.adicionales.size

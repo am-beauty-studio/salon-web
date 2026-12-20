@@ -16,12 +16,13 @@ import {
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { mostrarExitoCita } from "../modal-exito.js?v=53";
+import { mostrarExitoCita } from "../modal-exito.js?v=54";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
-  etiquetaOpcionPago, normalizarOpcionPago, precioCobro,
-  selectorOpcionPago, conectarSelectorOpcionPago, resumenOpcionPago,
-} from "../opciones-pago.js?v=3";
+  normalizarOpcionPago, precioCobro,
+  selectorPagoLinea, conectarSelectorPagoLinea,
+  resumenCobroPago, resumenPagoServicios,
+} from "../opciones-pago.js?v=4";
 import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;
@@ -67,8 +68,9 @@ export async function render(raiz, _params, query) {
   // La clienta decide al final si paga en USD o en CUP. El catálogo sigue en
   // USD y la API guarda la tasa del día para calcular el importe en CUP.
   let moneda = "USD";
-  // Modalidad de pago común para la cita o reserva completa.
+  // Modalidad de pago del borrador en curso: principal y cada adicional.
   let opcionPago = "catalogo";
+  let extrasPago = new Map(); // servicio_id del adicional -> opción
 
   raiz.innerHTML = `
     <div class="vista-cab"><h1 class="vista-titulo">${archivar ? "Archivar cita" : "Nueva cita"}</h1></div>
@@ -339,6 +341,7 @@ export async function render(raiz, _params, query) {
           servicio = deCategoria.find((s) => s.id === Number(card.dataset.id));
           subtipo = null;
           adicionales = new Set();
+          extrasPago = new Map();
           slot = null;
           pintarPaso2(); pintarPasoSubtipo(); pintarPaso3(); pintarPaso4(); pintarAgregar(); recargarHorarios(); actualizar();
         };
@@ -392,7 +395,15 @@ export async function render(raiz, _params, query) {
     $$("#paso3 .sel-card").forEach((card) => {
       card.onclick = () => {
         const id = Number(card.dataset.id);
-        if (adicionales.has(id)) adicionales.delete(id); else adicionales.add(id);
+        if (adicionales.has(id)) {
+          adicionales.delete(id);
+          extrasPago.delete(id);
+        } else {
+          adicionales.add(id);
+          // Por defecto el adicional sigue la modalidad del principal; luego
+          // se puede cambiar en la fila de pago del servicio.
+          extrasPago.set(id, normalizarOpcionPago(opcionPago));
+        }
         slot = null;
         pintarPaso3(); pintarPaso4(); recargarHorarios(); actualizar();
       };
@@ -535,8 +546,18 @@ export async function render(raiz, _params, query) {
 
   function agregarServicio() {
     if (!servicio || !empleadoId || !slot || items.length >= MAX_SERVICIOS) return;
-    items = [...items, { servicio, subtipo, extras: [...adicionales], empleadoId, slot }];
+    const extrasPagoItem = {};
+    adicionales.forEach((id) => {
+      extrasPagoItem[id] = normalizarOpcionPago(extrasPago.get(id) ?? opcionPago);
+    });
+    items = [...items, {
+      servicio, subtipo, extras: [...adicionales], empleadoId, slot,
+      opcionPago: normalizarOpcionPago(opcionPago),
+      extrasPago: extrasPagoItem,
+    }];
     servicio = null; subtipo = null; adicionales = new Set();
+    extrasPago = new Map();
+    opcionPago = "catalogo";
     empleadoId = null; slot = null;
     pintarReserva(); pintarPasosServicio(); recargarHorarios(); actualizar();
   }
@@ -547,12 +568,51 @@ export async function render(raiz, _params, query) {
     <textarea class="input" id="notas-cita" placeholder="Ej.: diseño floral, color rosa..."></textarea>`;
 
   // ---------- Resumen y botón ----------
-  function precioItem(it, opcion) {
-    const ex = it.extras.reduce((b, id) => {
+  function opcionExtra(it, id) {
+    return normalizarOpcionPago(it.extrasPago?.[id] ?? it.opcionPago);
+  }
+
+  function precioItem(it) {
+    const principal = precioCobro(
+      it.servicio.precio, it.servicio.pct_trabajadora, it.opcionPago
+    );
+    const extras = it.extras.reduce((b, id) => {
       const extra = servicios.find((x) => x.id === id);
-      return b + precioCobro(extra?.precio || 0, extra?.pct_trabajadora, opcion);
+      return b + precioCobro(
+        extra?.precio || 0, extra?.pct_trabajadora, opcionExtra(it, id)
+      );
     }, 0);
-    return precioCobro(it.servicio.precio, it.servicio.pct_trabajadora, opcion) + ex;
+    return principal + extras;
+  }
+
+  function precioCatalogoItem(it) {
+    return Number(it.servicio.precio || 0) + it.extras.reduce(
+      (b, id) => b + Number(servicios.find((x) => x.id === id)?.precio || 0), 0
+    );
+  }
+
+  function opcionesDeItem(it) {
+    return [
+      normalizarOpcionPago(it.opcionPago),
+      ...it.extras.map((id) => opcionExtra(it, id)),
+    ];
+  }
+
+  function adicionalesPagoPayload(it) {
+    return it.extras.map((id) => ({
+      servicio_id: id,
+      opcion_pago: opcionExtra(it, id),
+    }));
+  }
+
+  function serviciosPagoDeItems(todos) {
+    return todos.flatMap((it) => [
+      { nombre: it.servicio.nombre, opcion_pago: normalizarOpcionPago(it.opcionPago) },
+      ...it.extras.map((id) => ({
+        nombre: servicios.find((x) => x.id === id)?.nombre || "",
+        opcion_pago: opcionExtra(it, id),
+      })),
+    ]);
   }
 
   function totales() {
@@ -561,8 +621,8 @@ export async function render(raiz, _params, query) {
       const ex = it.extras.reduce((b, id) => b + (servicios.find((x) => x.id === id)?.duracion_min || 0), 0);
       return a + it.servicio.duracion_min + ex;
     }, 0);
-    const precioCatalogo = todos.reduce((a, it) => a + precioItem(it, "catalogo"), 0);
-    const precio = todos.reduce((a, it) => a + precioItem(it, opcionPago), 0);
+    const precioCatalogo = todos.reduce((a, it) => a + precioCatalogoItem(it), 0);
+    const precio = todos.reduce((a, it) => a + precioItem(it), 0);
     return {
       todos,
       duracion,
@@ -578,25 +638,89 @@ export async function render(raiz, _params, query) {
   }
 
   function draftComoItem() {
-    return draftCompleto()
-      ? [{ servicio, subtipo, extras: [...adicionales], empleadoId, slot }]
-      : [];
+    if (!draftCompleto()) return [];
+    const extrasPagoItem = {};
+    adicionales.forEach((id) => {
+      extrasPagoItem[id] = normalizarOpcionPago(extrasPago.get(id) ?? opcionPago);
+    });
+    return [{
+      servicio, subtipo, extras: [...adicionales], empleadoId, slot,
+      opcionPago: normalizarOpcionPago(opcionPago),
+      extrasPago: extrasPagoItem,
+    }];
   }
 
-  // ---------- Opción de pago ----------
-  function pintarOpcionPago() {
+  // ---------- Pago por servicio (principal y cada adicional) ----------
+  function pintarPagoServicios() {
     const caja = $("#paso-opcion-pago");
     if (!caja) return;
-    const { precio, precioCatalogo } = totales();
+    const { todos, precio, precioCatalogo } = totales();
+    if (!todos.length) { caja.innerHTML = ""; return; }
+
+    const filas = [];
+    todos.forEach((it, i) => {
+      const esDraft = i >= items.length;
+      const base = {
+        tipo: esDraft ? "draft" : "item",
+        indice: esDraft ? "" : String(i),
+      };
+      filas.push({
+        ...base,
+        extra: "",
+        nombre: it.servicio.nombre,
+        rol: "Principal",
+        precio: Number(it.servicio.precio || 0),
+        opcion: normalizarOpcionPago(it.opcionPago),
+      });
+      it.extras.forEach((id) => {
+        const extra = servicios.find((x) => x.id === id);
+        if (!extra) return;
+        filas.push({
+          ...base,
+          extra: String(id),
+          nombre: extra.nombre,
+          rol: "Adicional",
+          precio: Number(extra.precio || 0),
+          opcion: opcionExtra(it, id),
+        });
+      });
+    });
+
+    const opciones = todos.flatMap(opcionesDeItem);
     caja.innerHTML = `
       <div class="opcion-pago-cab">
-        <div class="paso-titulo">Opción de pago</div>
-        <span class="opcion-pago-cobro">${resumenOpcionPago(opcionPago, precioCatalogo, precio)}</span>
+        <div class="paso-titulo">Pago por servicio</div>
+        <span class="opcion-pago-cobro">${resumenCobroPago(opciones, precioCatalogo, precio)}</span>
       </div>
-      ${selectorOpcionPago(opcionPago)}`;
-    conectarSelectorOpcionPago(caja, (nueva) => {
-      opcionPago = normalizarOpcionPago(nueva);
-      actualizar();
+      <div class="pago-servicios">
+        ${filas.map((fila) => `
+          <div class="pago-linea ${fila.extra ? "pago-linea-extra" : ""}"
+               data-pago-linea data-pago-tipo="${fila.tipo}"
+               ${fila.tipo === "item" ? `data-pago-item="${fila.indice}"` : ""}
+               ${fila.extra ? `data-pago-extra="${fila.extra}"` : ""}>
+            <div class="pago-linea-info">
+              <span class="pago-linea-nombre">${escapeHtml(fila.nombre)}</span>
+              <span class="pago-linea-detalle">${fila.rol} · ${usd(fila.precio)} USD</span>
+            </div>
+            ${selectorPagoLinea(fila.opcion, { etiqueta: fila.nombre })}
+          </div>`).join("")}
+      </div>`;
+
+    $$("[data-pago-linea]", caja).forEach((fila) => {
+      conectarSelectorPagoLinea(fila, (nueva) => {
+        const esDraft = fila.dataset.pagoTipo === "draft";
+        const extra = fila.dataset.pagoExtra ? Number(fila.dataset.pagoExtra) : null;
+        if (esDraft) {
+          if (extra !== null) extrasPago.set(extra, nueva);
+          else opcionPago = nueva;
+        } else {
+          const it = items[Number(fila.dataset.pagoItem)];
+          if (!it) return;
+          if (extra !== null) it.extrasPago = { ...(it.extrasPago || {}), [extra]: nueva };
+          else it.opcionPago = nueva;
+        }
+        actualizar();
+      });
     });
   }
 
@@ -605,8 +729,11 @@ export async function render(raiz, _params, query) {
     const caja = $("#paso-moneda");
     if (!caja) return;
     if (tasaCup <= 0 && moneda === "CUP") moneda = "USD";
-    const sinCobro = opcionPago === "casa";
     const { precio } = totales();
+    // Solo se desactiva la moneda cuando el total real es $0 (todos los
+    // servicios por la casa). Un principal "casa" con adicional cobrado sí
+    // necesita moneda.
+    const sinCobro = precio === 0;
     const totalCobro = convertirMoneda(precio, moneda, tasaCup);
     caja.innerHTML = `
       <div class="paso-titulo">Moneda de cobro</div>
@@ -618,7 +745,7 @@ export async function render(raiz, _params, query) {
       </div>
       <p class="nota" style="margin:8px 0 0">
         ${sinCobro
-          ? "No aplica: esta cita va por la casa (<b>$0.00</b>)."
+          ? "No aplica: el total a cobrar es <b>$0.00</b>."
           : `${moneda === "CUP"
               ? `Se cobrará en CUP con la tasa 1 USD = ${tasaCup.toLocaleString("en-US", {
                   maximumFractionDigits: 4,
@@ -703,14 +830,17 @@ export async function render(raiz, _params, query) {
     });
     if (todos.length) {
       const totalCobro = convertirMoneda(precio, moneda, tasaCup);
+      const pagoTexto = resumenPagoServicios(serviciosPagoDeItems(todos), {
+        catalogoTotal: precioCatalogo,
+      });
       partes.push(`<div class="linea"><b>Total:</b> ${duracionTxt(duracion)} · ${importe(totalCobro, moneda)} ${etiquetaMoneda(moneda)}</div>`);
-      partes.push(`<div class="linea"><b>Pago:</b> ${escapeHtml(etiquetaOpcionPago(opcionPago))}${opcionPago !== "catalogo" && precioCatalogo > 0 ? ` · catálogo ${usd(precioCatalogo)} USD` : ""}</div>`);
+      partes.push(`<div class="linea">${escapeHtml(pagoTexto)}</div>`);
       partes.push(`<div class="linea"><b>Fecha:</b> ${escapeHtml(etiqueta(fecha))}</div>`);
     }
     $("#resumen-final").innerHTML = partes.length
       ? `<div class="resumen-caja">${partes.join("")}</div>` : "";
 
-    pintarOpcionPago();
+    pintarPagoServicios();
     pintarMoneda();
 
     $("#btn-agendar").disabled = agendando || !(clienteId && todos.length > 0);
@@ -734,12 +864,14 @@ export async function render(raiz, _params, query) {
       if (archivar) {
         await post("/citas/archivar", {
           cliente_id: clienteId,
-          opcion_pago: opcionPago,
+          opcion_pago: normalizarOpcionPago(todos[0]?.opcionPago || opcionPago),
           notas,
           items: todos.map((it) => ({
             empleado_id: it.empleadoId,
             servicio_id: it.servicio.id,
             adicional_ids: it.extras,
+            adicionales_pago: adicionalesPagoPayload(it),
+            opcion_pago: normalizarOpcionPago(it.opcionPago),
             subtipo: it.subtipo || null,
             inicio: it.slot.inicio,
             moneda,
@@ -752,21 +884,24 @@ export async function render(raiz, _params, query) {
           empleado_id: it.empleadoId,
           servicio_id: it.servicio.id,
           adicional_ids: it.extras,
+          adicionales_pago: adicionalesPagoPayload(it),
           subtipo: it.subtipo || null,
           inicio: it.slot.inicio,
           moneda,
-          opcion_pago: opcionPago,
+          opcion_pago: normalizarOpcionPago(it.opcionPago),
           notas,
         });
       } else {
         await post("/citas/grupo", {
           cliente_id: clienteId,
-          opcion_pago: opcionPago,
+          opcion_pago: normalizarOpcionPago(todos[0]?.opcionPago || opcionPago),
           notas,
           items: todos.map((it) => ({
             empleado_id: it.empleadoId,
             servicio_id: it.servicio.id,
             adicional_ids: it.extras,
+            adicionales_pago: adicionalesPagoPayload(it),
+            opcion_pago: normalizarOpcionPago(it.opcionPago),
             subtipo: it.subtipo || null,
             inicio: it.slot.inicio,
             moneda,
@@ -798,7 +933,8 @@ export async function render(raiz, _params, query) {
         total: precio,
         totalMoneda: convertirMoneda(precio, moneda, tasaCup),
         moneda,
-        opcionPago,
+        opcionPago: normalizarOpcionPago(todos[0]?.opcionPago || opcionPago),
+        serviciosPago: serviciosPagoDeItems(todos),
         precioCatalogo,
         archivada: archivar,
       });

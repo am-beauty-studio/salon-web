@@ -9,7 +9,7 @@
 
 import { $, escapeHtml, importe, etiquetaMoneda, usd } from "./util.js?v=57";
 import { icono } from "./iconos.js?v=65";
-import { etiquetaOpcionPago, normalizarOpcionPago } from "./opciones-pago.js?v=3";
+import { etiquetaOpcionPago, normalizarOpcionPago, resumenPagoServicios } from "./opciones-pago.js?v=4";
 
 export function mostrarExitoCita(datos) {
   return new Promise((resolver) => {
@@ -19,6 +19,11 @@ export function mostrarExitoCita(datos) {
     const total = datos.totalMoneda ?? datos.total;
     const opcionPago = normalizarOpcionPago(datos.opcionPago);
     const catalogo = Number(datos.precioCatalogo || 0);
+    const pagoTexto = datos.serviciosPago?.length
+      ? resumenPagoServicios(datos.serviciosPago, { catalogoTotal: catalogo })
+      : `Pago: ${etiquetaOpcionPago(opcionPago)}${opcionPago !== "catalogo" && catalogo > 0
+        ? ` · catálogo ${usd(catalogo)} USD`
+        : ""}`;
 
     const filas = datos.items
       .map(
@@ -61,9 +66,7 @@ export function mostrarExitoCita(datos) {
             </div>
             <div class="exito-fila">
               ${icono.porcentaje(16)}
-              <span>Pago: ${escapeHtml(etiquetaOpcionPago(opcionPago))}${opcionPago !== "catalogo" && catalogo > 0
-                ? ` · catálogo ${usd(catalogo)} USD`
-                : ""}</span>
+              <span>${escapeHtml(pagoTexto)}</span>
             </div>
           </div>
 
