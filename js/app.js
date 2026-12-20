@@ -13,11 +13,11 @@ import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=63";
-import { render as vistaAgenda } from "./vistas/agenda.js?v=71";
-import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=70";
-import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=92";
+import { render as vistaAgenda } from "./vistas/agenda.js?v=72";
+import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=71";
+import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=93";
 import { render as vistaClientes } from "./vistas/clientes.js?v=54";
-import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=71";
+import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=72";
 import { render as vistaServicios } from "./vistas/servicios.js?v=66";
 import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=56";
 import { render as vistaProductos } from "./vistas/productos.js?v=72";

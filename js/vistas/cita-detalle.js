@@ -11,13 +11,13 @@ import {
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
-import { mostrarExitoReprogramar } from "../modal-exito.js?v=55";
+import { mostrarExitoReprogramar } from "../modal-exito.js?v=56";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro, textoPagoCita,
   selectorPagoLinea, conectarSelectorPagoLinea, resumenCobroPago,
   resumenPagoServicios,
-} from "../opciones-pago.js?v=5";
+} from "../opciones-pago.js?v=6";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para

@@ -16,13 +16,13 @@ import {
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { mostrarExitoCita } from "../modal-exito.js?v=55";
+import { mostrarExitoCita } from "../modal-exito.js?v=56";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   normalizarOpcionPago, precioCobro,
   selectorPagoLinea, conectarSelectorPagoLinea,
   resumenCobroPago, resumenPagoServicios,
-} from "../opciones-pago.js?v=5";
+} from "../opciones-pago.js?v=6";
 import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;

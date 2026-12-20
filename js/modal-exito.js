@@ -9,7 +9,7 @@
 
 import { $, escapeHtml, importe, etiquetaMoneda } from "./util.js?v=57";
 import { icono } from "./iconos.js?v=65";
-import { resumenPagoServicios } from "./opciones-pago.js?v=5";
+import { resumenPagoServicios } from "./opciones-pago.js?v=6";
 
 export function mostrarExitoCita(datos) {
   return new Promise((resolver) => {

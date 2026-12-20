@@ -75,8 +75,8 @@ export function nombreCortoOpcionPago(opcion) {
 // "Manicura al 100 % · Parafina por la casa".
 const TEXTO_PAGO_OPCION = {
   [OPCION_CATALOGO]: "al 100 %",
-  [OPCION_EMPLEADA]: "solo empleada",
-  [OPCION_CASA]: "por la casa",
+  [OPCION_EMPLEADA]: "Solo comisión de la trabajadora",
+  [OPCION_CASA]: "Va por la Casa",
 };
 
 /** Frase breve de la modalidad para tarjetas y resúmenes. */
@@ -114,9 +114,10 @@ export function precioCobro(precio, pctTrabajadora, opcion = OPCION_CATALOGO) {
  * en la agenda, el detalle y las confirmaciones.
  *
  * - Si todo se cobra al 100 % devuelve "" (es lo normal y no hace falta repetirlo).
- * - Si todo comparte una modalidad: "Pago: por la casa" / "Pago: solo empleada".
- * - Si hay modalidades mixtas nombra cada servicio:
- *   "Pago: Manicura estándar al 100 % · Parafina por la casa".
+ * - Si todo comparte una modalidad: "Pago: Va por la Casa" /
+ *   "Pago: Solo comisión de la trabajadora".
+ * - Si hay modalidades mixtas nombra cada servicio separados por "/":
+ *   "Pago: Manicura estándar al 100 % / Parafina Va por la Casa".
  */
 export function resumenPagoServicios(servicios) {
   const lista = (servicios || [])
@@ -133,7 +134,7 @@ export function resumenPagoServicios(servicios) {
   }
   return `Pago: ${lista
     .map((s) => `${s.nombre ? `${s.nombre} ` : ""}${textoPagoOpcion(s.opcion)}`)
-    .join(" · ")}`;
+    .join(" / ")}`;
 }
 
 /** Texto breve para tarjetas, fichas y detalle (vacío si todo es al 100 %). */
