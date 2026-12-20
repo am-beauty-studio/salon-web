@@ -66,9 +66,22 @@ export function descripcionOpcionPago(opcion) {
   return infoOpcionPago(opcion).descripcion;
 }
 
-/** Nombre de una sola palabra para resúmenes mixtos: Catálogo, Empleada, Casa. */
+/** Nombre de una sola palabra: Catálogo, Empleada, Casa. */
 export function nombreCortoOpcionPago(opcion) {
   return infoOpcionPago(opcion).nombreCorto;
+}
+
+// Cómo se lee cada modalidad dentro de una frase, sin tecnicismos:
+// "Manicura al 100 % · Parafina por la casa".
+const TEXTO_PAGO_OPCION = {
+  [OPCION_CATALOGO]: "al 100 %",
+  [OPCION_EMPLEADA]: "solo empleada",
+  [OPCION_CASA]: "por la casa",
+};
+
+/** Frase breve de la modalidad para tarjetas y resúmenes. */
+export function textoPagoOpcion(opcion) {
+  return TEXTO_PAGO_OPCION[normalizarOpcionPago(opcion)];
 }
 
 /** True si la modalidad no cobra el catálogo completo. */
@@ -97,17 +110,15 @@ export function precioCobro(precio, pctTrabajadora, opcion = OPCION_CATALOGO) {
 }
 
 /**
- * Resumen de pago de uno o varios servicios.
+ * Resumen de pago de uno o varios servicios, pensado para leerse de un vistazo
+ * en la agenda, el detalle y las confirmaciones.
  *
- * Con una sola modalidad devuelve "Pago: Catálogo (100 %)" (y el catálogo
- * cuando no es catálogo). Con modalidades mixtas nombra cada servicio para que
- * se entienda cuál se cobra de cada forma:
- * "Pago: Manicura Catálogo · Jelly Casa".
+ * - Si todo se cobra al 100 % devuelve "" (es lo normal y no hace falta repetirlo).
+ * - Si todo comparte una modalidad: "Pago: por la casa" / "Pago: solo empleada".
+ * - Si hay modalidades mixtas nombra cada servicio:
+ *   "Pago: Manicura estándar al 100 % · Parafina por la casa".
  */
-export function resumenPagoServicios(
-  servicios,
-  { catalogoTotal = 0, incluirCatalogo = true } = {},
-) {
+export function resumenPagoServicios(servicios) {
   const lista = (servicios || [])
     .filter(Boolean)
     .map((s) => ({
@@ -116,25 +127,17 @@ export function resumenPagoServicios(
     }));
   if (!lista.length) return "";
   const opciones = new Set(lista.map((s) => s.opcion));
-  const catalogo = Number(catalogoTotal || 0);
   if (opciones.size === 1) {
-    const base = `Pago: ${etiquetaOpcionPago(lista[0].opcion)}`;
-    if (incluirCatalogo && lista[0].opcion !== OPCION_CATALOGO && catalogo > 0) {
-      return `${base} · catálogo ${usd(catalogo)} USD`;
-    }
-    return base;
+    if (lista[0].opcion === OPCION_CATALOGO) return "";
+    return `Pago: ${textoPagoOpcion(lista[0].opcion)}`;
   }
-  const base = `Pago: ${lista
-    .map((s) => `${s.nombre ? `${s.nombre} ` : ""}${nombreCortoOpcionPago(s.opcion)}`)
+  return `Pago: ${lista
+    .map((s) => `${s.nombre ? `${s.nombre} ` : ""}${textoPagoOpcion(s.opcion)}`)
     .join(" · ")}`;
-  if (incluirCatalogo && catalogo > 0) {
-    return `${base} · catálogo ${usd(catalogo)} USD`;
-  }
-  return base;
 }
 
-/** Texto breve para tarjetas, fichas y detalle. */
-export function textoPagoCita(cita, { incluirCatalogo = true } = {}) {
+/** Texto breve para tarjetas, fichas y detalle (vacío si todo es al 100 %). */
+export function textoPagoCita(cita) {
   const principal = {
     nombre: cita?.servicio_nombre || "",
     opcion_pago: cita?.opcion_pago,
@@ -143,10 +146,7 @@ export function textoPagoCita(cita, { incluirCatalogo = true } = {}) {
     nombre: d.nombre,
     opcion_pago: d.opcion_pago,
   }));
-  return resumenPagoServicios([principal, ...extras], {
-    catalogoTotal: Number(cita?.precio_catalogo || 0),
-    incluirCatalogo,
-  });
+  return resumenPagoServicios([principal, ...extras]);
 }
 
 /**
@@ -266,24 +266,12 @@ export function conectarSelectorPagoLinea(raiz, alCambiar) {
 }
 
 /**
- * Línea "Cobro: $X USD · catálogo $Y" del encabezado del selector.
- * Con modalidades mixtas añade "pago mixto" y siempre muestra el catálogo.
+ * Línea "Cobro: $X USD" del encabezado del selector. Solo muestra el importe
+ * real que paga la clienta; ya no repite el precio de catálogo.
  */
-export function resumenCobroPago(opciones, precioCatalogo, precioCobroTotal) {
-  const lista = (opciones || []).map(normalizarOpcionPago);
-  const unicas = new Set(lista);
-  const catalogo = Number(precioCatalogo || 0);
+export function resumenCobroPago(_opciones, _precioCatalogo, precioCobroTotal) {
   const cobro = Number(precioCobroTotal || 0);
-  const prefijo = `<span class="opcion-pago-cobro-etq">Cobro: </span>`;
-  const total = `${prefijo}<b>${usd(cobro)} USD</b>`;
-  if (unicas.size > 1) {
-    return `${total} <span class="opcion-pago-catalogo">· catálogo ${usd(catalogo)} · pago mixto</span>`;
-  }
-  const opcion = lista[0] || OPCION_CATALOGO;
-  if (opcion !== OPCION_CATALOGO && catalogo > 0) {
-    return `${total} <span class="opcion-pago-catalogo">· catálogo ${usd(catalogo)}</span>`;
-  }
-  return total;
+  return `<span class="opcion-pago-cobro-etq">Cobro: </span><b>${usd(cobro)} USD</b>`;
 }
 
 /** Línea breve de cobro según la modalidad elegida. */

@@ -16,13 +16,13 @@ import {
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { mostrarExitoCita } from "../modal-exito.js?v=54";
+import { mostrarExitoCita } from "../modal-exito.js?v=55";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   normalizarOpcionPago, precioCobro,
   selectorPagoLinea, conectarSelectorPagoLinea,
   resumenCobroPago, resumenPagoServicios,
-} from "../opciones-pago.js?v=4";
+} from "../opciones-pago.js?v=5";
 import { puedeEditar } from "../permisos.js?v=2";
 
 const MAX_SERVICIOS = 3;
@@ -830,11 +830,9 @@ export async function render(raiz, _params, query) {
     });
     if (todos.length) {
       const totalCobro = convertirMoneda(precio, moneda, tasaCup);
-      const pagoTexto = resumenPagoServicios(serviciosPagoDeItems(todos), {
-        catalogoTotal: precioCatalogo,
-      });
+      const pagoTexto = resumenPagoServicios(serviciosPagoDeItems(todos));
       partes.push(`<div class="linea"><b>Total:</b> ${duracionTxt(duracion)} · ${importe(totalCobro, moneda)} ${etiquetaMoneda(moneda)}</div>`);
-      partes.push(`<div class="linea">${escapeHtml(pagoTexto)}</div>`);
+      if (pagoTexto) partes.push(`<div class="linea">${escapeHtml(pagoTexto)}</div>`);
       partes.push(`<div class="linea"><b>Fecha:</b> ${escapeHtml(etiqueta(fecha))}</div>`);
     }
     $("#resumen-final").innerHTML = partes.length
@@ -935,7 +933,6 @@ export async function render(raiz, _params, query) {
         moneda,
         opcionPago: normalizarOpcionPago(todos[0]?.opcionPago || opcionPago),
         serviciosPago: serviciosPagoDeItems(todos),
-        precioCatalogo,
         archivada: archivar,
       });
       location.hash = "#/agenda";

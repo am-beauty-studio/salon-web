@@ -11,13 +11,13 @@ import {
 import { puedeEditar } from "../permisos.js?v=2";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
-import { mostrarExitoReprogramar } from "../modal-exito.js?v=54";
+import { mostrarExitoReprogramar } from "../modal-exito.js?v=55";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro, textoPagoCita,
   selectorPagoLinea, conectarSelectorPagoLinea, resumenCobroPago,
   resumenPagoServicios,
-} from "../opciones-pago.js?v=4";
+} from "../opciones-pago.js?v=5";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para
@@ -147,6 +147,7 @@ export async function render(raiz, params, query) {
   function pintar() {
     const extras = (cita.adicionales || []).join(", ");
     const subtipoTxt = textoSubtipo(cita.subtipo);
+    const pagoTxt = textoPagoCita(cita);
     const reprogCita = cita.estado === "programada" && (cita.reprogramada || esReprogramada(cita.id));
     // Una reserva enlazada solo lo es con dos o más citas. Si se eliminó una
     // compañera, la cita se trata como individual y no se pintan los botones
@@ -180,7 +181,7 @@ export async function render(raiz, params, query) {
           ${subtipoTxt ? `<span class="cita-linea cita-subtipo">${icono.capas(14)}<span>${escapeHtml(subtipoTxt)}</span></span>` : ""}
           ${extras ? `<span class="cita-linea cita-adicional">${icono.mas(14)}<span>${escapeHtml(extras)}</span></span>` : ""}
           <span class="cita-linea">${icono.usuario(14)}<span>Con ${escapeHtml(cita.empleado_nombre)}</span></span>
-          <span class="cita-linea cita-opcion">${icono.porcentaje(14)}<span>${escapeHtml(textoPagoCita(cita))}</span></span>
+          ${pagoTxt ? `<span class="cita-linea cita-opcion">${icono.dolar(14)}<span>${escapeHtml(pagoTxt)}</span></span>` : ""}
           ${normalizarMoneda(cita.moneda) === "CUP" ? `
             <span class="cita-linea">${icono.dolar(14)}<span>
               Tasa 1 USD = ${Number(cita.tasa_cambio).toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP
@@ -368,11 +369,10 @@ export async function render(raiz, params, query) {
         )) * 100
     ) / 100;
     const opcionesTodas = [opcionPago, ...extrasElegidos.map((s) => opcionDeExtra(s))];
-    const hayNoCatalogo = opcionesTodas.some((o) => o !== "catalogo");
     const pagoTextoEdicion = resumenPagoServicios([
       { nombre: servicioNuevo.nombre, opcion_pago: opcionPago },
       ...extrasElegidos.map((s) => ({ nombre: s.nombre, opcion_pago: opcionDeExtra(s) })),
-    ], { catalogoTotal: totalCatalogo });
+    ]);
     // Solo se desactiva la moneda cuando el total real es $0.
     const sinCobro = totalPrecio === 0;
     const subtipos = servicioNuevo.subtipos || [];
@@ -552,10 +552,7 @@ export async function render(raiz, params, query) {
 
         <div class="resumen-caja reprog-resumen">
           <div class="linea"><b>Total:</b> ${importe(convertirMoneda(totalPrecio, monedaEditada, tasaCobroVista()), monedaEditada)} ${etiquetaMoneda(monedaEditada)} · ${duracionTxt(totalDuracion)}</div>
-          ${hayNoCatalogo && totalCatalogo > 0
-            ? `<div class="linea"><b>Catálogo:</b> ${usd(totalCatalogo)} USD</div>`
-            : ""}
-          <div class="linea">${escapeHtml(pagoTextoEdicion)}</div>
+          ${pagoTextoEdicion ? `<div class="linea">${escapeHtml(pagoTextoEdicion)}</div>` : ""}
           ${!sinCobro && monedaEditada === "CUP"
             ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
             : ""}
