@@ -9,6 +9,9 @@ import {
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=2";
 
+// Cuántos movimientos de inventario se piden por página.
+const LIMITE_MOVS = 10;
+
 function numero(valor, defecto = 0) {
   const texto = String(valor ?? "").trim().replace(",", ".");
   if (!texto) return defecto;
@@ -31,9 +34,10 @@ function fechaMovimiento(iso) {
   if (Number.isNaN(d.getTime())) return "";
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const aa = String(d.getFullYear()).slice(-2);
   const hh = String(d.getHours()).padStart(2, "0");
   const mi = String(d.getMinutes()).padStart(2, "0");
-  return `${dd}/${mm} ${hh}:${mi}`;
+  return `${dd}/${mm}/${aa} · ${hh}:${mi}`;
 }
 
 function plural(unidad, cantidad) {
@@ -44,13 +48,14 @@ function plural(unidad, cantidad) {
 
 export async function render(raiz, params, query) {
   const nuevo = params.modo === "nuevo";
-  const [producto, productos, servicios, movimientos] = await Promise.all([
+  let [producto, productos, servicios, movimientos] = await Promise.all([
     nuevo ? Promise.resolve(null) : get(`/productos/${params.id}`),
     get("/productos?solo_activos=false"),
     get("/servicios?solo_activos=false"),
-    nuevo ? Promise.resolve([]) : get(`/productos/${params.id}/movimientos?limit=12`)
+    nuevo ? Promise.resolve([]) : get(`/productos/${params.id}/movimientos?limit=${LIMITE_MOVS}&offset=0`)
       .catch(() => []),
   ]);
+  let hayMasMovs = movimientos.length === LIMITE_MOVS;
   // Categoría preseleccionada al llegar desde el "+" de una categoría.
   const categoriaInicial = nuevo ? (query?.get("categoria") || "").trim() : "";
 
@@ -280,31 +285,20 @@ export async function render(raiz, params, query) {
         <div class="prod-resumen" id="pf-resumen"></div>
       </section>
 
-      ${!nuevo && movimientos.length ? `
-        <section class="form-seccion">
+      ${!nuevo ? `
+        <section class="form-seccion" id="pf-seccion-movs">
           <div class="form-seccion-cab">
             <span class="form-seccion-ico">${icono.archivo(17)}</span>
             <div class="form-seccion-textos">
               <p class="form-seccion-titulo">Movimientos de inventario</p>
-              <p class="form-seccion-sub">Últimos cambios de stock de este producto.</p>
+              <p class="form-seccion-sub">Consumos de citas y cambios de stock. Si un producto no se usó, puedes eliminar su movimiento y reponerlo.</p>
             </div>
+            <span class="prod-mov-cuenta" id="pf-mov-cuenta"></span>
           </div>
-          <div class="prod-movs">
-            ${movimientos.map((m) => {
-              const cantidad = Number(m.cantidad);
-              const signo = cantidad < 0 ? "−" : "+";
-              const clase = cantidad < 0 ? "prod-mov-cant baja" : "prod-mov-cant sube";
-              return `
-              <div class="prod-mov">
-                <div class="prod-mov-linea">
-                  <span class="${clase}">${signo}${numeroCorto(Math.abs(cantidad))} ${escapeHtml(producto.unidad)}</span>
-                  <span class="prod-mov-fecha">${escapeHtml(fechaMovimiento(m.creado_en))}</span>
-                </div>
-                <div class="prod-mov-desc">${escapeHtml(m.descripcion || "Consumo de inventario")}</div>
-                <div class="prod-mov-stock">Stock después: ${numeroCorto(m.stock_nuevo)} ${escapeHtml(producto.unidad)}</div>
-              </div>`;
-            }).join("")}
-          </div>
+          <div class="prod-movs" id="pf-movs"></div>
+          <button class="btn btn-contorno btn-mini prod-movs-mas oculto" id="pf-movs-mas" type="button">
+            Ver más movimientos
+          </button>
         </section>` : ""}
 
       <section class="form-seccion">
@@ -597,6 +591,139 @@ export async function render(raiz, params, query) {
         : `<p class="resumen-pie">Con el stock actual alcanza para unas ${restantes} citas.</p>`}`;
   }
 
+  function movimientoHtml(m) {
+    const cantidad = Number(m.cantidad) || 0;
+    const esConsumo = cantidad < 0;
+    const signo = esConsumo ? "−" : "+";
+    const clase = esConsumo ? "consumo" : "entrada";
+    const unidad = limpiar(producto?.unidad) || "unidad";
+    const cantidadTexto = `${signo}${numeroCorto(Math.abs(cantidad))} ${plural(unidad, Math.abs(cantidad))}`;
+    const cliente = limpiar(m.cliente_nombre) || "Sin clienta";
+    const servicio = limpiar(m.servicio_nombre)
+      || limpiar(m.descripcion)
+      || "Movimiento de inventario";
+    const fecha = fechaMovimiento(m.creado_en);
+    const editable = puedeEditar("productos", "editar");
+    return `
+      <article class="prod-mov">
+        <div class="prod-mov-principal">
+          <span class="prod-mov-marca ${clase}" aria-hidden="true">${signo}</span>
+          <div class="prod-mov-textos">
+            <p class="prod-mov-cliente">${escapeHtml(cliente)}</p>
+            <p class="prod-mov-servicio">${escapeHtml(servicio)}</p>
+            <p class="prod-mov-meta">
+              <span>${escapeHtml(fecha)}</span>
+              ${m.cita_id ? `<span>Cita #${escapeHtml(String(m.cita_id))}</span>` : ""}
+            </p>
+          </div>
+          <div class="prod-mov-cifras">
+            <span class="prod-mov-cant ${clase}">${escapeHtml(cantidadTexto)}</span>
+            <span class="prod-mov-stock">Stock ${numeroCorto(m.stock_anterior)} → ${numeroCorto(m.stock_nuevo)} ${escapeHtml(unidad)}</span>
+          </div>
+          ${editable ? `
+            <button class="prod-mov-eliminar" type="button" data-mov-eliminar="${m.id}"
+                    aria-label="Eliminar el movimiento de ${escapeHtml(cliente)} del ${escapeHtml(fecha)}"
+                    title="Eliminar movimiento y reponer stock">
+              ${icono.papelera(15)}
+            </button>` : ""}
+        </div>
+      </article>`;
+  }
+
+  function pintarMovimientos() {
+    const caja = $("#pf-movs");
+    if (!caja) return;
+    const cuenta = $("#pf-mov-cuenta");
+    if (cuenta) {
+      cuenta.textContent = movimientos.length
+        ? `${movimientos.length}${hayMasMovs ? "+" : ""}`
+        : "";
+      cuenta.title = movimientos.length
+        ? `${movimientos.length} ${movimientos.length === 1 ? "movimiento cargado" : "movimientos cargados"}`
+        : "";
+    }
+    caja.innerHTML = movimientos.length
+      ? movimientos.map(movimientoHtml).join("")
+      : `<p class="prod-movs-vacio">Sin movimientos de inventario registrados.</p>`;
+    const mas = $("#pf-movs-mas");
+    if (mas) mas.classList.toggle("oculto", !hayMasMovs);
+    $$("#pf-movs [data-mov-eliminar]").forEach((boton) => {
+      boton.onclick = () => eliminarMovimiento(Number(boton.dataset.movEliminar), boton);
+    });
+  }
+
+  async function eliminarMovimiento(id, boton) {
+    const mov = movimientos.find((m) => Number(m.id) === id);
+    if (!mov) return;
+    const cantidad = Number(mov.cantidad) || 0;
+    const restaurada = -cantidad;
+    const unidad = limpiar(producto?.unidad) || "unidad";
+    const cliente = limpiar(mov.cliente_nombre) || "Sin clienta";
+    const fecha = fechaMovimiento(mov.creado_en);
+    const texto = `${numeroCorto(Math.abs(restaurada))} ${plural(unidad, Math.abs(restaurada))}`;
+    const efecto = restaurada >= 0
+      ? `Se repondrán ${texto} al stock de «${producto.nombre}».`
+      : `Se descontarán ${texto} del stock de «${producto.nombre}».`;
+    if (!(await confirmar(
+      "Eliminar movimiento",
+      `¿Eliminar el movimiento de ${cliente} del ${fecha}? ${efecto} Esta acción no se puede deshacer.`,
+      "Sí, eliminar",
+    ))) return;
+
+    boton.disabled = true;
+    try {
+      const respuesta = await del(`/productos/${producto.id}/movimientos/${id}`);
+      const stockNuevo = Number(respuesta?.stock_nuevo);
+      const stockPrevio = Number(producto.cantidad);
+      const campoCantidad = $("#pf-cantidad");
+      if (campoCantidad && Number.isFinite(stockNuevo)) {
+        const valorCampo = numero(campoCantidad.value, NaN);
+        // No pisa una cantidad que la usuaria haya editado sin guardar.
+        if (!Number.isFinite(valorCampo) || Math.abs(valorCampo - stockPrevio) < 1e-9) {
+          campoCantidad.value = String(stockNuevo);
+          pintarResumen();
+        }
+      }
+      if (Number.isFinite(stockNuevo)) producto.cantidad = stockNuevo;
+      movimientos = movimientos.filter((m) => Number(m.id) !== id);
+      pintarMovimientos();
+
+      const restauradaApi = Number(respuesta?.cantidad_restaurada ?? restaurada);
+      const textoApi = `${numeroCorto(Math.abs(restauradaApi))} ${plural(unidad, Math.abs(restauradaApi))}`;
+      const stockTexto = Number.isFinite(stockNuevo)
+        ? ` Stock actual: ${numeroCorto(stockNuevo)} ${unidad}.`
+        : "";
+      aviso(
+        restauradaApi >= 0
+          ? `Movimiento eliminado. Se repusieron ${textoApi}.${stockTexto}`
+          : `Movimiento eliminado.${stockTexto}`,
+        "ok"
+      );
+    } catch (e) {
+      boton.disabled = false;
+      aviso(e.message || "No se pudo eliminar el movimiento.", "error");
+    }
+  }
+
+  async function cargarMasMovimientos() {
+    const boton = $("#pf-movs-mas");
+    if (!boton || boton.disabled) return;
+    boton.disabled = true;
+    try {
+      const pagina = await get(
+        `/productos/${producto.id}/movimientos?limit=${LIMITE_MOVS}&offset=${movimientos.length}`
+      );
+      movimientos = movimientos.concat(pagina);
+      hayMasMovs = pagina.length === LIMITE_MOVS;
+      pintarMovimientos();
+    } catch (e) {
+      aviso(e.message || "No se pudieron cargar más movimientos.", "error");
+    } finally {
+      const actual = $("#pf-movs-mas");
+      if (actual) actual.disabled = false;
+    }
+  }
+
   $("#pf-servicio").addEventListener("change", () => {
     // Al cambiar de servicio el tipo anterior deja de aplicar.
     $("#pf-subtipo").value = "";
@@ -684,6 +811,8 @@ export async function render(raiz, params, query) {
 
   pintarServicios();
   pintarResumen();
+  pintarMovimientos();
+  $("#pf-movs-mas")?.addEventListener("click", cargarMasMovimientos);
   marcarCategoria();
   marcarExtras();
 
