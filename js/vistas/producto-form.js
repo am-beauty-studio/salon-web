@@ -8,7 +8,7 @@ import {
 } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=66";
 import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=3";
-import { abrirModalMovimiento, tarjetaMovimiento, TIPOS_MOV } from "./inventario.js?v=2";
+import { abrirModalMovimiento, tarjetaMovimiento, TIPOS_MOV } from "./inventario.js?v=3";
 
 // Cuántos movimientos de inventario se piden por página.
 const LIMITE_MOVS = 10;

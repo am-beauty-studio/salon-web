@@ -266,12 +266,44 @@ function paginador(caja, total, limit, offset, alCambiar) {
       <button class="btn btn-mini btn-contorno" type="button" data-pag="next"
               ${fin >= total ? "disabled" : ""}>Siguiente ›</button>
     </div>`;
+  let ocupado = false;
+  async function cambiar(nuevo) {
+    if (ocupado) return;
+    ocupado = true;
+    $$("[data-pag]", caja).forEach((boton) => { boton.disabled = true; });
+    try {
+      await alCambiar(nuevo);
+    } finally {
+      ocupado = false;
+      // Si la lista no se volvió a pintar (por ejemplo, un error de red),
+      // restaura el estado original de los botones.
+      if (caja.isConnected) {
+        $$("[data-pag]", caja).forEach((boton) => {
+          boton.disabled = boton.dataset.pag === "prev" ? offset <= 0 : fin >= total;
+        });
+      }
+    }
+  }
   $("[data-pag='prev']", caja).onclick = () => {
-    if (offset > 0) alCambiar(Math.max(0, offset - limit));
+    if (offset > 0) cambiar(Math.max(0, offset - limit));
   };
   $("[data-pag='next']", caja).onclick = () => {
-    if (fin < total) alCambiar(offset + limit);
+    if (fin < total) cambiar(offset + limit);
   };
+}
+
+/** Desplaza la vista al encabezado de una lista, dejándolo visible bajo la cabecera fija. */
+function desplazarAlEncabezado(elemento) {
+  if (!elemento) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!elemento.isConnected) return;
+      const cabecera = document.querySelector(".cabecera");
+      const altura = cabecera ? cabecera.getBoundingClientRect().height : 0;
+      const top = elemento.getBoundingClientRect().top + window.scrollY - altura - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  });
 }
 
 function costoMovimientoHtml(m, cantidad) {
@@ -1583,6 +1615,7 @@ export async function render(raiz, _params, query) {
 
     let ultimosItems = [];
     let temporizador = 0;
+    let cambiandoPagina = false;
 
     async function cargar() {
       if (tab !== "movimientos" || !panel.isConnected) return;
@@ -1601,7 +1634,7 @@ export async function render(raiz, _params, query) {
       if (filtrosMov.q) params.set("q", filtrosMov.q);
       params.set("limit", String(filtrosMov.limit));
       params.set("offset", String(filtrosMov.offset));
-      $res.innerHTML = `<p class="vacio">Cargando movimientos…</p>`;
+      if (!cambiandoPagina) $res.innerHTML = `<p class="vacio">Cargando movimientos…</p>`;
       let datos;
       try {
         datos = await get(`/inventario/movimientos?${params.toString()}`);
@@ -1612,7 +1645,7 @@ export async function render(raiz, _params, query) {
       if (tab !== "movimientos" || !panel.isConnected) return;
       ultimosItems = datos.items || [];
       $res.innerHTML = `
-        <p class="inv-resultado-txt">${datos.total} movimiento${datos.total === 1 ? "" : "s"}</p>
+        <p class="inv-resultado-txt" id="inv-mov-res-cab">${datos.total} movimiento${datos.total === 1 ? "" : "s"}</p>
         <div class="prod-movs">
           ${ultimosItems.length
             ? ultimosItems.map((m) => tarjetaMovimiento(m, { permitirEliminar: editable })).join("")
@@ -1621,8 +1654,13 @@ export async function render(raiz, _params, query) {
         <div id="inv-mov-pag"></div>`;
       paginador($("#inv-mov-pag", $res), datos.total, datos.limit, datos.offset, async (nuevo) => {
         filtrosMov.offset = nuevo;
-        await cargar();
-        $res.scrollIntoView({ block: "start", behavior: "smooth" });
+        cambiandoPagina = true;
+        try {
+          await cargar();
+        } finally {
+          cambiandoPagina = false;
+        }
+        desplazarAlEncabezado($("#inv-mov-res-cab", $res));
       });
       $$("[data-mov-eliminar]", $res).forEach((boton) => {
         boton.onclick = () => eliminarMovimiento(Number(boton.dataset.movEliminar), boton);
@@ -1794,6 +1832,8 @@ export async function render(raiz, _params, query) {
       });
     }
 
+    let cambiandoPagina = false;
+
     async function cargar() {
       if (tab !== "consumos" || !panel.isConnected) return;
       const rangoInvalido = rangoDeFechasInvalido(filtrosCon.desde, filtrosCon.hasta);
@@ -1810,7 +1850,7 @@ export async function render(raiz, _params, query) {
       if (filtrosCon.servicio_id) params.set("servicio_id", filtrosCon.servicio_id);
       params.set("limit", String(filtrosCon.limit));
       params.set("offset", String(filtrosCon.offset));
-      $res.innerHTML = `<p class="vacio">Cargando consumos…</p>`;
+      if (!cambiandoPagina) $res.innerHTML = `<p class="vacio">Cargando consumos…</p>`;
       let datos;
       try {
         datos = await get(`/inventario/consumos?${params.toString()}`);
@@ -1914,8 +1954,8 @@ export async function render(raiz, _params, query) {
             </div>` : `<p class="vacio">Sin consumos por servicio en el período.</p>`}
         </section>
 
-        <section class="inv-bloque">
-          <div class="inv-bloque-cab">
+        <section class="inv-bloque" id="inv-con-detalle">
+          <div class="inv-bloque-cab" id="inv-con-detalle-cab">
             <span class="inv-bloque-ico">${icono.archivo(16)}</span>
             <div class="inv-bloque-textos">
               <h2 class="inv-bloque-titulo">Detalle de consumos</h2>
@@ -1945,7 +1985,13 @@ export async function render(raiz, _params, query) {
 
       paginador($("#inv-con-pag", $res), datos.total_detalle, datos.limit, datos.offset, async (nuevo) => {
         filtrosCon.offset = nuevo;
-        await cargar();
+        cambiandoPagina = true;
+        try {
+          await cargar();
+        } finally {
+          cambiandoPagina = false;
+        }
+        desplazarAlEncabezado($("#inv-con-detalle-cab", $res));
       });
     }
 
@@ -2088,6 +2134,7 @@ export async function render(raiz, _params, query) {
     fechaHasta.set(filtrosCom.hasta);
 
     let temporizador = 0;
+    let cambiandoPagina = false;
 
     async function cargar() {
       if (tab !== "compras" || !panel.isConnected) return;
@@ -2105,7 +2152,7 @@ export async function render(raiz, _params, query) {
       if (filtrosCom.q) params.set("q", filtrosCom.q);
       params.set("limit", String(filtrosCom.limit));
       params.set("offset", String(filtrosCom.offset));
-      $res.innerHTML = `<p class="vacio">Cargando compras…</p>`;
+      if (!cambiandoPagina) $res.innerHTML = `<p class="vacio">Cargando compras…</p>`;
       let datos;
       try {
         datos = await get(`/inventario/compras?${params.toString()}`);
@@ -2141,15 +2188,31 @@ export async function render(raiz, _params, query) {
             <div class="dash-kpi-sub">Convertidas a USD con su tasa histórica en cada compra</div>
           </div>
         </div>
-        <div class="prod-movs">
-          ${items.length
-            ? items.map((m) => tarjetaMovimiento(m)).join("")
-            : `<p class="prod-movs-vacio">Sin compras registradas con esos filtros.</p>`}
-        </div>
-        <div id="inv-com-pag"></div>`;
+        <section class="inv-bloque" id="inv-com-lista">
+          <div class="inv-bloque-cab" id="inv-com-lista-cab">
+            <span class="inv-bloque-ico">${icono.caja(16)}</span>
+            <div class="inv-bloque-textos">
+              <h2 class="inv-bloque-titulo">Compras registradas</h2>
+              <p class="inv-bloque-sub">Entradas de stock con proveedor, costo y desglose por paquete.</p>
+            </div>
+            <span class="inv-cuenta">${Number(datos.total || 0)}</span>
+          </div>
+          <div class="prod-movs">
+            ${items.length
+              ? items.map((m) => tarjetaMovimiento(m)).join("")
+              : `<p class="prod-movs-vacio">Sin compras registradas con esos filtros.</p>`}
+          </div>
+          <div id="inv-com-pag"></div>
+        </section>`;
       paginador($("#inv-com-pag", $res), datos.total, datos.limit, datos.offset, async (nuevo) => {
         filtrosCom.offset = nuevo;
-        await cargar();
+        cambiandoPagina = true;
+        try {
+          await cargar();
+        } finally {
+          cambiandoPagina = false;
+        }
+        desplazarAlEncabezado($("#inv-com-lista-cab", $res));
       });
     }
 
