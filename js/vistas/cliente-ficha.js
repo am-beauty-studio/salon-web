@@ -7,7 +7,7 @@ import {
   textoSubtipo, errorTelefonoCuba, esReprogramada,
 } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=65";
-import { puedeEditar } from "../permisos.js?v=2";
+import { puedeEditar } from "../permisos.js?v=3";
 import { textoPagoCita } from "../opciones-pago.js?v=6";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];

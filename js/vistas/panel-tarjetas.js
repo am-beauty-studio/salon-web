@@ -12,7 +12,7 @@ import { del, get, patch, post } from "../api.js?v=49";
 import { $, aviso, confirmar, escapeHtml } from "../util.js?v=57";
 import { icono } from "../iconos.js?v=66";
 import { htmlDecoracion, htmlMedallones, iconosServicio } from "../tarjeta-visual.js?v=1";
-import { puedeEditar, puedeVer } from "../permisos.js?v=2";
+import { puedeEditar, puedeVer } from "../permisos.js?v=3";
 
 const e = escapeHtml;
 

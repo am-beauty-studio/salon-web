@@ -2,7 +2,7 @@
 // persistentes de citas nuevas, reprogramadas y canceladas.
 
 import { get, patch, del } from "../api.js?v=49";
-import { puedeEditar, puedeVer } from "../permisos.js?v=2";
+import { puedeEditar, puedeVer } from "../permisos.js?v=3";
 import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=61";

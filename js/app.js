@@ -6,7 +6,7 @@ import {
   haySesion, esSuperadmin, usuario, cerrarSesion, restaurarSesion,
   iniciarPresencia,
 } from "./auth.js?v=52";
-import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=2";
+import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=3";
 import { icono } from "./iconos.js?v=66";
 import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=61";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
@@ -20,8 +20,8 @@ import { render as vistaClientes } from "./vistas/clientes.js?v=54";
 import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=72";
 import { render as vistaServicios } from "./vistas/servicios.js?v=66";
 import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=56";
-import { render as vistaProductos } from "./vistas/productos.js?v=72";
-import { render as vistaProductoForm } from "./vistas/producto-form.js?v=80";
+import { render as vistaInventario } from "./vistas/inventario.js?v=1";
+import { render as vistaProductoForm } from "./vistas/producto-form.js?v=82";
 import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=57";
 import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=54";
 import { render as vistaGanancias } from "./vistas/ganancias.js?v=87";
@@ -52,7 +52,7 @@ const RUTAS = [
   { patron: /^\/servicios$/, vista: vistaServicios, acceso: ["servicios", "ver"] },
   { patron: /^\/servicios\/nuevo$/, vista: vistaServicioForm, modo: "nuevo", acceso: ["servicios", "editar", 2] },
   { patron: /^\/servicios\/(\d+)$/, vista: vistaServicioForm, params: ["id"], acceso: ["servicios", "ver"] },
-  { patron: /^\/productos$/, vista: vistaProductos, acceso: ["productos", "ver"] },
+  { patron: /^\/(inventario|productos)$/, vista: vistaInventario, acceso: ["productos", "ver"] },
   { patron: /^\/productos\/nuevo$/, vista: vistaProductoForm, modo: "nuevo", acceso: ["productos", "editar", 2] },
   { patron: /^\/productos\/(\d+)$/, vista: vistaProductoForm, params: ["id"], acceso: ["productos", "ver"] },
   { patron: /^\/empleadas$/, vista: vistaEmpleadas, acceso: ["empleadas", "ver"] },
@@ -93,7 +93,7 @@ const CHIPS = [
 // Resto de secciones de administración, dentro del menú plegable.
 const PLEGABLE = [
   { hash: "#/servicios", texto: "Servicios", ico: icono.etiqueta(), permiso: ["servicios", "ver"] },
-  { hash: "#/productos", texto: "Productos", ico: icono.caja(), permiso: ["productos", "ver"] },
+  { hash: "#/inventario", texto: "Inventario", ico: icono.caja(), permiso: ["productos", "ver"] },
   { hash: "#/ganancias", texto: "Ganancias", ico: icono.grafico(), permiso: ["ganancias", "ver"] },
   { hash: "#/estadisticas", texto: "Estadísticas", ico: icono.estadisticas(), permiso: ["estadisticas", "ver"] },
   { hash: "#/cierre", texto: "Cierre", ico: icono.lista(), permiso: ["cierre", "ver"] },
@@ -142,10 +142,12 @@ function cerrarMenu() {
 
 function marcarChipActiva(ruta) {
   const primera = ruta.split("/").filter(Boolean)[0] || "agenda";
+  const normalizar = (ruta) => (ruta === "productos" ? "inventario" : ruta);
   document.querySelectorAll("#nav-chips .chip, #menu-plegable-items .chip").forEach((chip) => {
     const destino = chip.getAttribute("href").replace("#/", "").split("/")[0];
     chip.classList.toggle("activo",
-      destino === primera || (primera === "cita" && destino === "agenda"));
+      normalizar(destino) === normalizar(primera)
+      || (primera === "cita" && destino === "agenda"));
   });
 }
 

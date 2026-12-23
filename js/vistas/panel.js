@@ -11,7 +11,7 @@ import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { montar as montarTarjetas } from "./panel-tarjetas.js?v=15";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=6";
-import { puedeEditar, puedeVer } from "../permisos.js?v=2";
+import { puedeEditar, puedeVer } from "../permisos.js?v=3";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
 const ETIQUETA_ROL = {

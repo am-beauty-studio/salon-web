@@ -61,7 +61,7 @@ const ORDEN_INICIO = [
   ["clientes", "#/clientes"],
   ["notificaciones", "#/notificaciones"],
   ["servicios", "#/servicios"],
-  ["productos", "#/productos"],
+  ["productos", "#/inventario"],
   ["empleadas", "#/empleadas"],
   ["ganancias", "#/ganancias"],
   ["estadisticas", "#/estadisticas"],

@@ -4,10 +4,11 @@
 import { get, post, patch, del } from "../api.js?v=49";
 import {
   $, $$, aviso, confirmar, escapeHtml, categoriasDe, categoriaCanonica,
-  compararCategorias, mostrarCategoria, normalizarClave, textoSubtipo,
+  compararCategorias, mostrarCategoria, normalizarClave, textoSubtipo, importe,
 } from "../util.js?v=57";
-import { icono, icoCategoria } from "../iconos.js?v=65";
-import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=2";
+import { icono, icoCategoria } from "../iconos.js?v=66";
+import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=3";
+import { abrirModalMovimiento, tarjetaMovimiento, TIPOS_MOV } from "./inventario.js?v=1";
 
 // Cuántos movimientos de inventario se piden por página.
 const LIMITE_MOVS = 10;
@@ -48,12 +49,14 @@ function plural(unidad, cantidad) {
 
 export async function render(raiz, params, query) {
   const nuevo = params.modo === "nuevo";
-  let [producto, productos, servicios, movimientos] = await Promise.all([
+  const editable = puedeEditar("productos", "editar");
+  let [producto, productos, servicios, movimientos, proveedores] = await Promise.all([
     nuevo ? Promise.resolve(null) : get(`/productos/${params.id}`),
     get("/productos?solo_activos=false"),
     get("/servicios?solo_activos=false"),
     nuevo ? Promise.resolve([]) : get(`/productos/${params.id}/movimientos?limit=${LIMITE_MOVS}&offset=0`)
       .catch(() => []),
+    get("/proveedores?solo_activos=false").catch(() => []),
   ]);
   let hayMasMovs = movimientos.length === LIMITE_MOVS;
   // Categoría preseleccionada al llegar desde el "+" de una categoría.
@@ -223,13 +226,13 @@ export async function render(raiz, params, query) {
           <span class="stock-chip" id="pf-estado-stock"></span>
         </div>
 
+        ${nuevo ? `
         <div class="form-grid">
           <div class="campo">
-            <label class="etiqueta" for="pf-cantidad">Cantidad en stock *</label>
+            <label class="etiqueta" for="pf-cantidad">Stock inicial *</label>
             <div class="campo-ico">
               ${icono.caja()}
-              <input class="input" id="pf-cantidad" type="number" min="0" step="0.01"
-                     value="${producto ? Number(producto.cantidad) : ""}" />
+              <input class="input" id="pf-cantidad" type="number" min="0" step="0.01" value="" />
             </div>
           </div>
           <div class="campo">
@@ -241,6 +244,37 @@ export async function render(raiz, params, query) {
             </div>
           </div>
         </div>
+        <p class="nota">El stock inicial queda registrado como un movimiento de ajuste. Después solo cambia con entradas, salidas, mermas o ajustes.</p>` : `
+        <div class="inv-stock-actual">
+          <div class="inv-stock-actual-info">
+            <span class="inv-stock-actual-ico">${icono.caja(18)}</span>
+            <div>
+              <span class="inv-stock-actual-label">Stock actual</span>
+              <span class="inv-stock-actual-valor">
+                <strong id="pf-stock-valor">${numeroCorto(producto.cantidad)}</strong>
+                <span id="pf-stock-unidad">${escapeHtml(plural(producto.unidad, producto.cantidad))}</span>
+              </span>
+            </div>
+          </div>
+          ${editable ? `
+          <div class="inv-stock-actual-btns">
+            <button class="btn btn-mini btn-dorado" id="pf-ajustar" type="button">
+              ${icono.ajustes(14)} Ajustar stock
+            </button>
+            <button class="btn btn-mini btn-contorno" id="pf-registrar-mov" type="button">
+              ${icono.mas(14)} Registrar movimiento
+            </button>
+          </div>` : ""}
+        </div>
+        <p class="nota">El stock solo cambia mediante movimientos de inventario. Usa «Ajustar stock» para un conteo físico o registra una entrada, salida o merma.</p>
+        <div class="campo">
+          <label class="etiqueta" for="pf-unidad">Unidad *</label>
+          <div class="campo-ico">
+            ${icono.etiqueta()}
+            <input class="input" id="pf-unidad" value="${escapeHtml(producto?.unidad || "unidad")}"
+                   placeholder="unidad, flor, vela…" />
+          </div>
+        </div>`}
 
         <div class="campo" style="margin-bottom:0">
           <label class="etiqueta" for="pf-stock-minimo">Stock mínimo para avisar</label>
@@ -251,6 +285,41 @@ export async function render(raiz, params, query) {
           </div>
           <p class="nota">Cuando el stock llegue a este valor aparecerá una alerta en Notificaciones. Con 0 se avisa al agotarse.</p>
         </div>
+      </section>
+
+      <section class="form-seccion">
+        <div class="form-seccion-cab">
+          <span class="form-seccion-ico">${icono.dolar(17)}</span>
+          <div class="form-seccion-textos">
+            <p class="form-seccion-titulo">Costo y proveedor</p>
+            <p class="form-seccion-sub">Costo unitario en USD y proveedor habitual del producto.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="campo">
+            <label class="etiqueta" for="pf-proveedor">Proveedor</label>
+            <select class="input" id="pf-proveedor">
+              <option value="">Sin proveedor</option>
+              ${proveedores.map((pv) => `
+                <option value="${pv.id}" ${Number(producto?.proveedor_id) === Number(pv.id) ? "selected" : ""}>
+                  ${escapeHtml(pv.nombre)}${pv.activo ? "" : " (inactivo)"}
+                </option>`).join("")}
+            </select>
+          </div>
+          <div class="campo">
+            <label class="etiqueta" for="pf-costo">Costo unitario (USD)</label>
+            <div class="campo-ico">
+              ${icono.dolar()}
+              <input class="input" id="pf-costo" type="number" min="0" step="0.0001"
+                     inputmode="decimal" placeholder="0.00"
+                     value="${producto && Number(producto.costo_usd) > 0 ? Number(producto.costo_usd) : ""}" />
+            </div>
+          </div>
+        </div>
+        <p class="nota" id="pf-costo-nota">${producto && Number(producto.costo_usd) > 0
+          ? `Costo promedio actual: ${importe(producto.costo_usd, "USD")} USD · Valor del stock: ${importe(Number(producto.cantidad) * Number(producto.costo_usd), "USD")} USD.`
+          : "El costo es opcional y se guarda en USD. Las compras registradas como entrada lo actualizan con el promedio ponderado."}</p>
       </section>
 
       <section class="form-seccion">
@@ -329,7 +398,7 @@ export async function render(raiz, params, query) {
       <p class="error-txt oculto" id="pf-error"></p>
 
       <div class="form-acciones">
-        <a class="btn btn-contorno" href="#/productos">Volver</a>
+        <a class="btn btn-contorno" href="#/inventario?tab=productos">Volver</a>
         <button class="btn btn-dorado" id="btn-guardar" type="button">
           ${nuevo ? "Guardar producto" : "Guardar cambios"}
         </button>
@@ -553,8 +622,32 @@ export async function render(raiz, params, query) {
     }
   }
 
+  const stockActual = () => (nuevo
+    ? numero($("#pf-cantidad")?.value, 0)
+    : (Number(producto?.cantidad) || 0));
+
+  function pintarStockActual() {
+    if (nuevo) return;
+    const valor = $("#pf-stock-valor");
+    const unidad = $("#pf-stock-unidad");
+    const cantidad = Number(producto?.cantidad) || 0;
+    const u = limpiar(producto?.unidad) || "unidad";
+    if (valor) valor.textContent = numeroCorto(cantidad);
+    if (unidad) unidad.textContent = plural(u, cantidad);
+  }
+
+  function pintarNotaCosto() {
+    const nota = $("#pf-costo-nota");
+    if (!nota) return;
+    const costo = Number(producto?.costo_usd) || 0;
+    const valor = (Number(producto?.cantidad) || 0) * costo;
+    nota.textContent = costo > 0
+      ? `Costo promedio actual: ${importe(costo, "USD")} USD · Valor del stock: ${importe(valor, "USD")} USD.`
+      : "El costo es opcional y se guarda en USD. Las compras registradas como entrada lo actualizan con el promedio ponderado.";
+  }
+
   function pintarResumen() {
-    const cantidad = numero($("#pf-cantidad").value);
+    const cantidad = stockActual();
     const minimo = numero($("#pf-stock-minimo").value);
     const consumo = numero($("#pf-consumo-cantidad").value);
     const citas = numero($("#pf-consumo-citas").value);
@@ -601,40 +694,11 @@ export async function render(raiz, params, query) {
   }
 
   function movimientoHtml(m) {
-    const cantidad = Number(m.cantidad) || 0;
-    const esConsumo = cantidad < 0;
-    const signo = esConsumo ? "−" : "+";
-    const clase = esConsumo ? "consumo" : "entrada";
-    const unidad = limpiar(producto?.unidad) || "unidad";
-    const cantidadTexto = `${signo}${numeroCorto(Math.abs(cantidad))} ${plural(unidad, Math.abs(cantidad))}`;
-    const cliente = limpiar(m.cliente_nombre) || "Sin clienta";
-    const servicio = servicioDeMovimiento(m);
-    const fecha = fechaMovimiento(m.creado_en);
-    const editable = puedeEditar("productos", "editar");
-    return `
-      <article class="prod-mov">
-        <div class="prod-mov-principal">
-          <span class="prod-mov-marca ${clase}" aria-hidden="true">${signo}</span>
-          <div class="prod-mov-textos">
-            <p class="prod-mov-servicio">${escapeHtml(servicio)}</p>
-            <p class="prod-mov-cliente">${escapeHtml(cliente)}</p>
-            <p class="prod-mov-meta">
-              <span>${escapeHtml(fecha)}</span>
-              ${m.cita_id ? `<span>Cita #${escapeHtml(String(m.cita_id))}</span>` : ""}
-            </p>
-          </div>
-          <div class="prod-mov-cifras">
-            <span class="prod-mov-cant ${clase}">${escapeHtml(cantidadTexto)}</span>
-            <span class="prod-mov-stock">Stock ${numeroCorto(m.stock_anterior)} → ${numeroCorto(m.stock_nuevo)} ${escapeHtml(unidad)}</span>
-          </div>
-          ${editable ? `
-            <button class="prod-mov-eliminar" type="button" data-mov-eliminar="${m.id}"
-                    aria-label="Eliminar el movimiento de ${escapeHtml(servicio)} de ${escapeHtml(cliente)} del ${escapeHtml(fecha)}"
-                    title="Eliminar movimiento y reponer stock">
-              ${icono.papelera(15)}
-            </button>` : ""}
-        </div>
-      </article>`;
+    return tarjetaMovimiento(m, {
+      mostrarProducto: false,
+      permitirEliminar: editable,
+      unidadFija: limpiar(producto?.unidad) || "unidad",
+    });
   }
 
   function pintarMovimientos() {
@@ -667,6 +731,13 @@ export async function render(raiz, params, query) {
     const unidad = limpiar(producto?.unidad) || "unidad";
     const cliente = limpiar(mov.cliente_nombre) || "Sin clienta";
     const servicio = servicioDeMovimiento(mov);
+    const tipo = mov.tipo || (mov.cita_id ? "consumo" : "ajuste");
+    const esConsumo = tipo === "consumo";
+    const etiquetaTipo = (TIPOS_MOV[tipo] || TIPOS_MOV.ajuste).texto.toLowerCase();
+    const tema = esConsumo
+      ? `el consumo de ${servicio} de ${cliente}`
+      : `el movimiento de ${etiquetaTipo}${servicio === "Movimiento de inventario"
+        ? "" : ` (${servicio})`}`;
     const fecha = fechaMovimiento(mov.creado_en);
     const texto = `${numeroCorto(Math.abs(restaurada))} ${plural(unidad, Math.abs(restaurada))}`;
     const efecto = restaurada >= 0
@@ -674,7 +745,7 @@ export async function render(raiz, params, query) {
       : `Se descontarán ${texto} del stock de «${producto.nombre}».`;
     if (!(await confirmar(
       "Eliminar movimiento",
-      `¿Eliminar el movimiento de ${servicio} de ${cliente} del ${fecha}? ${efecto} Esta acción no se puede deshacer.`,
+      `¿Eliminar ${tema} del ${fecha}? ${efecto} Esta acción no se puede deshacer.`,
       "Sí, eliminar",
     ))) return;
 
@@ -682,17 +753,11 @@ export async function render(raiz, params, query) {
     try {
       const respuesta = await del(`/productos/${producto.id}/movimientos/${id}`);
       const stockNuevo = Number(respuesta?.stock_nuevo);
-      const stockPrevio = Number(producto.cantidad);
-      const campoCantidad = $("#pf-cantidad");
-      if (campoCantidad && Number.isFinite(stockNuevo)) {
-        const valorCampo = numero(campoCantidad.value, NaN);
-        // No pisa una cantidad que la usuaria haya editado sin guardar.
-        if (!Number.isFinite(valorCampo) || Math.abs(valorCampo - stockPrevio) < 1e-9) {
-          campoCantidad.value = String(stockNuevo);
-          pintarResumen();
-        }
+      if (Number.isFinite(stockNuevo)) {
+        producto.cantidad = stockNuevo;
+        pintarStockActual();
+        pintarResumen();
       }
-      if (Number.isFinite(stockNuevo)) producto.cantidad = stockNuevo;
       movimientos = movimientos.filter((m) => Number(m.id) !== id);
       pintarMovimientos();
 
@@ -756,7 +821,62 @@ export async function render(raiz, params, query) {
     $("#pf-servicio-vacio").classList.toggle("oculto", visibles > 0);
   });
   ["#pf-cantidad", "#pf-stock-minimo", "#pf-consumo-cantidad", "#pf-consumo-citas", "#pf-unidad"]
-    .forEach((sel) => $(sel).addEventListener("input", pintarResumen));
+    .forEach((sel) => $(sel)?.addEventListener("input", pintarResumen));
+
+  function datosParaMovimiento() {
+    return {
+      id: producto.id,
+      nombre: producto.nombre,
+      cantidad: Number(producto.cantidad) || 0,
+      unidad: producto.unidad,
+      stock_minimo: Number(producto.stock_minimo) || 0,
+      activo: producto.activo,
+      proveedor_id: producto.proveedor_id,
+    };
+  }
+
+  async function recargarTrasMovimiento() {
+    try {
+      const [actualizado, pagina] = await Promise.all([
+        get(`/productos/${producto.id}`),
+        get(`/productos/${producto.id}/movimientos?limit=${LIMITE_MOVS}&offset=0`),
+      ]);
+      producto = actualizado;
+      movimientos = pagina;
+      hayMasMovs = pagina.length === LIMITE_MOVS;
+      pintarStockActual();
+      pintarNotaCosto();
+      const $costo = $("#pf-costo");
+      if ($costo) {
+        $costo.value = Number(actualizado.costo_usd) > 0 ? Number(actualizado.costo_usd) : "";
+      }
+      const $prov = $("#pf-proveedor");
+      if ($prov && actualizado.proveedor_id) {
+        $prov.value = String(actualizado.proveedor_id);
+      }
+      pintarResumen();
+      pintarMovimientos();
+    } catch (e) {
+      aviso(e.message || "No se pudo actualizar el inventario.", "error");
+    }
+  }
+
+  const $btnAjustar = $("#pf-ajustar");
+  if ($btnAjustar) {
+    $btnAjustar.onclick = () => abrirModalMovimiento({
+      producto: datosParaMovimiento(),
+      tipo: "ajuste",
+      alGuardar: recargarTrasMovimiento,
+    });
+  }
+  const $btnRegistrarMov = $("#pf-registrar-mov");
+  if ($btnRegistrarMov) {
+    $btnRegistrarMov.onclick = () => abrirModalMovimiento({
+      producto: datosParaMovimiento(),
+      tipo: "entrada",
+      alGuardar: recargarTrasMovimiento,
+    });
+  }
 
   // Categoría señalada: el chip elegido se marca con el fondo oscuro del
   // proyecto, igual que en el formulario de servicio.
@@ -818,6 +938,8 @@ export async function render(raiz, params, query) {
   });
 
   pintarServicios();
+  pintarStockActual();
+  pintarNotaCosto();
   pintarResumen();
   pintarMovimientos();
   $("#pf-movs-mas")?.addEventListener("click", cargarMasMovimientos);
@@ -831,17 +953,23 @@ export async function render(raiz, params, query) {
     const nombre = limpiar($("#pf-nombre").value);
     let categoria = limpiar($("#pf-categoria").value);
     const unidad = limpiar($("#pf-unidad").value);
-    const cantidad = numero($("#pf-cantidad").value, NaN);
+    const cantidad = nuevo ? numero($("#pf-cantidad")?.value, NaN) : null;
     const stockMinimo = numero($("#pf-stock-minimo").value, NaN);
     const consumoCantidad = numero($("#pf-consumo-cantidad").value, NaN);
     const consumoCitas = numero($("#pf-consumo-citas").value, NaN);
     const servicioId = $("#pf-servicio").value;
+    const proveedorId = $("#pf-proveedor")?.value || "";
+    const costoTexto = limpiar($("#pf-costo")?.value || "");
+    const costoUsd = costoTexto ? numero(costoTexto, NaN) : 0;
 
     if (nombre.length < 2) return fallo("Escribe el nombre del producto (mínimo 2 letras).");
     if (categoria.length < 2) return fallo("Escribe la categoría del producto.");
     if (!unidad) return fallo("Escribe la unidad (unidad, flor, vela…).");
-    if (!Number.isFinite(cantidad) || cantidad < 0) {
-      return fallo("La cantidad en stock debe ser un número igual o mayor que 0.");
+    if (nuevo && (!Number.isFinite(cantidad) || cantidad < 0)) {
+      return fallo("El stock inicial debe ser un número igual o mayor que 0.");
+    }
+    if (!Number.isFinite(costoUsd) || costoUsd < 0) {
+      return fallo("El costo unitario debe ser un número igual o mayor que 0.");
     }
     if (!Number.isFinite(stockMinimo) || stockMinimo < 0) {
       return fallo("El stock mínimo debe ser un número igual o mayor que 0.");
@@ -867,10 +995,12 @@ export async function render(raiz, params, query) {
       servicio_id: conServicio && servicioId ? Number(servicioId) : null,
       subtipo: conServicio ? (limpiar($("#pf-subtipo").value) || null) : null,
       unidad,
-      cantidad,
+      ...(nuevo ? { cantidad } : {}),
       stock_minimo: stockMinimo,
       consumo_cantidad: consumoCantidad,
       consumo_citas: consumoCitas,
+      proveedor_id: proveedorId ? Number(proveedorId) : null,
+      costo_usd: costoUsd,
       notas: limpiar($("#pf-notas").value) || null,
     };
 
@@ -892,7 +1022,7 @@ export async function render(raiz, params, query) {
         await patch(`/productos/${producto.id}`, datos);
       }
       aviso(nuevo ? "Producto guardado" : "Cambios guardados", "ok");
-      location.hash = "#/productos";
+      location.hash = "#/inventario?tab=productos";
     } catch (e) {
       $("#pf-error").textContent = e.message;
       $("#pf-error").classList.remove("oculto");
@@ -909,7 +1039,7 @@ export async function render(raiz, params, query) {
       try {
         await del(`/productos/${producto.id}`);
         aviso("Producto eliminado", "ok");
-        location.hash = "#/productos";
+        location.hash = "#/inventario?tab=productos";
       } catch (e) {
         aviso(e.message, "error");
       }

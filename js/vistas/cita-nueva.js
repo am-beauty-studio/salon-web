@@ -23,7 +23,7 @@ import {
   selectorPagoLinea, conectarSelectorPagoLinea,
   resumenCobroPago, resumenPagoServicios,
 } from "../opciones-pago.js?v=6";
-import { puedeEditar } from "../permisos.js?v=2";
+import { puedeEditar } from "../permisos.js?v=3";
 
 const MAX_SERVICIOS = 3;
 

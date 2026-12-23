@@ -6,7 +6,7 @@ import {
   esHoy, hora, usd, importe, etiquetaMoneda, normalizarMoneda, textoSubtipo,
   badgeCita, nombreCorto, esReprogramada,
 } from "../util.js?v=57";
-import { puedeEditar } from "../permisos.js?v=2";
+import { puedeEditar } from "../permisos.js?v=3";
 import { icono } from "../iconos.js?v=65";
 import { textoPagoCita } from "../opciones-pago.js?v=6";
 import { abrirCalendario } from "./componentes.js?v=52";
