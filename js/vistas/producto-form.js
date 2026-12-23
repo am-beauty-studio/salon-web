@@ -8,7 +8,7 @@ import {
 } from "../util.js?v=57";
 import { icono, icoCategoria } from "../iconos.js?v=66";
 import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=3";
-import { abrirModalMovimiento, tarjetaMovimiento, TIPOS_MOV } from "./inventario.js?v=1";
+import { abrirModalMovimiento, tarjetaMovimiento, TIPOS_MOV } from "./inventario.js?v=2";
 
 // Cuántos movimientos de inventario se piden por página.
 const LIMITE_MOVS = 10;
@@ -91,6 +91,7 @@ export async function render(raiz, params, query) {
       <div class="vista-cab">
         <span class="vista-ico">${icono.caja(22)}</span>
         <div class="vista-cab-texto">
+          <span class="inv-eyebrow">Inventario</span>
           <h1 class="vista-titulo">${nuevo ? "Nuevo producto" : "Editar producto"}</h1>
           <p class="form-sub">${nuevo
             ? (categoriaInicial
@@ -276,14 +277,26 @@ export async function render(raiz, params, query) {
           </div>
         </div>`}
 
-        <div class="campo" style="margin-bottom:0">
-          <label class="etiqueta" for="pf-stock-minimo">Stock mínimo para avisar</label>
-          <div class="campo-ico">
-            ${icono.campana()}
-            <input class="input" id="pf-stock-minimo" type="number" min="0" step="0.01"
-                   value="${producto ? Number(producto.stock_minimo) : 0}" />
+        <div class="form-grid">
+          <div class="campo">
+            <label class="etiqueta" for="pf-stock-minimo">Stock mínimo para avisar</label>
+            <div class="campo-ico">
+              ${icono.campana()}
+              <input class="input" id="pf-stock-minimo" type="number" min="0" step="0.01"
+                     value="${producto ? Number(producto.stock_minimo) : 0}" />
+            </div>
+            <p class="nota">Cuando el stock llegue a este valor aparecerá una alerta en Notificaciones. Con 0 se avisa al agotarse.</p>
           </div>
-          <p class="nota">Cuando el stock llegue a este valor aparecerá una alerta en Notificaciones. Con 0 se avisa al agotarse.</p>
+          <div class="campo">
+            <label class="etiqueta" for="pf-unidades-paquete">Unidades por paquete</label>
+            <div class="campo-ico">
+              ${icono.capas()}
+              <input class="input" id="pf-unidades-paquete" type="number" min="1" step="0.0001"
+                     inputmode="decimal" placeholder="Ej.: 12"
+                     value="${producto ? (Number(producto.unidades_por_paquete) || 1) : 1}" />
+            </div>
+            <p class="nota">Cuántas unidades trae un paquete o caja. Se usa al registrar compras por paquete; deja 1 si se compra por unidad.</p>
+          </div>
         </div>
       </section>
 
@@ -299,13 +312,16 @@ export async function render(raiz, params, query) {
         <div class="form-grid">
           <div class="campo">
             <label class="etiqueta" for="pf-proveedor">Proveedor</label>
-            <select class="input" id="pf-proveedor">
-              <option value="">Sin proveedor</option>
-              ${proveedores.map((pv) => `
-                <option value="${pv.id}" ${Number(producto?.proveedor_id) === Number(pv.id) ? "selected" : ""}>
-                  ${escapeHtml(pv.nombre)}${pv.activo ? "" : " (inactivo)"}
-                </option>`).join("")}
-            </select>
+            <div class="campo-ico">
+              ${icono.etiqueta()}
+              <select class="input" id="pf-proveedor">
+                <option value="">Sin proveedor</option>
+                ${proveedores.map((pv) => `
+                  <option value="${pv.id}" ${Number(producto?.proveedor_id) === Number(pv.id) ? "selected" : ""}>
+                    ${escapeHtml(pv.nombre)}${pv.activo ? "" : " (inactivo)"}
+                  </option>`).join("")}
+              </select>
+            </div>
           </div>
           <div class="campo">
             <label class="etiqueta" for="pf-costo">Costo unitario (USD)</label>
@@ -319,7 +335,7 @@ export async function render(raiz, params, query) {
         </div>
         <p class="nota" id="pf-costo-nota">${producto && Number(producto.costo_usd) > 0
           ? `Costo promedio actual: ${importe(producto.costo_usd, "USD")} USD · Valor del stock: ${importe(Number(producto.cantidad) * Number(producto.costo_usd), "USD")} USD.`
-          : "El costo es opcional y se guarda en USD. Las compras registradas como entrada lo actualizan con el promedio ponderado."}</p>
+          : "El costo es opcional y se guarda en USD por unidad. Las compras registradas como entrada lo actualizan con el promedio ponderado, también las compras por paquete."}</p>
       </section>
 
       <section class="form-seccion">
@@ -381,8 +397,11 @@ export async function render(raiz, params, query) {
 
         <div class="campo" style="margin-bottom:0">
           <label class="etiqueta" for="pf-notas">Notas (opcional)</label>
-          <textarea class="input" id="pf-notas" maxlength="500"
-                    placeholder="Marca, contenido, observaciones…">${escapeHtml(producto?.notas || "")}</textarea>
+          <div class="campo-ico campo-ico-arriba">
+            ${icono.notas()}
+            <textarea class="input" id="pf-notas" maxlength="500"
+                      placeholder="Marca, contenido, observaciones…">${escapeHtml(producto?.notas || "")}</textarea>
+          </div>
         </div>
 
         ${!nuevo ? `
@@ -643,7 +662,7 @@ export async function render(raiz, params, query) {
     const valor = (Number(producto?.cantidad) || 0) * costo;
     nota.textContent = costo > 0
       ? `Costo promedio actual: ${importe(costo, "USD")} USD · Valor del stock: ${importe(valor, "USD")} USD.`
-      : "El costo es opcional y se guarda en USD. Las compras registradas como entrada lo actualizan con el promedio ponderado.";
+      : "El costo es opcional y se guarda en USD por unidad. Las compras registradas como entrada lo actualizan con el promedio ponderado, también las compras por paquete.";
   }
 
   function pintarResumen() {
@@ -830,6 +849,7 @@ export async function render(raiz, params, query) {
       cantidad: Number(producto.cantidad) || 0,
       unidad: producto.unidad,
       stock_minimo: Number(producto.stock_minimo) || 0,
+      unidades_por_paquete: Number(producto.unidades_por_paquete) || 1,
       activo: producto.activo,
       proveedor_id: producto.proveedor_id,
     };
@@ -853,6 +873,10 @@ export async function render(raiz, params, query) {
       const $prov = $("#pf-proveedor");
       if ($prov && actualizado.proveedor_id) {
         $prov.value = String(actualizado.proveedor_id);
+      }
+      const $empaque = $("#pf-unidades-paquete");
+      if ($empaque) {
+        $empaque.value = Number(actualizado.unidades_por_paquete) || 1;
       }
       pintarResumen();
       pintarMovimientos();
@@ -955,6 +979,7 @@ export async function render(raiz, params, query) {
     const unidad = limpiar($("#pf-unidad").value);
     const cantidad = nuevo ? numero($("#pf-cantidad")?.value, NaN) : null;
     const stockMinimo = numero($("#pf-stock-minimo").value, NaN);
+    const unidadesPorPaquete = numero($("#pf-unidades-paquete").value, NaN);
     const consumoCantidad = numero($("#pf-consumo-cantidad").value, NaN);
     const consumoCitas = numero($("#pf-consumo-citas").value, NaN);
     const servicioId = $("#pf-servicio").value;
@@ -973,6 +998,9 @@ export async function render(raiz, params, query) {
     }
     if (!Number.isFinite(stockMinimo) || stockMinimo < 0) {
       return fallo("El stock mínimo debe ser un número igual o mayor que 0.");
+    }
+    if (!Number.isFinite(unidadesPorPaquete) || unidadesPorPaquete < 1) {
+      return fallo("Las unidades por paquete deben ser un número mayor o igual que 1.");
     }
     if (!Number.isFinite(consumoCantidad) || consumoCantidad < 0) {
       return fallo("Las unidades que se gastan deben ser un número igual o mayor que 0.");
@@ -999,6 +1027,7 @@ export async function render(raiz, params, query) {
       stock_minimo: stockMinimo,
       consumo_cantidad: consumoCantidad,
       consumo_citas: consumoCitas,
+      unidades_por_paquete: unidadesPorPaquete,
       proveedor_id: proveedorId ? Number(proveedorId) : null,
       costo_usd: costoUsd,
       notas: limpiar($("#pf-notas").value) || null,

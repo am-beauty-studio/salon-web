@@ -14,6 +14,7 @@ import {
 import { icono, icoCategoria } from "../iconos.js?v=66";
 import { puedeEditar } from "../permisos.js?v=3";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";
+import { abrirCalendario } from "./componentes.js?v=52";
 
 const e = escapeHtml;
 
@@ -50,6 +51,166 @@ function plural(unidad, cantidad) {
   const u = limpiar(unidad) || "unidad";
   if (Number(cantidad) === 1) return u;
   return /[aeiouáéíóú]$/i.test(u) ? `${u}s` : `${u}es`;
+}
+
+/** Input/select con icono a la izquierda, como en el resto de formularios. */
+function conIcono(ico, interior) {
+  return `<div class="campo-ico inv-campo-ico">${ico}${interior}</div>`;
+}
+
+const dosDigitos = (n) => String(n).padStart(2, "0");
+
+/** "2026-12-09" -> "09/12/2026" (formato visible tipo PC). */
+function isoATextoFecha(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+}
+
+/** Deja solo dígitos y arma la máscara dd/mm/aaaa mientras se escribe. */
+function formatearFechaTexto(texto) {
+  const digitos = String(texto || "").replace(/\D/g, "").slice(0, 8);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 4) return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+  return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+}
+
+/** "dd/mm/aaaa" -> "aaaa-mm-dd"; devuelve "" si la fecha no es válida. */
+function fechaTextoAIso(texto) {
+  const coincide = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(limpiar(texto));
+  if (!coincide) return "";
+  const dia = Number(coincide[1]);
+  const mes = Number(coincide[2]);
+  const anio = Number(coincide[3]);
+  if (anio < 1900 || mes < 1 || mes > 12 || dia < 1) return "";
+  const ultimoDia = new Date(anio, mes, 0).getDate();
+  if (dia > ultimoDia) return "";
+  return `${anio}-${dosDigitos(mes)}-${dosDigitos(dia)}`;
+}
+
+/** Campo de fecha visible editable (dd/mm/aaaa) + botón de calendario. */
+function campoFechaHTML({ id, etiqueta }) {
+  return `
+    <div class="inv-campo inv-campo-fecha">
+      <label class="etiqueta" for="${id}">${e(etiqueta)}</label>
+      <div class="campo-ico inv-fecha">
+        <button class="inv-fecha-btn" type="button"
+                aria-label="Elegir ${e(etiqueta)} en el calendario"
+                title="Elegir en el calendario">${icono.calendario(16)}</button>
+        <input class="input" type="text" id="${id}" inputmode="numeric" maxlength="10"
+               placeholder="dd/mm/aaaa" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>`;
+}
+
+/** Campo de filtro con etiqueta, icono a la izquierda y el control dentro. */
+function campoFiltroHTML({ id, etiqueta, ico, interior, clase = "" }) {
+  return `
+    <div class="inv-campo${clase ? ` ${clase}` : ""}">
+      <label class="etiqueta" for="${id}">${e(etiqueta)}</label>
+      ${conIcono(ico, interior)}
+    </div>`;
+}
+
+/**
+ * Conecta un campo de fecha de texto: máscara dd/mm/aaaa, validación,
+ * calendario flotante y llamada a `alCambiar(iso)` solo cuando cambia el ISO.
+ */
+function conectarFecha(input, alCambiar) {
+  if (!input) return { set() {}, get: () => "" };
+  input.dataset.iso = "";
+
+  function limpiarMarca() {
+    input.classList.remove("invalido");
+    input.removeAttribute("aria-invalid");
+    input.title = "";
+  }
+
+  function aplicar({ avisarError = false } = {}) {
+    const texto = limpiar(input.value);
+    if (!texto) {
+      limpiarMarca();
+      if (input.dataset.iso !== "") {
+        input.dataset.iso = "";
+        alCambiar("");
+      }
+      return true;
+    }
+    const iso = fechaTextoAIso(texto);
+    if (!iso) {
+      input.classList.add("invalido");
+      input.setAttribute("aria-invalid", "true");
+      input.title = "Fecha no válida. Usa dd/mm/aaaa.";
+      if (avisarError) {
+        aviso("Fecha no válida. Escríbela como dd/mm/aaaa o elige en el calendario.", "error");
+      }
+      return false;
+    }
+    limpiarMarca();
+    if (input.dataset.iso !== iso) {
+      input.dataset.iso = iso;
+      alCambiar(iso);
+    }
+    return true;
+  }
+
+  input.addEventListener("input", () => {
+    const formateado = formatearFechaTexto(input.value);
+    if (formateado !== input.value) input.value = formateado;
+    if (!input.value.trim()) {
+      limpiarMarca();
+      aplicar();
+      return;
+    }
+    if (input.value.length === 10) {
+      const iso = fechaTextoAIso(input.value);
+      if (iso) aplicar();
+    }
+  });
+  input.addEventListener("change", () => aplicar({ avisarError: true }));
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (aplicar({ avisarError: true })) input.blur();
+    }
+  });
+
+  const zona = input.closest(".inv-fecha");
+  const boton = zona?.querySelector(".inv-fecha-btn");
+  if (boton) {
+    boton.onclick = () => {
+      const actual = fechaTextoAIso(input.value) || aISO(new Date());
+      const [anio, mes, dia] = actual.split("-").map(Number);
+      abrirCalendario({
+        fecha: new Date(anio, mes - 1, dia),
+        onElegir: (nueva) => {
+          input.value = isoATextoFecha(aISO(nueva));
+          limpiarMarca();
+          aplicar();
+        },
+      });
+    };
+  }
+
+  return {
+    set(iso) {
+      input.value = iso ? isoATextoFecha(iso) : "";
+      input.dataset.iso = iso || "";
+      limpiarMarca();
+    },
+    get() {
+      return fechaTextoAIso(input.value) || "";
+    },
+  };
+}
+
+function rangoDeFechasInvalido(desde, hasta) {
+  return Boolean(desde && hasta && desde > hasta);
+}
+
+function marcarRangoInvalido(desdeInput, hastaInput, invalido) {
+  [desdeInput, hastaInput].forEach((input) => {
+    if (input) input.classList.toggle("rango-invalido", Boolean(invalido));
+  });
 }
 
 function fechaHora(iso) {
@@ -150,6 +311,12 @@ export function tarjetaMovimiento(
   const cantidadTexto = `${signo}${num(Math.abs(cantidad))} ${plural(unidad, Math.abs(cantidad))}`;
   const fecha = fechaHora(m.cita_inicio || m.creado_en);
   const descripcion = limpiar(m.descripcion);
+  const empaques = Number(m.empaques);
+  const factorEmpaque = Number(m.unidades_por_paquete);
+  const detalleEmpaque = Number.isFinite(empaques) && empaques > 0
+    && Number.isFinite(factorEmpaque) && factorEmpaque > 0
+    ? `${num(empaques)} ${empaques === 1 ? "paquete" : "paquetes"} × ${num(factorEmpaque)} ${plural(unidad, factorEmpaque)}`
+    : "";
 
   let titulo;
   const sub = [];
@@ -186,6 +353,7 @@ export function tarjetaMovimiento(
           ${sub.length ? `<p class="prod-mov-cliente">${e(sub.join(" · "))}</p>` : ""}
           <p class="prod-mov-meta">
             <span>${e(fecha)}</span>
+            ${detalleEmpaque ? `<span class="inv-mov-empaque">${icono.caja(12)} ${e(detalleEmpaque)}</span>` : ""}
             ${m.cita_id ? `<span>Cita #${e(m.cita_id)}</span>` : ""}
             ${m.referencia ? `<span>Ref. ${e(m.referencia)}</span>` : ""}
             ${m.usuario_nombre ? `<span>${e(m.usuario_nombre)}</span>` : ""}
@@ -281,10 +449,16 @@ export async function abrirModalMovimiento({
   const opcionesProductos = listaProductos
     .slice()
     .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"))
-    .map((p) => `
+    .map((p) => {
+      const porPaquete = Number(p.unidades_por_paquete) || 1;
+      const paqueteTxt = porPaquete > 1
+        ? ` · paquete de ${num(porPaquete)} ${plural(p.unidad, porPaquete)}`
+        : "";
+      return `
       <option value="${p.id}">
-        ${e(p.nombre)} — stock ${num(p.cantidad)} ${e(plural(p.unidad, p.cantidad))}${p.activo === false ? " (inactivo)" : ""}
-      </option>`).join("");
+        ${e(p.nombre)} — stock ${num(p.cantidad)} ${e(plural(p.unidad, p.cantidad))}${paqueteTxt}${p.activo === false ? " (inactivo)" : ""}
+      </option>`;
+    }).join("");
 
   const opcionesProveedores = `
     <option value="">Sin proveedor</option>
@@ -298,14 +472,19 @@ export async function abrirModalMovimiento({
     <button class="modal-cerrar" type="button" id="mov-cerrar" aria-label="Cerrar">
       ${icono.equis(18)}
     </button>
-    <div class="modal-titulo" id="mov-titulo">Registrar movimiento</div>
-    <p class="modal-sub">${e(producto ? producto.nombre : "Elige el producto y el tipo de movimiento.")}</p>
+    <div class="inv-modal-cab">
+      <span class="inv-modal-ico">${icono.repetir(18)}</span>
+      <div>
+        <div class="modal-titulo" id="mov-titulo">Registrar movimiento</div>
+        <p class="modal-sub">${e(producto ? producto.nombre : "Elige el producto y el tipo de movimiento.")}</p>
+      </div>
+    </div>
     <form id="mov-form" class="inv-form" autocomplete="off" novalidate>
       <div class="campo" id="mov-campo-producto">
         <label class="etiqueta" for="mov-producto">Producto *</label>
         ${producto
           ? `<div class="inv-producto-fijo">${icono.caja(16)}<span>${e(producto.nombre || producto.producto_nombre || "")}</span></div>`
-          : `<select class="input" id="mov-producto">${opcionesProductos}</select>`}
+          : conIcono(icono.caja(16), `<select class="input" id="mov-producto">${opcionesProductos}</select>`)}
       </div>
 
       <div class="campo">
@@ -319,58 +498,82 @@ export async function abrirModalMovimiento({
         </div>
       </div>
 
+      <div class="campo oculto" id="mov-campo-presentacion">
+        <span class="etiqueta">Presentación de la entrada *</span>
+        <div class="chips inv-tipo-chips" role="radiogroup" aria-label="Presentación de la entrada">
+          <button class="chip inv-tipo-chip" type="button" role="radio"
+                  data-mov-presentacion="unidad" aria-checked="false">
+            ${icono.caja(13)} Por unidad
+          </button>
+          <button class="chip inv-tipo-chip" type="button" role="radio"
+                  data-mov-presentacion="paquete" aria-checked="false">
+            ${icono.capas(13)} Por paquete
+          </button>
+        </div>
+      </div>
+
       <div class="inv-stock-info" id="mov-stock-info" role="status"></div>
 
-      <div class="campo" id="mov-campo-cantidad">
-        <label class="etiqueta" for="mov-cantidad" id="mov-cantidad-label">Cantidad *</label>
-        <input class="input" id="mov-cantidad" type="number" min="0.0001" step="0.0001"
-               inputmode="decimal" placeholder="0" />
+      <div class="inv-cantidades" id="mov-cantidades">
+        <div class="campo" id="mov-campo-cantidad">
+          <label class="etiqueta" for="mov-cantidad" id="mov-cantidad-label">Cantidad *</label>
+          ${conIcono(icono.caja(16), `<input class="input" id="mov-cantidad" type="number" min="0.0001" step="0.0001"
+                 inputmode="decimal" placeholder="0" />`)}
+        </div>
+
+        <div class="campo oculto" id="mov-campo-empaque">
+          <label class="etiqueta" for="mov-empaque">Unidades por paquete *</label>
+          ${conIcono(icono.capas(16), `<input class="input" id="mov-empaque" type="number" min="1" step="0.0001"
+                 inputmode="decimal" placeholder="Ej.: 12" />`)}
+          <p class="nota" id="mov-empaque-nota"></p>
+        </div>
       </div>
 
       <div class="campo oculto" id="mov-campo-contado">
         <label class="etiqueta" for="mov-contado">Stock contado (conteo físico) *</label>
-        <input class="input" id="mov-contado" type="number" min="0" step="0.0001"
-               inputmode="decimal" placeholder="0" />
+        ${conIcono(icono.ajustes(16), `<input class="input" id="mov-contado" type="number" min="0" step="0.0001"
+               inputmode="decimal" placeholder="0" />`)}
         <p class="nota">Escribe la cantidad real que hay en el salón. La diferencia se registra como ajuste.</p>
       </div>
 
       <div class="oculto" id="mov-campos-entrada">
         <div class="campo">
           <label class="etiqueta" for="mov-proveedor">Proveedor</label>
-          <select class="input" id="mov-proveedor">${opcionesProveedores}</select>
+          ${conIcono(icono.etiqueta(16), `<select class="input" id="mov-proveedor">${opcionesProveedores}</select>`)}
         </div>
         <div class="form-grid">
           <div class="campo">
-            <label class="etiqueta" for="mov-costo">Costo unitario</label>
-            <input class="input" id="mov-costo" type="number" min="0" step="0.0001"
-                   inputmode="decimal" placeholder="Opcional" />
+            <label class="etiqueta" for="mov-costo" id="mov-costo-label">Costo unitario</label>
+            ${conIcono(icono.dolar(16), `<input class="input" id="mov-costo" type="number" min="0" step="0.0001"
+                   inputmode="decimal" placeholder="Opcional" />`)}
+            <p class="nota" id="mov-costo-nota"></p>
           </div>
           <div class="campo">
             <label class="etiqueta" for="mov-moneda">Moneda del costo</label>
-            <select class="input" id="mov-moneda">
+            ${conIcono(icono.dolar(16), `<select class="input" id="mov-moneda">
               <option value="USD">USD</option>
               <option value="CUP">CUP</option>
-            </select>
+            </select>`)}
           </div>
         </div>
         <div class="campo oculto" id="mov-tasa-campo">
           <label class="etiqueta" for="mov-tasa">Tasa CUP por 1 USD</label>
-          <input class="input" id="mov-tasa" type="number" min="0.0001" step="0.0001"
-                 inputmode="decimal" placeholder="${tasaActual ? num(tasaActual) : "Ej.: 500"}" />
+          ${conIcono(icono.repetir(16), `<input class="input" id="mov-tasa" type="number" min="0.0001" step="0.0001"
+                 inputmode="decimal" placeholder="${tasaActual ? num(tasaActual) : "Ej.: 500"}" />`)}
           <p class="nota" id="mov-tasa-nota">${tasaActual
             ? `Si la dejas vacía se usa la tasa actual (${num(tasaActual)} CUP por USD).`
             : "Si la dejas vacía se usa la tasa actual del salón."}</p>
         </div>
         <div class="campo">
           <label class="etiqueta" for="mov-referencia">Referencia (opcional)</label>
-          <input class="input" id="mov-referencia" type="text" maxlength="80"
-                 placeholder="Factura, recibo, número de compra…" />
+          ${conIcono(icono.notas(16), `<input class="input" id="mov-referencia" type="text" maxlength="80"
+                 placeholder="Factura, recibo, número de compra…" />`)}
         </div>
       </div>
 
       <div class="campo">
         <label class="etiqueta" for="mov-descripcion">Descripción (opcional)</label>
-        <input class="input" id="mov-descripcion" type="text" maxlength="200" />
+        ${conIcono(icono.notas(16), `<input class="input" id="mov-descripcion" type="text" maxlength="200" />`)}
       </div>
 
       <p class="nota" id="mov-ayuda"></p>
@@ -387,20 +590,61 @@ export async function abrirModalMovimiento({
   const $stockInfo = $("#mov-stock-info", caja);
   const $cantidad = $("#mov-cantidad", caja);
   const $contado = $("#mov-contado", caja);
+  const $empaque = $("#mov-empaque", caja);
+  const $empaqueNota = $("#mov-empaque-nota", caja);
+  const $cantidades = $("#mov-cantidades", caja);
   const $descripcion = $("#mov-descripcion", caja);
   const $ayuda = $("#mov-ayuda", caja);
   const $error = $("#mov-error", caja);
   const $costo = $("#mov-costo", caja);
+  const $costoLabel = $("#mov-costo-label", caja);
+  const $costoNota = $("#mov-costo-nota", caja);
   const $moneda = $("#mov-moneda", caja);
   const $tasa = $("#mov-tasa", caja);
   const $proveedor = $("#mov-proveedor", caja);
   const $referencia = $("#mov-referencia", caja);
   const $guardar = $("#mov-guardar", caja);
 
+  let presentacionActual = "unidad";
+
   if ($movProducto) $movProducto.value = String(productoActual.id);
   if (productoActual.proveedor_id && $proveedor) {
     const existe = activos.some((p) => Number(p.id) === Number(productoActual.proveedor_id));
     if (existe) $proveedor.value = String(productoActual.proveedor_id);
+  }
+
+  function factorConfigurado() {
+    const valor = Number(productoActual?.unidades_por_paquete);
+    return Number.isFinite(valor) && valor >= 1 ? valor : 1;
+  }
+
+  function sincronizarEmpaque() {
+    $empaque.value = num(factorConfigurado());
+  }
+
+  function actualizarNotaEmpaque() {
+    const unidad = limpiar(productoActual?.unidad) || "unidad";
+    const configurado = factorConfigurado();
+    $empaqueNota.textContent =
+      `El producto tiene ${num(configurado)} ${plural(unidad, configurado)} por paquete. Se puede ajustar para esta entrada.`;
+  }
+
+  function actualizarNotaCosto() {
+    const moneda = $moneda.value === "CUP" ? "CUP" : "USD";
+    const unidad = limpiar(productoActual?.unidad) || "unidad";
+    if (tipoActual === "entrada" && presentacionActual === "paquete") {
+      const costo = aNumero($costo.value);
+      const factor = aNumero($empaque.value);
+      if (Number.isFinite(costo) && costo > 0 && Number.isFinite(factor) && factor >= 1) {
+        const unitario = costo / factor;
+        $costoNota.textContent =
+          `Equivale a ${importe(unitario, moneda)} ${moneda} por unidad (${num(costo)} ${moneda} ÷ ${num(factor)} ${plural(unidad, factor)}).`;
+      } else {
+        $costoNota.textContent = "Indica el costo de cada paquete completo; se convierte a costo por unidad.";
+      }
+      return;
+    }
+    $costoNota.textContent = "Costo de una unidad. Si lo indicas, actualiza el costo promedio del producto.";
   }
 
   function revisionTexto() {
@@ -418,6 +662,16 @@ export async function abrirModalMovimiento({
     }
     const cantidad = aNumero($cantidad.value);
     if (Number.isFinite(cantidad) && cantidad > 0) {
+      if (tipoActual === "entrada" && presentacionActual === "paquete") {
+        const factor = aNumero($empaque.value);
+        if (!Number.isFinite(factor) || factor < 1) {
+          return `Stock actual: ${actual} · Indica las unidades por paquete.`;
+        }
+        const suma = Number((cantidad * factor).toFixed(4));
+        const queda = Number((stock + suma).toFixed(4));
+        const detalle = `${num(cantidad)} ${cantidad === 1 ? "paquete" : "paquetes"} × ${num(factor)} ${plural(unidad, factor)}`;
+        return `Stock actual: ${actual} · Queda: ${num(queda)} ${plural(unidad, queda)} (+${num(suma)} · ${detalle})`;
+      }
       const queda = tipoActual === "entrada" ? stock + cantidad : stock - cantidad;
       return `Stock actual: ${actual} · Queda: ${num(queda)} ${plural(unidad, queda)}`;
     }
@@ -432,16 +686,33 @@ export async function abrirModalMovimiento({
     });
     const esAjuste = tipoActual === "ajuste";
     const esEntrada = tipoActual === "entrada";
+    const esPaquete = esEntrada && presentacionActual === "paquete";
+    $$("[data-mov-presentacion]", caja).forEach((boton) => {
+      const activo = boton.dataset.movPresentacion === presentacionActual;
+      boton.classList.toggle("activo", activo);
+      boton.setAttribute("aria-checked", activo ? "true" : "false");
+    });
+    $("#mov-campo-presentacion", caja).classList.toggle("oculto", !esEntrada);
     $("#mov-campo-cantidad", caja).classList.toggle("oculto", esAjuste);
     $("#mov-campo-contado", caja).classList.toggle("oculto", !esAjuste);
+    $("#mov-campo-empaque", caja).classList.toggle("oculto", !esPaquete);
+    $cantidades.classList.toggle("doble", esPaquete);
     $("#mov-campos-entrada", caja).classList.toggle("oculto", !esEntrada);
 
-    const etiqueta = {
-      entrada: "Cantidad que entra *",
-      salida: "Cantidad que sale *",
-      merma: "Cantidad perdida *",
-    }[tipoActual] || "Cantidad *";
+    const etiqueta = esAjuste
+      ? "Cantidad *"
+      : esPaquete
+        ? "Cantidad de paquetes *"
+        : ({
+          entrada: "Cantidad que entra *",
+          salida: "Cantidad que sale *",
+          merma: "Cantidad perdida *",
+        }[tipoActual] || "Cantidad *");
     $("#mov-cantidad-label", caja).textContent = etiqueta;
+    $cantidad.placeholder = esPaquete ? "Ej.: 2" : "0";
+
+    $costoLabel.textContent = esPaquete ? "Costo por paquete" : "Costo unitario";
+    $costo.placeholder = esPaquete ? "Costo del paquete" : "Opcional";
 
     $descripcion.placeholder = {
       entrada: "Compra semanal, reposición…",
@@ -450,21 +721,28 @@ export async function abrirModalMovimiento({
       ajuste: "Conteo físico mensual…",
     }[tipoActual];
 
-    $ayuda.textContent = {
+    let ayuda = {
       entrada: "Suma stock y actualiza el costo promedio ponderado si indicas costo unitario.",
       salida: "Descuenta stock por uso interno o venta. No permite stock negativo.",
       merma: "Descuenta stock por pérdida, rotura o vencimiento. No permite stock negativo.",
       ajuste: "Deja el stock en el conteo real. La diferencia queda registrada como ajuste.",
     }[tipoActual];
+    if (esPaquete) {
+      ayuda = "Compra por paquete: el stock suma las unidades de cada paquete y el costo se guarda por unidad para el promedio ponderado.";
+    }
+    $ayuda.textContent = ayuda;
 
     const esCup = $moneda.value === "CUP";
     $("#mov-tasa-campo", caja).classList.toggle("oculto", !esEntrada || !esCup);
+    actualizarNotaEmpaque();
+    actualizarNotaCosto();
     $stockInfo.textContent = revisionTexto();
     $error.classList.add("oculto");
   }
 
   function elegirTipo(nuevoTipo) {
     tipoActual = nuevoTipo;
+    if (tipoActual !== "entrada") presentacionActual = "unidad";
     if (tipoActual === "ajuste" && !limpiar($contado.value)) {
       $contado.value = num(Number(productoActual?.cantidad) || 0);
     }
@@ -476,11 +754,21 @@ export async function abrirModalMovimiento({
   $$("[data-mov-tipo]", caja).forEach((boton) => {
     boton.onclick = () => elegirTipo(boton.dataset.movTipo);
   });
+  $$("[data-mov-presentacion]", caja).forEach((boton) => {
+    boton.onclick = () => {
+      presentacionActual = boton.dataset.movPresentacion === "paquete" ? "paquete" : "unidad";
+      $error.classList.add("oculto");
+      actualizar();
+      $cantidad.focus();
+    };
+  });
 
   if ($movProducto) {
     $movProducto.onchange = () => {
       const elegido = listaProductos.find((p) => Number(p.id) === Number($movProducto.value));
       if (elegido) productoActual = elegido;
+      presentacionActual = "unidad";
+      sincronizarEmpaque();
       if ($proveedor) {
         const coincide = activos.some((p) => Number(p.id) === Number(productoActual.proveedor_id));
         $proveedor.value = coincide ? String(productoActual.proveedor_id) : "";
@@ -492,7 +780,7 @@ export async function abrirModalMovimiento({
     };
   }
   $moneda.onchange = actualizar;
-  [$cantidad, $contado].forEach((campo) => campo.addEventListener("input", () => {
+  [$cantidad, $contado, $empaque, $costo].forEach((campo) => campo.addEventListener("input", () => {
     $error.classList.add("oculto");
     actualizar();
   }));
@@ -500,6 +788,7 @@ export async function abrirModalMovimiento({
   $("#mov-cancelar", caja).onclick = cerrar;
 
   if ($contado) $contado.value = "";
+  sincronizarEmpaque();
   actualizar();
   if (tipoActual === "ajuste") $contado.value = num(Number(productoActual?.cantidad) || 0);
   actualizar();
@@ -533,9 +822,12 @@ export async function abrirModalMovimiento({
       }
       payload.stock_contado = contado.toFixed(4);
     } else {
+      const esPaquete = tipoActual === "entrada" && presentacionActual === "paquete";
       const cantidad = aNumero($cantidad.value);
       if (!Number.isFinite(cantidad) || cantidad <= 0) {
-        return fallo("La cantidad debe ser un número mayor que 0.");
+        return fallo(esPaquete
+          ? "La cantidad de paquetes debe ser un número mayor que 0."
+          : "La cantidad debe ser un número mayor que 0.");
       }
       const stock = Number(productoActual.cantidad) || 0;
       if ((tipoActual === "salida" || tipoActual === "merma") && cantidad > stock + 1e-9) {
@@ -545,13 +837,27 @@ export async function abrirModalMovimiento({
     }
 
     if (tipoActual === "entrada") {
+      const esPaquete = presentacionActual === "paquete";
+      if (esPaquete) {
+        const factor = aNumero($empaque.value);
+        if (!Number.isFinite(factor) || factor < 1) {
+          return fallo("Las unidades por paquete deben ser un número mayor o igual que 1.");
+        }
+        payload.presentacion = "paquete";
+        payload.unidades_por_paquete = factor.toFixed(4);
+      } else {
+        payload.presentacion = "unidad";
+      }
       if ($proveedor.value) payload.proveedor_id = Number($proveedor.value);
       if (limpiar($referencia.value)) payload.referencia = limpiar($referencia.value);
       const costo = aNumero($costo.value);
+      const costoEtiqueta = esPaquete ? "El costo por paquete" : "El costo unitario";
       if (limpiar($costo.value) && (!Number.isFinite(costo) || costo < 0)) {
-        return fallo("El costo unitario debe ser un número igual o mayor que 0.");
+        return fallo(`${costoEtiqueta} debe ser un número igual o mayor que 0.`);
       }
       if (Number.isFinite(costo) && costo > 0) {
+        // El backend interpreta el costo como costo del paquete cuando la
+        // presentación es "paquete" y lo convierte a costo por unidad.
         payload.costo_unitario = costo.toFixed(4);
         payload.costo_moneda = $moneda.value === "CUP" ? "CUP" : "USD";
         if (payload.costo_moneda === "CUP" && limpiar($tasa.value)) {
@@ -586,23 +892,29 @@ export function abrirModalProveedor({ proveedor = null, alGuardar = null } = {})
     <button class="modal-cerrar" type="button" id="prov-cerrar" aria-label="Cerrar">
       ${icono.equis(18)}
     </button>
-    <div class="modal-titulo" id="prov-titulo">${editando ? "Editar proveedor" : "Nuevo proveedor"}</div>
+    <div class="inv-modal-cab">
+      <span class="inv-modal-ico">${icono.usuario(18)}</span>
+      <div>
+        <div class="modal-titulo" id="prov-titulo">${editando ? "Editar proveedor" : "Nuevo proveedor"}</div>
+        <p class="modal-sub">Datos de contacto para compras y reposiciones.</p>
+      </div>
+    </div>
     <form id="prov-form" class="inv-form" autocomplete="off" novalidate>
       <div class="campo">
         <label class="etiqueta" for="prov-nombre">Nombre *</label>
-        <input class="input" id="prov-nombre" type="text" maxlength="120"
-               value="${e(proveedor?.nombre || "")}" placeholder="Ej.: Distribuidora Bella" />
+        ${conIcono(icono.etiqueta(16), `<input class="input" id="prov-nombre" type="text" maxlength="120"
+               value="${e(proveedor?.nombre || "")}" placeholder="Ej.: Distribuidora Bella" />`)}
       </div>
       <div class="form-grid">
         <div class="campo">
           <label class="etiqueta" for="prov-contacto">Contacto</label>
-          <input class="input" id="prov-contacto" type="text" maxlength="120"
-                 value="${e(proveedor?.contacto || "")}" placeholder="Nombre de la persona" />
+          ${conIcono(icono.usuario(16), `<input class="input" id="prov-contacto" type="text" maxlength="120"
+                 value="${e(proveedor?.contacto || "")}" placeholder="Nombre de la persona" />`)}
         </div>
         <div class="campo">
           <label class="etiqueta" for="prov-telefono">Teléfono</label>
           <div class="campo-ico">
-            ${icono.telefono()}
+            ${icono.telefono(16)}
             <input class="input" id="prov-telefono" type="tel" maxlength="40"
                    value="${e(proveedor?.telefono || "")}" placeholder="555-0101" />
           </div>
@@ -610,8 +922,11 @@ export function abrirModalProveedor({ proveedor = null, alGuardar = null } = {})
       </div>
       <div class="campo">
         <label class="etiqueta" for="prov-notas">Notas</label>
-        <textarea class="input" id="prov-notas" maxlength="500"
-                  placeholder="Días de entrega, condiciones…">${e(proveedor?.notas || "")}</textarea>
+        <div class="campo-ico campo-ico-arriba">
+          ${icono.notas(16)}
+          <textarea class="input" id="prov-notas" maxlength="500"
+                    placeholder="Días de entrega, condiciones…">${e(proveedor?.notas || "")}</textarea>
+        </div>
       </div>
       ${editando ? `
         <div class="switch-fila">
@@ -719,13 +1034,15 @@ export async function render(raiz, _params, query) {
   }
 
   raiz.innerHTML = `
-    <div class="vista-cab">
+    <div class="vista-cab inv-vista-cab">
       <span class="vista-ico">${icono.caja(22)}</span>
       <div class="vista-cab-texto">
+        <span class="inv-eyebrow">Gestión del salón</span>
         <h1 class="vista-titulo">Inventario</h1>
         <p class="form-sub">Stock, movimientos, consumos y compras del salón.</p>
       </div>
-      ${editable ? `<a class="chip-enlace" id="inv-nuevo-producto" href="#/productos/nuevo">＋ Nuevo producto</a>` : ""}
+      ${editable ? `<a class="chip-enlace inv-nuevo-producto" id="inv-nuevo-producto" href="#/productos/nuevo">
+        ${icono.mas(15)} Nuevo producto</a>` : ""}
     </div>
     <nav class="inv-tabs" role="tablist" aria-label="Secciones del inventario">
       ${tabs.map((t) => `
@@ -814,15 +1131,17 @@ export async function render(raiz, _params, query) {
     if (tab !== "resumen") return;
     panel.innerHTML = `
       <div class="inv-filtros">
-        <div class="inv-acciones-fila">
-          <div class="chips" id="inv-res-chips" role="group" aria-label="Período del resumen">
-            <button class="chip" type="button" data-rango="30">Últimos 30 días</button>
-            <button class="chip" type="button" data-rango="hoy">Hoy</button>
-            <button class="chip" type="button" data-rango="semana">Esta semana</button>
-            <button class="chip" type="button" data-rango="mes">Este mes</button>
-          </div>
+        <div class="inv-filtros-cab">
+          <span class="inv-filtros-ico">${icono.calendario(15)}</span>
+          <span class="inv-filtros-titulo">Período del resumen</span>
           ${editable ? `<button class="btn btn-mini btn-dorado" type="button" id="inv-res-mov">
             ${icono.mas(14)} Registrar movimiento</button>` : ""}
+        </div>
+        <div class="chips inv-chips-periodo" id="inv-res-chips" role="group" aria-label="Período del resumen">
+          <button class="chip" type="button" data-rango="30">Últimos 30 días</button>
+          <button class="chip" type="button" data-rango="hoy">Hoy</button>
+          <button class="chip" type="button" data-rango="semana">Esta semana</button>
+          <button class="chip" type="button" data-rango="mes">Este mes</button>
         </div>
         <p class="inv-rango-txt" id="inv-res-rango"></p>
       </div>
@@ -883,7 +1202,8 @@ export async function render(raiz, _params, query) {
 
         <section class="inv-bloque">
           <div class="inv-bloque-cab">
-            <div>
+            <span class="inv-bloque-ico">${icono.campana(16)}</span>
+            <div class="inv-bloque-textos">
               <h2 class="inv-bloque-titulo">Alertas de stock</h2>
               <p class="inv-bloque-sub">Productos agotados o en su mínimo.</p>
             </div>
@@ -918,7 +1238,8 @@ export async function render(raiz, _params, query) {
 
         <section class="inv-bloque">
           <div class="inv-bloque-cab">
-            <div>
+            <span class="inv-bloque-ico">${icono.lista(16)}</span>
+            <div class="inv-bloque-textos">
               <h2 class="inv-bloque-titulo">Últimos movimientos</h2>
               <p class="inv-bloque-sub">Entradas, salidas, mermas, ajustes y consumos recientes.</p>
             </div>
@@ -991,20 +1312,27 @@ export async function render(raiz, _params, query) {
     let textoBusqueda = "";
 
     panel.innerHTML = `
-      <div class="buscador-fila inv-buscador">
-        <div class="campo-ico inv-buscador-campo">
-          ${icono.lupa()}
-          <input class="input" id="inv-prod-buscar" type="search"
-                 placeholder="Buscar por producto, categoría, servicio o proveedor" />
+      <div class="inv-filtros inv-prod-filtros">
+        <div class="inv-buscador">
+          <div class="campo-ico inv-buscador-campo">
+            ${icono.lupa(16)}
+            <input class="input" id="inv-prod-buscar" type="search"
+                   placeholder="Buscar por producto, categoría, servicio o proveedor" />
+          </div>
+          <div class="inv-acciones-botones">
+            <button class="btn btn-mini btn-contorno" type="button" id="inv-prod-limpiar">
+              ${icono.equis(14)} Limpiar
+            </button>
+            ${editable ? `<button class="btn btn-mini btn-dorado" type="button" id="inv-prod-mov">
+              ${icono.mas(14)} Movimiento</button>` : ""}
+          </div>
         </div>
-        ${editable ? `<button class="btn btn-mini btn-dorado" type="button" id="inv-prod-mov">
-          ${icono.mas(14)} Movimiento</button>` : ""}
-      </div>
-      <div class="chips">
-        <button class="chip${mostrarInactivos ? " activo" : ""}" id="inv-prod-inactivos" type="button">
-          Mostrar inactivos
-        </button>
-        <span class="contador" id="inv-prod-contador"></span>
+        <div class="inv-prod-resumen">
+          <button class="chip${mostrarInactivos ? " activo" : ""}" id="inv-prod-inactivos" type="button">
+            Mostrar inactivos
+          </button>
+          <span class="contador" id="inv-prod-contador"></span>
+        </div>
       </div>
       <div id="inv-prod-lista"></div>
       ${editable ? `<a class="fab-nueva" id="fab-nuevo-producto" href="#/productos/nuevo"
@@ -1012,12 +1340,20 @@ export async function render(raiz, _params, query) {
 
     const $buscar = $("#inv-prod-buscar", panel);
     const $inactivos = $("#inv-prod-inactivos", panel);
+    const $limpiar = $("#inv-prod-limpiar", panel);
     const $contador = $("#inv-prod-contador", panel);
     const $lista = $("#inv-prod-lista", panel);
 
     $inactivos.onclick = () => {
       mostrarInactivos = !mostrarInactivos;
       $inactivos.classList.toggle("activo", mostrarInactivos);
+      pintar();
+    };
+    $limpiar.onclick = () => {
+      textoBusqueda = "";
+      mostrarInactivos = false;
+      $buscar.value = "";
+      $inactivos.classList.remove("activo");
       pintar();
     };
     $buscar.addEventListener("input", () => {
@@ -1106,6 +1442,11 @@ export async function render(raiz, _params, query) {
                         ${icono.etiqueta(12)}
                         <span class="prod-servicio-txt">${e([p.servicio_nombre, p.proveedor_nombre].filter(Boolean).join(" · "))}</span>
                       </span>` : ""}
+                    ${Number(p.unidades_por_paquete) > 1 ? `
+                      <span class="prod-consumo inv-prod-paquete">
+                        ${icono.capas(12)}
+                        <span class="prod-consumo-txt">Paquete de ${num(p.unidades_por_paquete)} ${e(plural(p.unidad, p.unidades_por_paquete))}</span>
+                      </span>` : ""}
                     <span class="prod-consumo">
                       ${icono.repetir(12)}
                       <span class="prod-consumo-txt">${e(consumoTxt(p))}</span>
@@ -1167,45 +1508,56 @@ export async function render(raiz, _params, query) {
     const productosOrden = [...productos].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     panel.innerHTML = `
       <div class="inv-filtros">
+        <div class="inv-filtros-cab">
+          <span class="inv-filtros-ico">${icono.ajustes(15)}</span>
+          <span class="inv-filtros-titulo">Filtrar movimientos</span>
+        </div>
         <div class="inv-filtros-grid">
-          <label class="inv-campo">
-            <span class="etiqueta">Producto</span>
-            <select class="input" id="inv-mov-fproducto">
+          ${campoFiltroHTML({
+            id: "inv-mov-fproducto",
+            etiqueta: "Producto",
+            ico: icono.caja(16),
+            interior: `<select class="input" id="inv-mov-fproducto">
               <option value="">Todos los productos</option>
               ${productosOrden.map((p) => `<option value="${p.id}">${e(p.nombre)}</option>`).join("")}
-            </select>
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Tipo</span>
-            <select class="input" id="inv-mov-ftipo">
+            </select>`,
+          })}
+          ${campoFiltroHTML({
+            id: "inv-mov-ftipo",
+            etiqueta: "Tipo",
+            ico: icono.repetir(16),
+            interior: `<select class="input" id="inv-mov-ftipo">
               <option value="">Todos los tipos</option>
               ${Object.entries(TIPOS_MOV).map(([clave, meta]) => `
                 <option value="${clave}">${e(meta.texto)}</option>`).join("")}
-            </select>
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Proveedor</span>
-            <select class="input" id="inv-mov-fproveedor">
+            </select>`,
+          })}
+          ${campoFiltroHTML({
+            id: "inv-mov-fproveedor",
+            etiqueta: "Proveedor",
+            ico: icono.etiqueta(16),
+            interior: `<select class="input" id="inv-mov-fproveedor">
               <option value="">Todos los proveedores</option>
               ${proveedores.map((p) => `<option value="${p.id}">${e(p.nombre)}</option>`).join("")}
-            </select>
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Desde</span>
-            <input class="input" type="date" id="inv-mov-fdesde" />
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Hasta</span>
-            <input class="input" type="date" id="inv-mov-fhasta" />
-          </label>
-          <label class="inv-campo inv-campo-ancho">
-            <span class="etiqueta">Buscar</span>
-            <input class="input" type="search" id="inv-mov-fq"
-                   placeholder="Producto, referencia, clienta, servicio, proveedor…" />
-          </label>
+            </select>`,
+          })}
+          <div class="inv-fechas">
+            ${campoFechaHTML({ id: "inv-mov-fdesde", etiqueta: "Desde" })}
+            ${campoFechaHTML({ id: "inv-mov-fhasta", etiqueta: "Hasta" })}
+          </div>
+          ${campoFiltroHTML({
+            id: "inv-mov-fq",
+            etiqueta: "Buscar",
+            ico: icono.lupa(16),
+            clase: "inv-campo-ancho",
+            interior: `<input class="input" type="search" id="inv-mov-fq"
+              placeholder="Producto, referencia, clienta, servicio, proveedor…" />`,
+          })}
         </div>
         <div class="inv-acciones-fila">
-          <button class="btn btn-mini btn-contorno" type="button" id="inv-mov-limpiar">Limpiar filtros</button>
+          <button class="btn btn-mini btn-contorno" type="button" id="inv-mov-limpiar">
+            ${icono.equis(14)} Limpiar filtros
+          </button>
           ${editable ? `<button class="btn btn-mini btn-dorado" type="button" id="inv-mov-nuevo">
             ${icono.mas(14)} Registrar movimiento</button>` : ""}
         </div>
@@ -1223,17 +1575,21 @@ export async function render(raiz, _params, query) {
     $fProducto.value = filtrosMov.producto_id;
     $fTipo.value = filtrosMov.tipo;
     $fProveedor.value = filtrosMov.proveedor_id;
-    $fDesde.value = filtrosMov.desde;
-    $fHasta.value = filtrosMov.hasta;
     $fQ.value = filtrosMov.q;
+    const fechaDesde = conectarFecha($fDesde, leerFiltros);
+    const fechaHasta = conectarFecha($fHasta, leerFiltros);
+    fechaDesde.set(filtrosMov.desde);
+    fechaHasta.set(filtrosMov.hasta);
 
     let ultimosItems = [];
     let temporizador = 0;
 
     async function cargar() {
       if (tab !== "movimientos" || !panel.isConnected) return;
-      if (filtrosMov.desde && filtrosMov.hasta && filtrosMov.desde > filtrosMov.hasta) {
-        aviso("La fecha inicial no puede ser posterior a la fecha final.", "error");
+      const rangoInvalido = rangoDeFechasInvalido(filtrosMov.desde, filtrosMov.hasta);
+      marcarRangoInvalido($fDesde, $fHasta, rangoInvalido);
+      if (rangoInvalido) {
+        aviso("La fecha «Desde» no puede ser posterior a «Hasta».", "error");
         return;
       }
       const params = new URLSearchParams();
@@ -1313,14 +1669,14 @@ export async function render(raiz, _params, query) {
       filtrosMov.producto_id = $fProducto.value;
       filtrosMov.tipo = $fTipo.value;
       filtrosMov.proveedor_id = $fProveedor.value;
-      filtrosMov.desde = $fDesde.value;
-      filtrosMov.hasta = $fHasta.value;
+      filtrosMov.desde = fechaDesde.get();
+      filtrosMov.hasta = fechaHasta.get();
       filtrosMov.q = $fQ.value.trim();
       filtrosMov.offset = 0;
       cargar();
     }
 
-    [$fProducto, $fTipo, $fProveedor, $fDesde, $fHasta].forEach((campo) => {
+    [$fProducto, $fTipo, $fProveedor].forEach((campo) => {
       campo.addEventListener("change", leerFiltros);
     });
     $fQ.addEventListener("input", () => {
@@ -1338,8 +1694,8 @@ export async function render(raiz, _params, query) {
       $fProducto.value = "";
       $fTipo.value = "";
       $fProveedor.value = "";
-      $fDesde.value = "";
-      $fHasta.value = "";
+      fechaDesde.set("");
+      fechaHasta.set("");
       $fQ.value = "";
       cargar();
     };
@@ -1373,39 +1729,47 @@ export async function render(raiz, _params, query) {
 
     panel.innerHTML = `
       <div class="inv-filtros">
-        <div class="inv-acciones-fila">
-          <div class="chips" id="inv-con-periodos" role="group" aria-label="Período de consumos">
-            <button class="chip" type="button" data-periodo="hoy">Hoy</button>
-            <button class="chip" type="button" data-periodo="semana">Esta semana</button>
-            <button class="chip" type="button" data-periodo="mes">Este mes</button>
-          </div>
+        <div class="inv-filtros-cab">
+          <span class="inv-filtros-ico">${icono.calendario(15)}</span>
+          <span class="inv-filtros-titulo">Período de consumos</span>
           <span class="inv-rango-txt" id="inv-con-rango"></span>
         </div>
+        <div class="chips inv-chips-periodo" id="inv-con-periodos" role="group" aria-label="Período de consumos">
+          <button class="chip" type="button" data-periodo="hoy">Hoy</button>
+          <button class="chip" type="button" data-periodo="semana">Esta semana</button>
+          <button class="chip" type="button" data-periodo="mes">Este mes</button>
+        </div>
         <div class="inv-filtros-grid">
-          <label class="inv-campo">
-            <span class="etiqueta">Desde</span>
-            <input class="input" type="date" id="inv-con-desde" />
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Hasta</span>
-            <input class="input" type="date" id="inv-con-hasta" />
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Producto</span>
-            <select class="input" id="inv-con-producto">
+          <div class="inv-fechas">
+            ${campoFechaHTML({ id: "inv-con-desde", etiqueta: "Desde" })}
+            ${campoFechaHTML({ id: "inv-con-hasta", etiqueta: "Hasta" })}
+          </div>
+          ${campoFiltroHTML({
+            id: "inv-con-producto",
+            etiqueta: "Producto",
+            ico: icono.caja(16),
+            interior: `<select class="input" id="inv-con-producto">
               <option value="">Todos los productos</option>
               ${productos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
                 .map((p) => `<option value="${p.id}">${e(p.nombre)}</option>`).join("")}
-            </select>
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Servicio</span>
-            <select class="input" id="inv-con-servicio">
+            </select>`,
+          })}
+          ${campoFiltroHTML({
+            id: "inv-con-servicio",
+            etiqueta: "Servicio",
+            ico: icono.tijeras(16),
+            interior: `<select class="input" id="inv-con-servicio">
               <option value="">Todos los servicios</option>
               ${servicios.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
                 .map((s) => `<option value="${s.id}">${e(s.nombre)}</option>`).join("")}
-            </select>
-          </label>
+            </select>`,
+          })}
+        </div>
+        <div class="inv-acciones-fila">
+          <button class="btn btn-mini btn-contorno" type="button" id="inv-con-limpiar">
+            ${icono.equis(14)} Limpiar filtros
+          </button>
+          <span class="inv-filtros-pista">Los períodos son atajos de «Desde» y «Hasta».</span>
         </div>
       </div>
       <div id="inv-con-res"></div>`;
@@ -1417,10 +1781,12 @@ export async function render(raiz, _params, query) {
     const $servicio = $("#inv-con-servicio", panel);
     const $rango = $("#inv-con-rango", panel);
 
-    $desde.value = filtrosCon.desde;
-    $hasta.value = filtrosCon.hasta;
     $producto.value = filtrosCon.producto_id;
     $servicio.value = filtrosCon.servicio_id;
+    const fechaDesde = conectarFecha($desde, cambiarFechas);
+    const fechaHasta = conectarFecha($hasta, cambiarFechas);
+    fechaDesde.set(filtrosCon.desde);
+    fechaHasta.set(filtrosCon.hasta);
 
     function pintarPeriodos() {
       $$("[data-periodo]", panel).forEach((chip) => {
@@ -1430,8 +1796,10 @@ export async function render(raiz, _params, query) {
 
     async function cargar() {
       if (tab !== "consumos" || !panel.isConnected) return;
-      if (filtrosCon.desde && filtrosCon.hasta && filtrosCon.desde > filtrosCon.hasta) {
-        aviso("La fecha inicial no puede ser posterior a la fecha final.", "error");
+      const rangoInvalido = rangoDeFechasInvalido(filtrosCon.desde, filtrosCon.hasta);
+      marcarRangoInvalido($desde, $hasta, rangoInvalido);
+      if (rangoInvalido) {
+        aviso("La fecha «Desde» no puede ser posterior a «Hasta».", "error");
         return;
       }
       const params = new URLSearchParams();
@@ -1485,7 +1853,8 @@ export async function render(raiz, _params, query) {
 
         <section class="inv-bloque">
           <div class="inv-bloque-cab">
-            <div>
+            <span class="inv-bloque-ico">${icono.caja(16)}</span>
+            <div class="inv-bloque-textos">
               <h2 class="inv-bloque-titulo">Por producto</h2>
               <p class="inv-bloque-sub">Cantidad total descontada y costo estimado.</p>
             </div>
@@ -1509,7 +1878,8 @@ export async function render(raiz, _params, query) {
 
         <section class="inv-bloque">
           <div class="inv-bloque-cab">
-            <div>
+            <span class="inv-bloque-ico">${icono.tijeras(16)}</span>
+            <div class="inv-bloque-textos">
               <h2 class="inv-bloque-titulo">Por servicio</h2>
               <p class="inv-bloque-sub">Toca un servicio para ver sus productos.</p>
             </div>
@@ -1546,7 +1916,8 @@ export async function render(raiz, _params, query) {
 
         <section class="inv-bloque">
           <div class="inv-bloque-cab">
-            <div>
+            <span class="inv-bloque-ico">${icono.archivo(16)}</span>
+            <div class="inv-bloque-textos">
               <h2 class="inv-bloque-titulo">Detalle de consumos</h2>
               <p class="inv-bloque-sub">Clienta, servicio y fecha de cada descuento.</p>
             </div>
@@ -1584,15 +1955,15 @@ export async function render(raiz, _params, query) {
         filtrosCon.desde = "";
         filtrosCon.hasta = "";
         filtrosCon.offset = 0;
-        $desde.value = "";
-        $hasta.value = "";
+        fechaDesde.set("");
+        fechaHasta.set("");
         pintarPeriodos();
         cargar();
       };
     });
     function cambiarFechas() {
-      const desde = $desde.value;
-      const hasta = $hasta.value;
+      const desde = fechaDesde.get();
+      const hasta = fechaHasta.get();
       filtrosCon.desde = desde;
       filtrosCon.hasta = hasta;
       if (desde || hasta) filtrosCon.periodo = "";
@@ -1601,8 +1972,20 @@ export async function render(raiz, _params, query) {
       pintarPeriodos();
       cargar();
     }
-    $desde.addEventListener("change", cambiarFechas);
-    $hasta.addEventListener("change", cambiarFechas);
+    $("#inv-con-limpiar", panel).onclick = () => {
+      filtrosCon.periodo = "mes";
+      filtrosCon.desde = "";
+      filtrosCon.hasta = "";
+      filtrosCon.producto_id = "";
+      filtrosCon.servicio_id = "";
+      filtrosCon.offset = 0;
+      fechaDesde.set("");
+      fechaHasta.set("");
+      $producto.value = "";
+      $servicio.value = "";
+      pintarPeriodos();
+      cargar();
+    };
     $producto.addEventListener("change", () => {
       filtrosCon.producto_id = $producto.value;
       filtrosCon.offset = 0;
@@ -1628,38 +2011,47 @@ export async function render(raiz, _params, query) {
 
     panel.innerHTML = `
       <div class="inv-filtros">
+        <div class="inv-filtros-cab">
+          <span class="inv-filtros-ico">${icono.ajustes(15)}</span>
+          <span class="inv-filtros-titulo">Filtrar compras</span>
+        </div>
         <div class="inv-filtros-grid">
-          <label class="inv-campo">
-            <span class="etiqueta">Proveedor</span>
-            <select class="input" id="inv-com-fproveedor">
+          ${campoFiltroHTML({
+            id: "inv-com-fproveedor",
+            etiqueta: "Proveedor",
+            ico: icono.etiqueta(16),
+            interior: `<select class="input" id="inv-com-fproveedor">
               <option value="">Todos los proveedores</option>
               ${proveedores.map((p) => `<option value="${p.id}">${e(p.nombre)}${p.activo ? "" : " (inactivo)"}</option>`).join("")}
-            </select>
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Producto</span>
-            <select class="input" id="inv-com-fproducto">
+            </select>`,
+          })}
+          ${campoFiltroHTML({
+            id: "inv-com-fproducto",
+            etiqueta: "Producto",
+            ico: icono.caja(16),
+            interior: `<select class="input" id="inv-com-fproducto">
               <option value="">Todos los productos</option>
               ${productos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
                 .map((p) => `<option value="${p.id}">${e(p.nombre)}</option>`).join("")}
-            </select>
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Desde</span>
-            <input class="input" type="date" id="inv-com-fdesde" />
-          </label>
-          <label class="inv-campo">
-            <span class="etiqueta">Hasta</span>
-            <input class="input" type="date" id="inv-com-fhasta" />
-          </label>
-          <label class="inv-campo inv-campo-ancho">
-            <span class="etiqueta">Buscar</span>
-            <input class="input" type="search" id="inv-com-fq"
-                   placeholder="Producto, proveedor, referencia…" />
-          </label>
+            </select>`,
+          })}
+          <div class="inv-fechas">
+            ${campoFechaHTML({ id: "inv-com-fdesde", etiqueta: "Desde" })}
+            ${campoFechaHTML({ id: "inv-com-fhasta", etiqueta: "Hasta" })}
+          </div>
+          ${campoFiltroHTML({
+            id: "inv-com-fq",
+            etiqueta: "Buscar",
+            ico: icono.lupa(16),
+            clase: "inv-campo-ancho",
+            interior: `<input class="input" type="search" id="inv-com-fq"
+              placeholder="Producto, proveedor, referencia…" />`,
+          })}
         </div>
         <div class="inv-acciones-fila">
-          <button class="btn btn-mini btn-contorno" type="button" id="inv-com-limpiar">Limpiar filtros</button>
+          <button class="btn btn-mini btn-contorno" type="button" id="inv-com-limpiar">
+            ${icono.equis(14)} Limpiar filtros
+          </button>
           ${editable ? `<button class="btn btn-mini btn-dorado" type="button" id="inv-com-nueva">
             ${icono.mas(14)} Registrar compra</button>` : ""}
         </div>
@@ -1668,7 +2060,8 @@ export async function render(raiz, _params, query) {
 
       <section class="inv-bloque" id="inv-prov-bloque">
         <div class="inv-bloque-cab">
-          <div>
+          <span class="inv-bloque-ico">${icono.personas(16)}</span>
+          <div class="inv-bloque-textos">
             <h2 class="inv-bloque-titulo">Proveedores</h2>
             <p class="inv-bloque-sub">Contactos para registrar compras y reposiciones.</p>
           </div>
@@ -1688,16 +2081,20 @@ export async function render(raiz, _params, query) {
 
     $fProveedor.value = filtrosCom.proveedor_id;
     $fProducto.value = filtrosCom.producto_id;
-    $fDesde.value = filtrosCom.desde;
-    $fHasta.value = filtrosCom.hasta;
     $fQ.value = filtrosCom.q;
+    const fechaDesde = conectarFecha($fDesde, leerFiltros);
+    const fechaHasta = conectarFecha($fHasta, leerFiltros);
+    fechaDesde.set(filtrosCom.desde);
+    fechaHasta.set(filtrosCom.hasta);
 
     let temporizador = 0;
 
     async function cargar() {
       if (tab !== "compras" || !panel.isConnected) return;
-      if (filtrosCom.desde && filtrosCom.hasta && filtrosCom.desde > filtrosCom.hasta) {
-        aviso("La fecha inicial no puede ser posterior a la fecha final.", "error");
+      const rangoInvalido = rangoDeFechasInvalido(filtrosCom.desde, filtrosCom.hasta);
+      marcarRangoInvalido($fDesde, $fHasta, rangoInvalido);
+      if (rangoInvalido) {
+        aviso("La fecha «Desde» no puede ser posterior a «Hasta».", "error");
         return;
       }
       const params = new URLSearchParams();
@@ -1827,14 +2224,14 @@ export async function render(raiz, _params, query) {
     function leerFiltros() {
       filtrosCom.proveedor_id = $fProveedor.value;
       filtrosCom.producto_id = $fProducto.value;
-      filtrosCom.desde = $fDesde.value;
-      filtrosCom.hasta = $fHasta.value;
+      filtrosCom.desde = fechaDesde.get();
+      filtrosCom.hasta = fechaHasta.get();
       filtrosCom.q = $fQ.value.trim();
       filtrosCom.offset = 0;
       cargar();
     }
 
-    [$fProveedor, $fProducto, $fDesde, $fHasta].forEach((campo) => {
+    [$fProveedor, $fProducto].forEach((campo) => {
       campo.addEventListener("change", leerFiltros);
     });
     $fQ.addEventListener("input", () => {
@@ -1850,8 +2247,8 @@ export async function render(raiz, _params, query) {
       filtrosCom.offset = 0;
       $fProveedor.value = "";
       $fProducto.value = "";
-      $fDesde.value = "";
-      $fHasta.value = "";
+      fechaDesde.set("");
+      fechaHasta.set("");
       $fQ.value = "";
       cargar();
     };
