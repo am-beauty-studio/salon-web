@@ -591,6 +591,15 @@ export async function render(raiz, params, query) {
         : `<p class="resumen-pie">Con el stock actual alcanza para unas ${restantes} citas.</p>`}`;
   }
 
+  function servicioDeMovimiento(m) {
+    // Descripciones antiguas: «Cita #12 · Manicura». Evita repetir el número
+    // de cita cuando el servicio viene dentro de ese texto.
+    const descripcion = limpiar(m.descripcion).replace(/^Cita\s*#\d+\s*·\s*/i, "");
+    return limpiar(m.servicio_nombre)
+      || descripcion
+      || "Movimiento de inventario";
+  }
+
   function movimientoHtml(m) {
     const cantidad = Number(m.cantidad) || 0;
     const esConsumo = cantidad < 0;
@@ -599,12 +608,7 @@ export async function render(raiz, params, query) {
     const unidad = limpiar(producto?.unidad) || "unidad";
     const cantidadTexto = `${signo}${numeroCorto(Math.abs(cantidad))} ${plural(unidad, Math.abs(cantidad))}`;
     const cliente = limpiar(m.cliente_nombre) || "Sin clienta";
-    // Descripciones antiguas: «Cita #12 · Manicura». Evita repetir el número
-    // de cita cuando el servicio viene dentro de ese texto.
-    const descripcion = limpiar(m.descripcion).replace(/^Cita\s*#\d+\s*·\s*/i, "");
-    const servicio = limpiar(m.servicio_nombre)
-      || descripcion
-      || "Movimiento de inventario";
+    const servicio = servicioDeMovimiento(m);
     const fecha = fechaMovimiento(m.creado_en);
     const editable = puedeEditar("productos", "editar");
     return `
@@ -612,8 +616,8 @@ export async function render(raiz, params, query) {
         <div class="prod-mov-principal">
           <span class="prod-mov-marca ${clase}" aria-hidden="true">${signo}</span>
           <div class="prod-mov-textos">
-            <p class="prod-mov-cliente">${escapeHtml(cliente)}</p>
             <p class="prod-mov-servicio">${escapeHtml(servicio)}</p>
+            <p class="prod-mov-cliente">${escapeHtml(cliente)}</p>
             <p class="prod-mov-meta">
               <span>${escapeHtml(fecha)}</span>
               ${m.cita_id ? `<span>Cita #${escapeHtml(String(m.cita_id))}</span>` : ""}
@@ -625,7 +629,7 @@ export async function render(raiz, params, query) {
           </div>
           ${editable ? `
             <button class="prod-mov-eliminar" type="button" data-mov-eliminar="${m.id}"
-                    aria-label="Eliminar el movimiento de ${escapeHtml(cliente)} del ${escapeHtml(fecha)}"
+                    aria-label="Eliminar el movimiento de ${escapeHtml(servicio)} de ${escapeHtml(cliente)} del ${escapeHtml(fecha)}"
                     title="Eliminar movimiento y reponer stock">
               ${icono.papelera(15)}
             </button>` : ""}
@@ -662,6 +666,7 @@ export async function render(raiz, params, query) {
     const restaurada = -cantidad;
     const unidad = limpiar(producto?.unidad) || "unidad";
     const cliente = limpiar(mov.cliente_nombre) || "Sin clienta";
+    const servicio = servicioDeMovimiento(mov);
     const fecha = fechaMovimiento(mov.creado_en);
     const texto = `${numeroCorto(Math.abs(restaurada))} ${plural(unidad, Math.abs(restaurada))}`;
     const efecto = restaurada >= 0
@@ -669,7 +674,7 @@ export async function render(raiz, params, query) {
       : `Se descontarán ${texto} del stock de «${producto.nombre}».`;
     if (!(await confirmar(
       "Eliminar movimiento",
-      `¿Eliminar el movimiento de ${cliente} del ${fecha}? ${efecto} Esta acción no se puede deshacer.`,
+      `¿Eliminar el movimiento de ${servicio} de ${cliente} del ${fecha}? ${efecto} Esta acción no se puede deshacer.`,
       "Sí, eliminar",
     ))) return;
 
