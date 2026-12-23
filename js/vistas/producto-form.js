@@ -599,8 +599,11 @@ export async function render(raiz, params, query) {
     const unidad = limpiar(producto?.unidad) || "unidad";
     const cantidadTexto = `${signo}${numeroCorto(Math.abs(cantidad))} ${plural(unidad, Math.abs(cantidad))}`;
     const cliente = limpiar(m.cliente_nombre) || "Sin clienta";
+    // Descripciones antiguas: «Cita #12 · Manicura». Evita repetir el número
+    // de cita cuando el servicio viene dentro de ese texto.
+    const descripcion = limpiar(m.descripcion).replace(/^Cita\s*#\d+\s*·\s*/i, "");
     const servicio = limpiar(m.servicio_nombre)
-      || limpiar(m.descripcion)
+      || descripcion
       || "Movimiento de inventario";
     const fecha = fechaMovimiento(m.creado_en);
     const editable = puedeEditar("productos", "editar");
