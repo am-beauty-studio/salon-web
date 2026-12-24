@@ -7041,6 +7041,31 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 }
 .notif-divisor { height: 1px; background: var(--border); width: 100%; }
 .notif-mensaje { display: block; color: var(--muted); font-size: 12.8px; line-height: 1.55; }
+/* Alerta de stock: el recuadro del mensaje late en bucle para pedir atención. */
+.notif-stock .notif-mensaje {
+  --stock-tinte: 201, 127, 99;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--stock-tinte), .35);
+  background: rgba(var(--stock-tinte), .1);
+  color: #8C4A36;
+}
+.notif-stock.agotado .notif-mensaje { --stock-tinte: 190, 74, 87; color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) {
+  .notif-stock .notif-mensaje { animation: notif-stock-latido 2.4s ease-in-out infinite; }
+}
+@keyframes notif-stock-latido {
+  0%, 100% {
+    background-color: rgba(var(--stock-tinte), .1);
+    border-color: rgba(var(--stock-tinte), .35);
+    box-shadow: 0 0 0 0 rgba(var(--stock-tinte), 0);
+  }
+  50% {
+    background-color: rgba(var(--stock-tinte), .2);
+    border-color: rgba(var(--stock-tinte), .65);
+    box-shadow: 0 0 0 3px rgba(var(--stock-tinte), .14);
+  }
+}
 .notif-meta-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .notif-meta { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11.5px; }
 .notif-meta svg, .notif-actor svg { flex-shrink: 0; }
