@@ -21,7 +21,7 @@ import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=72";
 import { render as vistaServicios } from "./vistas/servicios.js?v=66";
 import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=56";
 import { render as vistaInventario } from "./vistas/inventario.js?v=3";
-import { render as vistaProductoForm } from "./vistas/producto-form.js?v=84";
+import { render as vistaProductoForm } from "./vistas/producto-form.js?v=85";
 import { render as vistaEmpleadas } from "./vistas/empleadas.js?v=57";
 import { render as vistaEmpleadaForm } from "./vistas/empleada-form.js?v=54";
 import { render as vistaGanancias } from "./vistas/ganancias.js?v=87";
@@ -31,7 +31,7 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=48";
 import { render as vistaPermisos } from "./vistas/permisos.js?v=3";
-import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=71";
+import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=72";
 import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=27";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").

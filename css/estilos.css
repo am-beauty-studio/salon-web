@@ -3217,10 +3217,12 @@ a.cita-cliente:hover { color: var(--gold-dark); }
 .detalle-acciones .fila-btns { margin-top: 0; }
 .detalle-acciones .fila-btns .btn { flex: 1; }
 .detalle-reprogramar { margin-top: 16px; }
-#zona-reprogramar { scroll-margin-top: 66px; }
+#zona-reprogramar,
+#pf-seccion-existencias { scroll-margin-top: 66px; }
 /* Con la cabecera en dos filas, deja libre el inicio del formulario. */
 @media (max-width: 960px) {
-  #zona-reprogramar { scroll-margin-top: 106px; }
+  #zona-reprogramar,
+  #pf-seccion-existencias { scroll-margin-top: 106px; }
 }
 
 /* Formulario de edición: reutiliza las tarjetas de sección del proyecto. */
@@ -7041,46 +7043,77 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 }
 .notif-divisor { height: 1px; background: var(--border); width: 100%; }
 .notif-mensaje { display: block; color: var(--muted); font-size: 12.8px; line-height: 1.55; }
-/* Alerta de stock: todo el recuadro late en bucle solo en los bordes. */
-.notif-stock { --stock-tinte: 201, 127, 99; }
-.notif-stock.agotado { --stock-tinte: 190, 74, 87; }
-.notif-stock-pie { justify-content: space-between; gap: 8px; }
+/* Alerta de stock: todo el recuadro destella en rojo solo por los bordes. */
+.notif-stock { --stock-tinte: 190, 74, 87; }
+.notif-stock.agotado { --stock-tinte: 174, 52, 66; }
+.notif-stock-pie {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.notif-stock-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.notif-stock-cat {
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  background: rgba(206, 124, 148, .12);
+  color: var(--gold-dark);
+  font-weight: 700;
+}
+.notif-stock-cat .cat-ico {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: 0;
+  flex-shrink: 0;
+}
+.notif-stock-cat .ico { flex-shrink: 0; }
+.notif-stock-auto { font-size: 11px; line-height: 1.35; }
+.notif-stock-auto .ico { flex-shrink: 0; }
 .notif-stock-editar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  padding: 6px 12px;
-  border: 1px solid rgba(var(--stock-tinte), .5);
+  padding: 7px 14px;
+  border: 1px solid rgba(var(--stock-tinte), .6);
   border-radius: 999px;
   background: rgba(var(--stock-tinte), .08);
-  color: #8C4A36;
-  font-size: 12px;
+  color: var(--danger);
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
-  transition: background .18s, border-color .18s;
+  transition: background .18s, border-color .18s, color .18s;
 }
-.notif-stock.agotado .notif-stock-editar { color: var(--danger); }
 .notif-stock-editar:hover,
 .notif-stock-editar:focus-visible {
-  background: rgba(var(--stock-tinte), .16);
-  border-color: rgba(var(--stock-tinte), .85);
+  background: rgba(var(--stock-tinte), .18);
+  border-color: rgba(var(--stock-tinte), .9);
+  color: #8F2430;
   text-decoration: none;
 }
 .notif-stock-editar .ico { flex-shrink: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .notif-stock { animation: notif-stock-latido 2.4s ease-in-out infinite; }
+  .notif-stock { animation: notif-stock-latido 1.9s ease-in-out infinite; }
 }
 @keyframes notif-stock-latido {
   0%, 100% {
-    border-color: rgba(var(--stock-tinte), .35);
+    border-color: rgba(var(--stock-tinte), .45);
     box-shadow: 0 0 0 0 rgba(var(--stock-tinte), 0);
   }
   50% {
-    border-color: rgba(var(--stock-tinte), .7);
-    box-shadow: 0 0 0 3px rgba(var(--stock-tinte), .16);
+    border-color: rgba(var(--stock-tinte), 1);
+    box-shadow: 0 0 0 4px rgba(var(--stock-tinte), .24),
+                0 0 12px rgba(var(--stock-tinte), .22);
   }
 }
 .notif-meta-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

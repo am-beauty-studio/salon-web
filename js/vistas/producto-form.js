@@ -217,7 +217,7 @@ export async function render(raiz, params, query) {
         </div>
       </section>
 
-      <section class="form-seccion">
+      <section class="form-seccion" id="pf-seccion-existencias">
         <div class="form-seccion-cab">
           <span class="form-seccion-ico">${icono.caja(17)}</span>
           <div class="form-seccion-textos">
@@ -1077,5 +1077,15 @@ export async function render(raiz, params, query) {
 
   if (!puedeEditar("productos", "editar")) {
     marcarSoloLectura(raiz, "Solo lectura: tu cuenta puede consultar los productos, pero no modificarlos.");
+  }
+
+  // Llegada desde una alerta de stock: bajar directo al encabezado Existencias.
+  if (!nuevo && query?.get("seccion") === "existencias") {
+    const seccion = $("#pf-seccion-existencias");
+    if (seccion) {
+      requestAnimationFrame(() => {
+        seccion.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   }
 }
