@@ -3,10 +3,10 @@
 
 import { get, patch, del } from "../api.js?v=49";
 import { puedeEditar, puedeVer } from "../permisos.js?v=3";
-import { icono, icoCategoria } from "../iconos.js?v=66";
+import { icono } from "../iconos.js?v=66";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=61";
-import { $, aviso, escapeHtml, mostrarCategoria } from "../util.js?v=57";
+import { $, aviso, escapeHtml } from "../util.js?v=57";
 
 const ICONO_TIPO = {
   cita_nueva: icono.calendario(18),
@@ -99,11 +99,6 @@ function fechaHora(iso) {
 }
 
 function filaStock(p) {
-  const categoria = mostrarCategoria(p.categoria || "");
-  const icoCat = icoCategoria(p.categoria);
-  const ico = icoCat
-    ? `<img class="cat-ico" src="${icoCat}" alt="" />`
-    : icono.etiqueta(12);
   const generado = p.generado_en ? fechaHora(p.generado_en) : "";
   return `
     <div class="notif-fila notif-stock ${p.agotado ? "agotado" : ""}">
@@ -127,7 +122,6 @@ function filaStock(p) {
         </span>
       </span>
       <span class="notif-stock-pie">
-        <span class="notif-stock-cat">${ico}${escapeHtml(categoria)}</span>
         <a class="notif-stock-editar" href="#/productos/${p.producto_id}?seccion=existencias">
           ${icono.caja(14)} Ver stock
         </a>
