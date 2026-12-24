@@ -100,7 +100,7 @@ function fechaHora(iso) {
 
 function filaStock(p) {
   return `
-    <a class="notif-fila notif-stock ${p.agotado ? "agotado" : ""}" href="#/productos/${p.producto_id}">
+    <div class="notif-fila notif-stock ${p.agotado ? "agotado" : ""}">
       <span class="notif-cabecera">
         <span class="notif-ico">${icono.caja(18)}</span>
         <span class="notif-cab">
@@ -109,17 +109,19 @@ function filaStock(p) {
             ${p.agotado ? "Agotado" : "Stock bajo"}
           </span>
         </span>
-        <span class="notif-flecha" aria-hidden="true">›</span>
       </span>
       <span class="notif-divisor" aria-hidden="true"></span>
       <span class="notif-mensaje">
         Quedan ${num(p.cantidad)} ${escapeHtml(plural(p.unidad, p.cantidad))}
         (mínimo ${num(p.stock_minimo)}). Repón el stock.
       </span>
-      <span class="notif-meta-fila">
+      <span class="notif-meta-fila notif-stock-pie">
         <span class="notif-meta">${escapeHtml(p.categoria)}</span>
+        <a class="notif-stock-editar" href="#/productos/${p.producto_id}">
+          ${icono.lapiz(14)} Editar producto
+        </a>
       </span>
-    </a>`;
+    </div>`;
 }
 
 function filaCita(n, puedeBorrar) {
