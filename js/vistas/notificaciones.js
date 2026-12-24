@@ -127,15 +127,14 @@ function filaStock(p) {
         </span>
       </span>
       <span class="notif-stock-pie">
-        <span class="notif-stock-info">
-          <span class="notif-stock-cat">${ico}${escapeHtml(categoria)}</span>
-          <span class="notif-stock-auto">
-            ${icono.reloj(12)} Generado automáticamente${generado ? ` · ${generado}` : ""}
-          </span>
-        </span>
+        <span class="notif-stock-cat">${ico}${escapeHtml(categoria)}</span>
         <a class="notif-stock-editar" href="#/productos/${p.producto_id}?seccion=existencias">
           ${icono.caja(14)} Ver stock
         </a>
+      </span>
+      <span class="notif-meta-fila notif-stock-meta">
+        <span class="notif-meta">${icono.reloj(12)} ${generado}</span>
+        <span class="notif-actor">${icono.repetir(12)} Generado automáticamente</span>
       </span>
     </div>`;
 }

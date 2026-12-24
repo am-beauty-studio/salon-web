@@ -7050,10 +7050,12 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   padding: 10px 11px;
 }
 .notif-stock.agotado { --stock-tinte: 174, 52, 66; }
-.notif-stock .notif-cabecera { align-items: flex-start; gap: 7px; }
+.notif-stock .notif-cabecera { align-items: center; gap: 7px; }
 .notif-stock .notif-ico { width: 28px; height: 28px; border-radius: 8px; }
 .notif-stock .notif-cab { gap: 4px 7px; font-size: 13.5px; line-height: 1.25; }
-.notif-stock .notif-cab strong { font-size: 13.5px; }
+.notif-stock .notif-cab strong { font-size: 13.5px; font-weight: 700; }
+/* En la alerta solo el nombre del producto va en negrita. */
+.notif-stock .badge { font-weight: 500; }
 /* Dos datos compactos en vez de una frase larga que se parte en móvil. */
 .notif-stock-mensaje {
   display: grid;
@@ -7074,14 +7076,14 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .notif-stock-dato > span {
   color: var(--muted);
   font-size: 9.5px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: .4px;
   text-transform: uppercase;
 }
 .notif-stock .notif-stock-dato strong {
   color: var(--text);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 .notif-stock-pie {
@@ -7090,23 +7092,18 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   align-items: center;
   gap: 8px 10px;
 }
-.notif-stock-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-width: 0;
-}
 .notif-stock-cat {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  width: fit-content;
+  max-width: 100%;
   padding: 2px 9px 2px 7px;
   border-radius: 999px;
   background: rgba(206, 124, 148, .12);
   color: var(--gold-dark);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.35;
 }
 .notif-stock-cat .cat-ico {
@@ -7117,16 +7114,8 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   flex-shrink: 0;
 }
 .notif-stock-cat .ico { flex-shrink: 0; }
-.notif-stock-auto {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.35;
-}
-.notif-stock-auto .ico { flex-shrink: 0; margin-top: 2px; }
+.notif-stock-meta { gap: 4px 12px; }
+.notif-stock .notif-actor { font-weight: 400; }
 .notif-stock-editar {
   display: inline-flex;
   align-items: center;
@@ -7138,7 +7127,7 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   background: rgba(var(--stock-tinte), .08);
   color: var(--danger);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;

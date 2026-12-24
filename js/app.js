@@ -31,7 +31,7 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=48";
 import { render as vistaPermisos } from "./vistas/permisos.js?v=3";
-import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=73";
+import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=74";
 import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=27";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
