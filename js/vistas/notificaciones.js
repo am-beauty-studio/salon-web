@@ -116,17 +116,20 @@ function filaStock(p) {
           </span>
         </span>
       </span>
-      <span class="notif-divisor" aria-hidden="true"></span>
-      <span class="notif-mensaje">
-        Quedan ${num(p.cantidad)} ${escapeHtml(plural(p.unidad, p.cantidad))}
-        (mínimo ${num(p.stock_minimo)}). Repón el stock.
+      <span class="notif-stock-mensaje">
+        <span class="notif-stock-dato">
+          <span>Stock actual</span>
+          <strong>${num(p.cantidad)} ${escapeHtml(plural(p.unidad, p.cantidad))}</strong>
+        </span>
+        <span class="notif-stock-dato">
+          <span>Mínimo</span>
+          <strong>${num(p.stock_minimo)} ${escapeHtml(plural(p.unidad, p.stock_minimo))}</strong>
+        </span>
       </span>
       <span class="notif-stock-pie">
         <span class="notif-stock-info">
-          <span class="notif-meta notif-stock-cat">
-            ${ico}${escapeHtml(categoria)}
-          </span>
-          <span class="notif-meta notif-stock-auto">
+          <span class="notif-stock-cat">${ico}${escapeHtml(categoria)}</span>
+          <span class="notif-stock-auto">
             ${icono.reloj(12)} Generado automáticamente${generado ? ` · ${generado}` : ""}
           </span>
         </span>

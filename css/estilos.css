@@ -7044,28 +7044,70 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
 .notif-divisor { height: 1px; background: var(--border); width: 100%; }
 .notif-mensaje { display: block; color: var(--muted); font-size: 12.8px; line-height: 1.55; }
 /* Alerta de stock: todo el recuadro destella en rojo solo por los bordes. */
-.notif-stock { --stock-tinte: 190, 74, 87; }
+.notif-stock {
+  --stock-tinte: 190, 74, 87;
+  gap: 7px;
+  padding: 10px 11px;
+}
 .notif-stock.agotado { --stock-tinte: 174, 52, 66; }
-.notif-stock-pie {
+.notif-stock .notif-cabecera { align-items: flex-start; gap: 7px; }
+.notif-stock .notif-ico { width: 28px; height: 28px; border-radius: 8px; }
+.notif-stock .notif-cab { gap: 4px 7px; font-size: 13.5px; line-height: 1.25; }
+.notif-stock .notif-cab strong { font-size: 13.5px; }
+/* Dos datos compactos en vez de una frase larga que se parte en móvil. */
+.notif-stock-mensaje {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.notif-stock-dato {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid rgba(var(--stock-tinte), .18);
+  border-radius: 8px;
+  background: rgba(var(--stock-tinte), .05);
+  line-height: 1.25;
+}
+.notif-stock-dato > span {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+.notif-stock .notif-stock-dato strong {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.notif-stock-pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
 }
 .notif-stock-info {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   min-width: 0;
 }
 .notif-stock-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 9px 2px 7px;
   border-radius: 999px;
   background: rgba(206, 124, 148, .12);
   color: var(--gold-dark);
+  font-size: 11.5px;
   font-weight: 700;
+  line-height: 1.35;
 }
 .notif-stock-cat .cat-ico {
   width: 16px;
@@ -7075,14 +7117,22 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   flex-shrink: 0;
 }
 .notif-stock-cat .ico { flex-shrink: 0; }
-.notif-stock-auto { font-size: 11px; line-height: 1.35; }
-.notif-stock-auto .ico { flex-shrink: 0; }
+.notif-stock-auto {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.notif-stock-auto .ico { flex-shrink: 0; margin-top: 2px; }
 .notif-stock-editar {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  margin-left: auto;
-  padding: 7px 14px;
+  padding: 8px 15px;
   border: 1px solid rgba(var(--stock-tinte), .6);
   border-radius: 999px;
   background: rgba(var(--stock-tinte), .08);
@@ -7102,6 +7152,11 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   text-decoration: none;
 }
 .notif-stock-editar .ico { flex-shrink: 0; }
+/* En móvil la ficha se apila limpia y el botón ocupa todo el ancho. */
+@media (max-width: 560px) {
+  .notif-stock-pie { grid-template-columns: 1fr; }
+  .notif-stock-editar { width: 100%; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .notif-stock { animation: notif-stock-latido 1.9s ease-in-out infinite; }
 }
