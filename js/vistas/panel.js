@@ -10,6 +10,7 @@ import { animarCifras } from "../contador.js?v=3";
 import { icono } from "../iconos.js?v=67";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { montar as montarTarjetas } from "./panel-tarjetas.js?v=15";
+import { montarRespaldo } from "../respaldo.js?v=1";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=6";
 import { puedeEditar, puedeVer } from "../permisos.js?v=3";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
@@ -240,6 +241,7 @@ export async function render(raiz) {
   const editarMoneda = puedeEditar("panel", "moneda");
   const verTarjetas = puedeVer("panel", "tarjetas");
   const editarTarjetas = puedeEditar("panel", "tarjetas") && puedeEditar("personal", "tipos");
+  const verRespaldo = puedeVer("panel", "respaldo");
   const verCitas = puedeVer("panel", "citas");
   const editarCitas = puedeEditar("panel", "citas");
   let resumen = null;
@@ -441,6 +443,20 @@ export async function render(raiz) {
       </div>
       <div id="panel-tarjetas"><div class="dash-vacio">Cargando tarjetas…</div></div>
     </div>
+
+    ${verRespaldo ? `
+    <div class="dash-card panel-respaldo-card">
+      <div class="dash-cab dash-cab-banda">
+        <div class="dash-cab-titulo">
+          <span class="dash-kpi-ico">${icono.archivo(19)}</span>
+          <div>
+            <h2>Respaldo de la base de datos</h2>
+            <p>Guarda una copia completa de los datos del salón en tu PC, con cifrado opcional por contraseña.</p>
+          </div>
+        </div>
+      </div>
+      <div id="panel-respaldo"></div>
+    </div>` : ""}
 
     ${esSuper ? `
     <div class="dash-card panel-accesos-card">
@@ -1436,4 +1452,5 @@ export async function render(raiz) {
     aviso(error?.message || "No se pudieron cargar los datos del panel.", "error");
   }
   if (verTarjetas) montarTarjetas($("#panel-tarjetas"));
+  if (verRespaldo) montarRespaldo($("#panel-respaldo"));
 }

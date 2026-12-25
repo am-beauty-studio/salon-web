@@ -10900,3 +10900,79 @@ a.notif-fila:hover { border-color: rgba(206, 124, 148, .55); }
   .inv-fecha .inv-fecha-btn { width: 27px; }
   .inv-fechas { gap: 6px; }
 }
+
+/* ===== Panel: respaldo manual de la base de datos ===== */
+.respaldo-form { max-width: 640px; }
+.respaldo-cifrar { margin-top: 0; margin-bottom: 10px; }
+.respaldo-cifrar .switch-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-dark);
+}
+.respaldo-cifrar .switch-titulo .ico { flex-shrink: 0; }
+.respaldo-clave {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #FFF9FB;
+}
+.respaldo-clave .campo { margin-bottom: 0; }
+.respaldo-nota-clave {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 9px 0 0;
+}
+.respaldo-nota-clave .ico { flex-shrink: 0; margin-top: 2px; color: var(--gold-dark); }
+.respaldo-error { margin: 8px 0 0; }
+.respaldo-error:empty { display: none; }
+.respaldo-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.respaldo-btn {
+  min-width: 170px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.respaldo-btn .ico { flex-shrink: 0; }
+.respaldo-estado {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.respaldo-estado.ok { color: var(--ok); font-weight: 600; }
+.respaldo-estado.error { color: var(--danger); font-weight: 600; }
+.respaldo-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(206, 124, 148, .28);
+  border-radius: 12px;
+  background: rgba(206, 124, 148, .06);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.respaldo-aviso .ico { flex-shrink: 0; margin-top: 2px; color: var(--gold-dark); }
+@media (max-width: 560px) {
+  .respaldo-clave { grid-template-columns: 1fr; gap: 10px; }
+  .respaldo-nota-clave { margin-top: 0; }
+  .respaldo-acciones { align-items: stretch; }
+  .respaldo-btn { width: 100%; }
+}
