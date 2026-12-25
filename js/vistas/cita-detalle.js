@@ -68,6 +68,9 @@ export async function render(raiz, params, query) {
   let adicionalesNuevos = new Set(cita.adicional_ids || []);
   let empleadoNuevo = cita.empleado_id;
   let monedaEditada = normalizarMoneda(cita.moneda);
+  // Si el administrador acciona el interruptor durante la edición, al volver a
+  // CUP se usa la tasa vigente del Panel en lugar de la tasa guardada antigua.
+  let monedaTocada = false;
   let opcionPagoEditada = normalizarOpcionPago(cita.opcion_pago);
   // Modalidad de pago de cada adicional seleccionado en la edición.
   let adicionalesPagoEditados = {};
@@ -88,9 +91,12 @@ export async function render(raiz, params, query) {
     return normalizarOpcionPago(adicionalesPagoEditados[id] ?? opcionPagoEditada);
   }
   // Tasa de la previsualización: una cita que ya se cobra en CUP conserva la
-  // tasa acordada; al pasar de USD a CUP se usa la tasa vigente del Panel.
+  // tasa acordada; si el administrador vuelve a elegir CUP en la edición, se
+  // usa la tasa vigente del Panel. Al pasar de USD a CUP también se usa la
+  // tasa vigente.
   function tasaCobroVista() {
     if (monedaEditada !== "CUP") return 1;
+    if (monedaTocada && tasaCup > 0) return tasaCup;
     const guardada = Number(cita.tasa_cambio);
     if (normalizarMoneda(cita.moneda) === "CUP" && guardada > 0) return guardada;
     return tasaCup;
@@ -289,6 +295,7 @@ export async function render(raiz, params, query) {
         notaHora = "";
         if (reprogramando) {
           monedaEditada = normalizarMoneda(cita.moneda);
+          monedaTocada = false;
           guardarOpcionesAdicionales(cita);
           servicioNuevo = todosServicios.find((s) => s.id === cita.servicio_id) || servicio;
           subtipoNuevo = cita.subtipo;
@@ -570,6 +577,7 @@ export async function render(raiz, params, query) {
 
     conectarSelectorMoneda(caja, (nueva) => {
       monedaEditada = normalizarMoneda(nueva);
+      monedaTocada = true;
       pintarReprogramar();
     });
     $$("[data-pago-linea]", caja).forEach((fila) => {
@@ -782,7 +790,10 @@ export async function render(raiz, params, query) {
           empleado_id: empleadoNuevo,
         });
         const monedaCambiada = monedaEditada !== normalizarMoneda(cita.moneda);
-        if (monedaCambiada) {
+        const tasaVigente = monedaEditada === "CUP" && tasaCup > 0
+          && Number(cita.tasa_cambio) !== tasaCup;
+        const actualizarMoneda = monedaCambiada || (monedaTocada && tasaVigente);
+        if (actualizarMoneda) {
           cita = await patch(`/citas/${cita.id}/moneda`, {
             moneda: monedaEditada,
             aplicar_grupo: Boolean(cita.grupo_id),
@@ -794,12 +805,13 @@ export async function render(raiz, params, query) {
           if (extrasPagoCambiados) cuerpoPago.adicionales_pago = adicionalesPagoNuevos;
           cita = await patch(`/citas/${cita.id}/opcion-pago`, cuerpoPago);
         }
-        if ((monedaCambiada || pagoCambiado) && cita.grupo_id) {
+        if ((actualizarMoneda || pagoCambiado) && cita.grupo_id) {
           try {
             grupo = await get(`/citas?grupo_id=${encodeURIComponent(cita.grupo_id)}`);
           } catch { /* se mantiene la reserva ya cargada */ }
         }
         guardarOpcionesAdicionales(cita);
+        monedaTocada = false;
         const movida = antes.inicio !== cita.inicio;
         const adicionalesCambiados =
           adicionalesNuevos.size !== antes.adicionales.size
@@ -838,6 +850,9 @@ export async function render(raiz, params, query) {
           const cambios = [];
           if (pagoCambiado) cambios.push("opción de pago");
           if (monedaCambiada) cambios.push(`moneda (${monedaEditada})`);
+          else if (actualizarMoneda) {
+            cambios.push(`tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP`);
+          }
           aviso(cambios.length ? `Cita actualizada: ${cambios.join(" y ")}` : "Cita actualizada", "ok");
         }
       } catch (e) {
