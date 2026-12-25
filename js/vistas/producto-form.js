@@ -6,7 +6,7 @@ import {
   $, $$, aviso, confirmar, escapeHtml, categoriasDe, categoriaCanonica,
   compararCategorias, mostrarCategoria, normalizarClave, textoSubtipo, importe,
 } from "../util.js?v=57";
-import { icono, icoCategoria } from "../iconos.js?v=66";
+import { icono, icoCategoria } from "../iconos.js?v=67";
 import { marcarSoloLectura, puedeEditar } from "../permisos.js?v=3";
 import { abrirModalMovimiento, tarjetaMovimiento, TIPOS_MOV } from "./inventario.js?v=3";
 

@@ -4,7 +4,7 @@
 import { del, get, patch, post } from "../api.js?v=49";
 import { apiUrl } from "../config.js?v=50";
 import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=57";
-import { icono } from "../iconos.js?v=66";
+import { icono } from "../iconos.js?v=67";
 import {
   CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,
 } from "../tarjeta-visual.js?v=1";
@@ -146,8 +146,8 @@ export async function render(raiz, params, query) {
           </div>
         </form>
       </div>
+      <div class="sellos-alerta-zona" id="sellos-error" role="alert"></div>
       <p class="sellos-filtros-pie">${icono.usuario(13)} Elige una sugerencia del nombre para abrir la tarjeta al instante.</p>
-      <p class="error-txt sellos-error" id="sellos-error" role="alert"></p>
     </section>
 
     <div id="sellos-aviso-sello"></div>
@@ -248,12 +248,127 @@ export async function render(raiz, params, query) {
     raiz.setAttribute("aria-busy", String(ocupado));
   }
 
-  function mostrarError(error) {
-    $("#sellos-error", raiz).textContent = error?.message || "No se pudo completar la operación.";
+  function marcarCampoTelefono(invalido) {
+    const campo = $("#sellos-telefono", raiz);
+    if (!campo) return;
+    if (invalido) campo.setAttribute("aria-invalid", "true");
+    else campo.removeAttribute("aria-invalid");
+    campo.closest(".campo-ico")?.classList.toggle("campo-error", Boolean(invalido));
   }
 
   function limpiarError() {
-    $("#sellos-error", raiz).textContent = "";
+    $("#sellos-error", raiz).innerHTML = "";
+    marcarCampoTelefono(false);
+  }
+
+  // Traduce el error de la API o de la validación local en un aviso con
+  // título, explicación, sugerencia y, si aplica, una acción útil.
+  function describirError(error) {
+    const mensaje = String(error?.message || "No se pudo completar la operación.").trim();
+    const estado = Number(error?.status) || 0;
+    const clave = normalizarClave(mensaje);
+
+    if (clave.includes("no hay una clienta con ese telefono")) {
+      return {
+        tono: "error",
+        titulo: "Clienta no encontrada",
+        texto: "No hay una clienta con ese teléfono en el sistema.",
+        pista: "Revisa el número o búscala por su nombre.",
+        accion: { etiqueta: "Buscar por nombre", tipo: "nombre" },
+        campoTelefono: true,
+      };
+    }
+    if (clave.includes("no tiene telefono registrado")) {
+      return {
+        tono: "aviso",
+        titulo: "Clienta sin teléfono",
+        texto: "Esa clienta no tiene un teléfono guardado en su ficha.",
+        pista: "Añádelo en su ficha para buscarla por teléfono.",
+      };
+    }
+    if (clave.includes("escribe el telefono")) {
+      return {
+        tono: "aviso",
+        titulo: "Falta el teléfono",
+        texto: "Escribe el teléfono de la clienta para buscarla.",
+        pista: "También puedes buscarla por su nombre.",
+        accion: { etiqueta: "Buscar por nombre", tipo: "nombre" },
+        campoTelefono: true,
+      };
+    }
+    if (clave.includes("formato de cuba") || clave.includes("telefono debe")) {
+      return {
+        tono: "error",
+        titulo: "Teléfono no válido",
+        texto: mensaje,
+        pista: "Puedes escribirlo sin +53; solo los 8 dígitos.",
+        campoTelefono: true,
+      };
+    }
+    if (clave === "cita no encontrada") {
+      return {
+        tono: "aviso",
+        titulo: "Cita no encontrada",
+        texto: "La cita ya no está disponible.",
+        pista: "Ábrela de nuevo desde Agenda o Notificaciones.",
+      };
+    }
+    if (clave.includes("cita no tiene una clienta registrada")) {
+      return {
+        tono: "aviso",
+        titulo: "Cita sin clienta",
+        texto: "Esta cita no tiene una clienta registrada.",
+        pista: "Asígnala en la cita para abrir su tarjeta.",
+      };
+    }
+    if (estado === 0 || clave.includes("no se pudo conectar")) {
+      return {
+        tono: "error",
+        titulo: "Sin conexión",
+        texto: "No se pudo conectar con el servidor.",
+        pista: "Revisa tu conexión e inténtalo de nuevo.",
+      };
+    }
+    if (estado === 401) {
+      return { tono: "error", titulo: "Sesión expirada", texto: mensaje };
+    }
+    if (estado === 403) {
+      return { tono: "error", titulo: "Sin permiso", texto: mensaje };
+    }
+    if (estado === 404) {
+      return { tono: "error", titulo: "No encontrado", texto: mensaje };
+    }
+    if (estado === 409) {
+      return { tono: "aviso", titulo: "No se puede completar", texto: mensaje };
+    }
+    if (estado === 422 || /^(indica|escribe|elige)\b/i.test(mensaje)) {
+      return { tono: "aviso", titulo: "Revisa los datos", texto: mensaje };
+    }
+    return { tono: "error", titulo: "No se pudo completar", texto: mensaje };
+  }
+
+  function mostrarError(error) {
+    const datos = describirError(error);
+    const zona = $("#sellos-error", raiz);
+    marcarCampoTelefono(Boolean(datos.campoTelefono));
+    zona.innerHTML = `
+      <div class="sellos-alerta sellos-alerta-${datos.tono}">
+        <span class="sellos-alerta-ico" aria-hidden="true">${icono.alerta(18)}</span>
+        <div class="sellos-alerta-cuerpo">
+          <strong class="sellos-alerta-titulo">${e(datos.titulo)}</strong>
+          <p class="sellos-alerta-texto">${e(datos.texto)}</p>
+          ${datos.pista ? `<p class="sellos-alerta-pista">${e(datos.pista)}</p>` : ""}
+          ${datos.accion ? `<button class="sellos-alerta-accion" type="button" data-alerta-accion="${e(datos.accion.tipo)}">${icono.lupa(13)} ${e(datos.accion.etiqueta)}</button>` : ""}
+        </div>
+        <button class="sellos-alerta-cerrar" type="button" data-alerta-cerrar aria-label="Cerrar aviso">${icono.equis(15)}</button>
+      </div>`;
+    zona.querySelector("[data-alerta-cerrar]")?.addEventListener("click", limpiarError);
+    zona.querySelector('[data-alerta-accion="nombre"]')?.addEventListener("click", () => {
+      limpiarError();
+      const entrada = $("#sellos-nombre", raiz);
+      entrada?.scrollIntoView({ block: "nearest" });
+      entrada?.focus();
+    });
   }
 
   async function ejecutar(accion, alFallar = null) {
@@ -1230,6 +1345,7 @@ export async function render(raiz, params, query) {
 
   const entradaNombre = $("#sellos-nombre", raiz);
   entradaNombre.oninput = () => {
+    if ($("#sellos-error", raiz).childElementCount) limpiarError();
     clearTimeout(temporizadorNombre);
     const texto = entradaNombre.value;
     if (texto.trim().length < 2) {
@@ -1257,6 +1373,9 @@ export async function render(raiz, params, query) {
     evento.preventDefault();
     buscarPorTelefono($("#sellos-telefono", raiz).value);
   };
+  $("#sellos-telefono", raiz).addEventListener("input", () => {
+    if ($("#sellos-error", raiz).childElementCount) limpiarError();
+  });
 
   // Lupa del QR del estudio: se abre en grande para escanear desde lejos.
   const modalQr = $("#sellos-qr-modal", raiz);

@@ -7,7 +7,7 @@
 import { del, get, patch, post } from "../api.js?v=49";
 import { esSuperadmin, usuario as usuarioActual } from "../auth.js?v=52";
 import { animarCifras } from "../contador.js?v=3";
-import { icono } from "../iconos.js?v=66";
+import { icono } from "../iconos.js?v=67";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { montar as montarTarjetas } from "./panel-tarjetas.js?v=15";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=6";

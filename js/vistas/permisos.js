@@ -7,7 +7,7 @@
 
 import { get, put } from "../api.js?v=49";
 import { esSuperadmin } from "../auth.js?v=52";
-import { icono } from "../iconos.js?v=66";
+import { icono } from "../iconos.js?v=67";
 import { $, aviso, escapeHtml } from "../util.js?v=57";
 
 const NIVELES = [

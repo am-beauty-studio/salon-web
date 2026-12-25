@@ -11,7 +11,7 @@ import {
   fechaCorta, mostrarCategoria, compararCategorias, colorCategoria,
   colorCategoriaCabecera,
 } from "../util.js?v=57";
-import { icono, icoCategoria } from "../iconos.js?v=66";
+import { icono, icoCategoria } from "../iconos.js?v=67";
 import { puedeEditar } from "../permisos.js?v=3";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";
 import { abrirCalendario } from "./componentes.js?v=52";

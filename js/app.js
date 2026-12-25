@@ -7,7 +7,7 @@ import {
   iniciarPresencia,
 } from "./auth.js?v=52";
 import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=3";
-import { icono } from "./iconos.js?v=66";
+import { icono } from "./iconos.js?v=67";
 import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=61";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
@@ -32,7 +32,7 @@ import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=48";
 import { render as vistaPermisos } from "./vistas/permisos.js?v=3";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=75";
-import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=27";
+import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=28";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
 const VERSION_WEB = new URL(import.meta.url).searchParams.get("v") || "";
