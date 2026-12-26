@@ -12,7 +12,7 @@ import {
   $, $$, aviso, escapeHtml, aISO, etiqueta, hora, usd, importe, etiquetaMoneda,
   convertirMoneda, duracionTxt,
   compatible, combinables, textoSubtipo, mostrarCategoria, sumarDias, nombreCorto,
-  compararCategorias,
+  compararCategorias, normalizarClave,
 } from "../util.js?v=57";
 import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
 import { icono, icoCategoria } from "../iconos.js?v=65";
@@ -292,6 +292,19 @@ export async function render(raiz, _params, query) {
     pintarPaso2(); pintarPasoSubtipo(); pintarPaso3(); pintarPaso4(); pintarAgregar();
   }
 
+  // Orden fijo de los servicios principales de la categoría Manicura al
+  // agendar o archivar: Estándar, Soft Gel, Técnica Combinada y Dual System.
+  const ORDEN_MANICURA = ["manicura", "manicura estandar", "soft gel", "tecnica combinada", "dual system"];
+  function compararServiciosManicura(a, b) {
+    const posicion = (nombre) => {
+      const clave = normalizarClave(nombre);
+      const i = ORDEN_MANICURA.indexOf(clave);
+      return i < 0 ? ORDEN_MANICURA.length : i;
+    };
+    return posicion(a.nombre) - posicion(b.nombre)
+      || a.nombre.localeCompare(b.nombre, "es");
+  }
+
   function pintarPaso2() {
     const cats = categoriasPrincipales();
     // La clienta elige primero la categoría: hasta entonces no se ofrece
@@ -308,7 +321,9 @@ export async function render(raiz, _params, query) {
       ? []
       : servicios
         .filter((s) => !s.es_adicional && s.categoria === categoriaActiva)
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+        .sort(normalizarClave(categoriaActiva) === "manicura"
+          ? compararServiciosManicura
+          : (a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
     caja.innerHTML = `
       <div class="chips fila">

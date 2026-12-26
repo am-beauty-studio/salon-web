@@ -14,7 +14,7 @@ import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=63";
 import { render as vistaAgenda } from "./vistas/agenda.js?v=72";
-import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=71";
+import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=72";
 import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=94";
 import { render as vistaClientes } from "./vistas/clientes.js?v=54";
 import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=72";
