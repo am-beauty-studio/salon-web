@@ -60,7 +60,10 @@ export function pintarMenuInferior() {
   });
   nav.querySelector("[data-mi='usuario']").onclick = abrirCuenta;
 
-  escucharTeclado(nav);
+  escucharTeclado();
+  // La clase del teclado se recalcula en cada navegación: si el campo enfocado
+  // desapareció con la vista anterior, la barra no puede quedar escondida.
+  sincronizarTeclado();
   pintarChipUsuario();
   refrescarBadgeNotificaciones();
 }
@@ -126,19 +129,23 @@ export function marcarMenuInferior(ruta) {
 }
 
 // En móvil, la barra se aparta mientras se escribe para no tapar el teclado.
+const enCampo = (el) =>
+  !!(el && el.closest && el.closest("input, textarea, select, [contenteditable='true']"));
+
+/** Ajusta la barra al foco real: solo se aparta si hay un campo escribiéndose. */
+export function sincronizarTeclado() {
+  const nav = $("#menu-inferior");
+  if (!nav) return;
+  nav.classList.toggle("oculto-teclado", enCampo(document.activeElement));
+}
+
 let tecladoEscuchado = false;
-function escucharTeclado(nav) {
+function escucharTeclado() {
   if (tecladoEscuchado) return;
   tecladoEscuchado = true;
-  const enCampo = (el) =>
-    el && el.closest && el.closest("input, textarea, select, [contenteditable='true']");
-  document.addEventListener("focusin", (e) => {
-    if (enCampo(e.target)) nav.classList.add("oculto-teclado");
-  });
+  document.addEventListener("focusin", () => sincronizarTeclado());
   document.addEventListener("focusout", () => {
-    setTimeout(() => {
-      if (!enCampo(document.activeElement)) nav.classList.remove("oculto-teclado");
-    }, 80);
+    setTimeout(sincronizarTeclado, 80);
   });
 }
 

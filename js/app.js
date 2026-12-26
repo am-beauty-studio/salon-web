@@ -8,11 +8,11 @@ import {
 } from "./auth.js?v=52";
 import { cargarPermisos, nivel, primeraRuta, verSeccion } from "./permisos.js?v=3";
 import { icono } from "./iconos.js?v=67";
-import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=61";
+import { cerrarCuenta, marcarMenuInferior, pintarMenuInferior } from "./menu-inferior.js?v=62";
 import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
 
-import { render as vistaLogin } from "./vistas/login.js?v=63";
+import { render as vistaLogin } from "./vistas/login.js?v=64";
 import { render as vistaAgenda } from "./vistas/agenda.js?v=72";
 import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=72";
 import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=94";
@@ -31,7 +31,7 @@ import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
 import { render as vistaPanel } from "./vistas/panel.js?v=50";
 import { render as vistaPermisos } from "./vistas/permisos.js?v=3";
-import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=75";
+import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=76";
 import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=28";
 
 // Versión del bundle cargado (la misma que muestra el login como "web vNN").
@@ -154,6 +154,11 @@ function marcarChipActiva(ruta) {
 async function navegar() {
   cerrarCuenta();
   cerrarMenu();
+  // Al cambiar de pantalla se suelta el foco de la vista anterior: en móvil el
+  // campo puede desaparecer sin disparar focusout y la barra inferior se
+  // quedaba escondida hasta tocar otra pestaña.
+  const enfocado = document.activeElement;
+  if (enfocado && enfocado.closest && enfocado.closest("#app")) enfocado.blur();
   // Cada pantalla empieza desde arriba: al abrir una ficha o un formulario no
   // se arrastra el desplazamiento de la lista anterior.
   window.scrollTo(0, 0);

@@ -151,6 +151,8 @@ export async function render(raiz) {
     boton.textContent = "Entrando…";
     try {
       await entrar(usuario, clave);
+      // Suelta el teclado del login antes de cambiar de pantalla.
+      document.activeElement?.blur?.();
       location.hash = "#/agenda";
     } catch (err) {
       error.textContent = err.message || "Usuario o contraseña incorrectos";
