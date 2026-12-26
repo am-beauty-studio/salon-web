@@ -11,7 +11,7 @@ import { icono } from "../iconos.js?v=67";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { montar as montarTarjetas } from "./panel-tarjetas.js?v=15";
 import { montarRespaldo } from "../respaldo.js?v=1";
-import { abrirFormularioReinversion } from "../modal-reinversion.js?v=6";
+import { abrirFormularioReinversion } from "../modal-reinversion.js?v=7";
 import { puedeEditar, puedeVer } from "../permisos.js?v=3";
 import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
 
@@ -40,9 +40,27 @@ function kpi(titulo, valor, sub, ico, destacado = false) {
     </div>`;
 }
 
+/**
+ * Redondea un importe a la misma precisión con la que `importe()` lo pinta
+ * (USD con 2 decimales, CUP sin centavos) y evita el "-0" cuando un valor
+ * negativo se redondea a cero.
+ */
+function importeVisible(valor, moneda = "USD") {
+  const numero = Number(valor || 0);
+  const decimales = moneda === "CUP" ? 0 : 2;
+  const texto = numero.toLocaleString("en-US", {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  });
+  const redondeado = Number(texto.replace(/,/g, ""));
+  return redondeado === 0 ? 0 : redondeado;
+}
+
 /** Presupuesto histórico, destacado como la tarjeta de Usuarios. */
 function kpiReinversion(usd, cup) {
-  const excedido = Number(usd) < 0 || Number(cup) < 0;
+  const usdVisible = importeVisible(usd, "USD");
+  const cupVisible = importeVisible(cup, "CUP");
+  const excedido = usdVisible < 0 || cupVisible < 0;
   const linea = (valor, moneda, secundaria = false) => `
     <span class="dash-kpi-moneda${secundaria ? " secundaria cup" : " usd"}">
       <strong class="dash-kpi-valor" data-contar="${escapeHtml(valor)}">${escapeHtml(valor)}</strong>
@@ -55,8 +73,8 @@ function kpiReinversion(usd, cup) {
         <span class="dash-kpi-titulo">Presupuesto de reinversión</span>
       </div>
       <div class="dash-kpi-valores">
-        ${linea(importe(usd, "USD"), "USD")}
-        ${linea(importe(cup, "CUP"), "CUP", true)}
+        ${linea(importe(usdVisible, "USD"), "USD")}
+        ${linea(importe(cupVisible, "CUP"), "CUP", true)}
       </div>
       <span class="dash-kpi-sub">${excedido
         ? "Presupuesto excedido · revisa las reinversiones registradas"
@@ -653,13 +671,14 @@ export async function render(raiz) {
     const disponible = Number(origen === "USD"
       ? (resumen?.reinversion_disponible ?? resumen?.reinversion_acumulada ?? 0)
       : (resumen?.reinversion_disponible_cup ?? resumen?.reinversion_acumulada_cup ?? 0));
+    const disponibleVisible = importeVisible(disponible, origen);
     const recibido = origen === "USD" ? monto * tasa : (tasa > 0 ? monto / tasa : 0);
     $cambioMontoLabel.textContent = `Monto en ${origen}`;
     $cambioMonto.placeholder = origen === "USD" ? "0.00" : "0";
     $cambioPreview.innerHTML = `
       <div class="cambio-disponible">
         <span>Disponible en ${origen}</span>
-        <strong>${importe(disponible, origen)} ${origen}</strong>
+        <strong>${importe(disponibleVisible, origen)} ${origen}</strong>
       </div>
       <div class="cambio-equivalencia">
         <span>Entregas <b>${importe(monto, origen)} ${origen}</b></span>
@@ -1151,7 +1170,7 @@ export async function render(raiz) {
       return;
     }
     if (monto > disponible) {
-      $cambioError.textContent = `Saldo insuficiente: dispones de ${importe(disponible, origen)} ${origen}.`;
+      $cambioError.textContent = `Saldo insuficiente: dispones de ${importe(importeVisible(disponible, origen), origen)} ${origen}.`;
       return;
     }
     $cambioGuardar.disabled = true;

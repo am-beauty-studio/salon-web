@@ -7,6 +7,18 @@ import { conectarSelectorMoneda, selectorMoneda } from "./moneda-switch.js?v=2";
 import { $, aISO, desdeISO, etiqueta, importe, sumarDias } from "./util.js?v=57";
 import { abrirCalendario } from "./vistas/componentes.js?v=52";
 
+/** Redondea a la precisión visible de la moneda y evita mostrar "-0". */
+function importeVisible(valor, moneda = "USD") {
+  const numero = Number(valor || 0);
+  const decimales = moneda === "CUP" ? 0 : 2;
+  const texto = numero.toLocaleString("en-US", {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  });
+  const redondeado = Number(texto.replace(/,/g, ""));
+  return redondeado === 0 ? 0 : redondeado;
+}
+
 export function abrirFormularioReinversion({
   tasaCambio, disponibleUsd = 0, disponibleCup = 0,
 }) {
@@ -138,9 +150,13 @@ export function abrirFormularioReinversion({
 
     function confirmarExceso(monto) {
       return new Promise((resolverExceso) => {
-        const disponible = Number(moneda === "USD" ? disponibleUsd : disponibleCup) || 0;
-        const excedente = monto - disponible;
-        const restante = disponible - monto;
+        const disponible = importeVisible(
+          moneda === "USD" ? disponibleUsd : disponibleCup,
+          moneda
+        );
+        const montoVisible = importeVisible(monto, moneda);
+        const excedente = importeVisible(montoVisible - disponible, moneda);
+        const restante = importeVisible(disponible - montoVisible, moneda);
         const fondo = document.createElement("div");
         fondo.className = "modal-fondo rein-exceso-fondo";
         fondo.innerHTML = `
@@ -246,8 +262,12 @@ export function abrirFormularioReinversion({
         $error.textContent = "Escribe un costo mayor que cero.";
         return;
       }
-      const disponible = Number(moneda === "USD" ? disponibleUsd : disponibleCup) || 0;
-      if (monto > disponible + 0.000001) {
+      const disponible = importeVisible(
+        moneda === "USD" ? disponibleUsd : disponibleCup,
+        moneda
+      );
+      const montoVisible = importeVisible(monto, moneda);
+      if (montoVisible > disponible + 0.000001) {
         confirmandoExceso = true;
         const aceptado = await confirmarExceso(monto);
         confirmandoExceso = false;
