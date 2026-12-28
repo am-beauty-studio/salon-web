@@ -5,7 +5,7 @@
 // El importe real y su distribución los confirma la API; aquí solo se
 // anticipa el cobro para el resumen en vivo del formulario.
 
-import { escapeHtml, usd } from "./util.js?v=57";
+import { escapeHtml, usd, etiquetaAdicional } from "./util.js?v=58";
 import { icono } from "./iconos.js?v=65";
 
 export const OPCION_CATALOGO = "catalogo";
@@ -144,7 +144,7 @@ export function textoPagoCita(cita) {
     opcion_pago: cita?.opcion_pago,
   };
   const extras = (cita?.adicionales_detalle || []).map((d) => ({
-    nombre: d.nombre,
+    nombre: etiquetaAdicional(d),
     opcion_pago: d.opcion_pago,
   }));
   return resumenPagoServicios([principal, ...extras]);

@@ -13,7 +13,7 @@ import { montar as montarTarjetas } from "./panel-tarjetas.js?v=15";
 import { montarRespaldo } from "../respaldo.js?v=1";
 import { abrirFormularioReinversion } from "../modal-reinversion.js?v=7";
 import { puedeEditar, puedeVer } from "../permisos.js?v=3";
-import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda } from "../util.js?v=57";
+import { $, $$, aviso, escapeHtml, fechaCorta, hora, importe, etiquetaMoneda, etiquetasAdicionales } from "../util.js?v=58";
 
 const ETIQUETA_ROL = {
   superadmin: "Superadmin",
@@ -983,7 +983,7 @@ export async function render(raiz) {
             ${fechaCorta(c.inicio)} · ${hora(c.inicio)}–${hora(c.fin)} ·
             ${escapeHtml(c.servicio_nombre)}
             ${c.adicionales.length
-              ? ` <span class="badge badge-subtipo">+ ${escapeHtml(c.adicionales.join(", "))}</span>`
+              ? ` <span class="badge badge-subtipo">+ ${escapeHtml(etiquetasAdicionales(c).join(", "))}</span>`
               : ""}
           </span>
           <span class="lista-secundario" style="display:block">

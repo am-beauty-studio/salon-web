@@ -8,7 +8,7 @@
 
 import { apiUrl } from "./config.js?v=50";
 import { icono } from "./iconos.js?v=67";
-import { $, aviso } from "./util.js?v=57";
+import { $, aviso } from "./util.js?v=58";
 import { cifrarRespaldo } from "./respaldo-crypto.js?v=1";
 
 function formatearBytes(bytes) {

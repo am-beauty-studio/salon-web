@@ -8,7 +8,7 @@ import { get } from "../api.js?v=49";
 import {
   $, $$, aISO, aviso, compararCategorias, escapeHtml, importe, mostrarCategoria,
   sumarMeses, textoSubtipo, tituloAnio, tituloMes, tituloSemestre,
-} from "../util.js?v=57";
+} from "../util.js?v=58";
 import { icoCategoria, icono } from "../iconos.js?v=65";
 import { descargarCierrePdf, precargarLogo } from "../pdf-cierre.js?v=2";
 

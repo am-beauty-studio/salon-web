@@ -2,7 +2,7 @@
 // Equivalente a src/app/usuarios/index.tsx.
 
 import { get } from "../api.js?v=49";
-import { $, escapeHtml } from "../util.js?v=57";
+import { $, escapeHtml } from "../util.js?v=58";
 import { icono } from "../iconos.js?v=65";
 
 const ETIQUETA_ROL = {

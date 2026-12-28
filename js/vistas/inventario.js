@@ -10,11 +10,11 @@ import {
   $, $$, aviso, confirmar, escapeHtml, importe, aISO, lunesDe,
   fechaCorta, mostrarCategoria, compararCategorias, colorCategoria,
   colorCategoriaCabecera,
-} from "../util.js?v=57";
+} from "../util.js?v=58";
 import { icono, icoCategoria } from "../iconos.js?v=67";
 import { puedeEditar } from "../permisos.js?v=3";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";
-import { abrirCalendario } from "./componentes.js?v=52";
+import { abrirCalendario } from "./componentes.js?v=53";
 
 const e = escapeHtml;
 

@@ -6,7 +6,7 @@ import { puedeEditar, puedeVer } from "../permisos.js?v=3";
 import { icono } from "../iconos.js?v=67";
 import { confirmarPeligro } from "../modal-confirmar.js?v=1";
 import { refrescarBadgeNotificaciones } from "../menu-inferior.js?v=62";
-import { $, aviso, escapeHtml } from "../util.js?v=57";
+import { $, aviso, escapeHtml } from "../util.js?v=58";
 
 const ICONO_TIPO = {
   cita_nueva: icono.calendario(18),

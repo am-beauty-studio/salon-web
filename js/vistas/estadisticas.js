@@ -8,7 +8,7 @@ import { animarCifras } from "../contador.js?v=3";
 import {
   $, $$, aISO, escapeHtml, fechaCorta, sumarDias, sumarMeses, etiquetaSemana,
   tituloMes, tituloAnio, importe, mostrarCategoria,
-} from "../util.js?v=57";
+} from "../util.js?v=58";
 import { icoCategoria, icono } from "../iconos.js?v=65";
 
 const ROSAS = [

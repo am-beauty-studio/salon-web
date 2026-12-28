@@ -7,9 +7,9 @@
 // El Promise se resuelve cuando la persona pulsa OK, la X, fuera de la tarjeta
 // o la tecla Esc.
 
-import { $, escapeHtml, importe, etiquetaMoneda } from "./util.js?v=57";
+import { $, escapeHtml, importe, etiquetaMoneda } from "./util.js?v=58";
 import { icono } from "./iconos.js?v=65";
-import { resumenPagoServicios } from "./opciones-pago.js?v=6";
+import { resumenPagoServicios } from "./opciones-pago.js?v=7";
 
 export function mostrarExitoCita(datos) {
   return new Promise((resolver) => {

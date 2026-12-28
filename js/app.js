@@ -1,7 +1,7 @@
 // Enrutador principal (equivalente al Stack de Expo Router en salon_app).
 // Rutas por hash: #/agenda, #/cita/nueva, #/clientes/3, etc.
 
-import { $, aviso, esperar, soltar } from "./util.js?v=57";
+import { $, aviso, esperar, soltar } from "./util.js?v=58";
 import {
   haySesion, esSuperadmin, usuario, cerrarSesion, restaurarSesion,
   iniciarPresencia,
@@ -13,11 +13,11 @@ import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=64";
-import { render as vistaAgenda } from "./vistas/agenda.js?v=72";
-import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=72";
-import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=94";
+import { render as vistaAgenda } from "./vistas/agenda.js?v=73";
+import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=73";
+import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=95";
 import { render as vistaClientes } from "./vistas/clientes.js?v=54";
-import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=72";
+import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=73";
 import { render as vistaServicios } from "./vistas/servicios.js?v=66";
 import { render as vistaServicioForm } from "./vistas/servicio-form.js?v=56";
 import { render as vistaInventario } from "./vistas/inventario.js?v=3";
@@ -29,7 +29,7 @@ import { render as vistaCierre } from "./vistas/cierre.js?v=8";
 import { render as vistaEstadisticas } from "./vistas/estadisticas.js?v=86";
 import { render as vistaUsuarios } from "./vistas/usuarios.js?v=53";
 import { render as vistaUsuarioForm } from "./vistas/usuario-form.js?v=54";
-import { render as vistaPanel } from "./vistas/panel.js?v=50";
+import { render as vistaPanel } from "./vistas/panel.js?v=51";
 import { render as vistaPermisos } from "./vistas/permisos.js?v=3";
 import { render as vistaNotificaciones } from "./vistas/notificaciones.js?v=76";
 import { render as vistaTarjetasSellos } from "./vistas/tarjetas-sellos.js?v=28";

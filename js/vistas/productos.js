@@ -5,7 +5,7 @@ import { get } from "../api.js?v=49";
 import {
   $, compararCategorias, escapeHtml, mostrarCategoria, textoSubtipo,
   colorCategoria, colorCategoriaCabecera,
-} from "../util.js?v=57";
+} from "../util.js?v=58";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { puedeEditar } from "../permisos.js?v=2";
 import { activarFabAlDesplazar } from "../fab-flotante.js?v=1";

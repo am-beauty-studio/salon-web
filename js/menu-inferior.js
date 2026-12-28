@@ -7,7 +7,7 @@ import {
 } from "./auth.js?v=52";
 import { puedeEditar, puedeVer } from "./permisos.js?v=3";
 import { icono } from "./iconos.js?v=65";
-import { $, aviso, escapeHtml } from "./util.js?v=57";
+import { $, aviso, escapeHtml } from "./util.js?v=58";
 
 // Tamaño de la foto de perfil que se guarda (cuadrada) y límites de entrada.
 const FOTO_LADO = 320;

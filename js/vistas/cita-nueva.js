@@ -12,9 +12,10 @@ import {
   $, $$, aviso, escapeHtml, aISO, etiqueta, hora, usd, importe, etiquetaMoneda,
   convertirMoneda, duracionTxt,
   compatible, combinables, textoSubtipo, mostrarCategoria, sumarDias, nombreCorto,
-  compararCategorias, normalizarClave,
-} from "../util.js?v=57";
-import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
+  compararCategorias, normalizarClave, esPorUnidad, unidadesAdicional,
+  unidadesTxt, pluralUnidad, nombreAdicional,
+} from "../util.js?v=58";
+import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=53";
 import { icono, icoCategoria } from "../iconos.js?v=65";
 import { mostrarExitoCita } from "../modal-exito.js?v=56";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
@@ -22,7 +23,7 @@ import {
   normalizarOpcionPago, precioCobro,
   selectorPagoLinea, conectarSelectorPagoLinea,
   resumenCobroPago, resumenPagoServicios,
-} from "../opciones-pago.js?v=6";
+} from "../opciones-pago.js?v=7";
 import { puedeEditar } from "../permisos.js?v=3";
 
 const MAX_SERVICIOS = 3;
@@ -53,12 +54,14 @@ export async function render(raiz, _params, query) {
   let clienteNombre = query.get("nombre") || (clienteId ? clientes.find((c) => c.id === clienteId)?.nombre : null);
 
   // Servicios ya sumados a la reserva (máximo 3, mismo día)
-  let items = []; // {servicio, subtipo, extras:number[], empleadoId, slot}
+  let items = []; // {servicio, subtipo, extras:number[], extrasCantidad, empleadoId, slot}
 
   // Servicio en curso (el que se está configurando para sumarlo)
   let servicio = null;
   let subtipo = null;
   let adicionales = new Set();
+  // Unidades por adicional (solo los que se venden por unidad, p. ej. uñas).
+  let cantidades = new Map();
   let empleadoId = null;
   let fecha = archivar ? ayer : new Date();
   let slot = null;
@@ -250,7 +253,7 @@ export async function render(raiz, _params, query) {
         <div class="tarjeta item-reserva" style="border-color:var(--gold)">
           <div>
             <div style="font-weight:600">${hora(it.slot.inicio)} · ${escapeHtml(it.servicio.nombre)}${textoSubtipo(it.subtipo) ? ` · ${escapeHtml(textoSubtipo(it.subtipo))}` : ""}</div>
-            <div class="nota">${escapeHtml(nombreEmpleado(it.empleadoId))}${extrasNombre(it.extras).length ? ` + ${escapeHtml(extrasNombre(it.extras).join(", "))}` : ""}</div>
+            <div class="nota">${escapeHtml(nombreEmpleado(it.empleadoId))}${etiquetasExtras(it).length ? ` + ${escapeHtml(etiquetasExtras(it).join(", "))}` : ""}</div>
           </div>
           <button class="btn btn-rojo-contorno btn-mini" data-quitar="${i}" type="button">✕</button>
         </div>`).join("")}
@@ -266,8 +269,15 @@ export async function render(raiz, _params, query) {
   function nombreEmpleado(id) {
     return empleados.find((e) => e.id === id)?.nombre || "";
   }
-  function extrasNombre(ids) {
-    return ids.map((id) => servicios.find((s) => s.id === id)?.nombre).filter(Boolean);
+  function etiquetaExtra(it, id) {
+    const extra = servicios.find((s) => s.id === id);
+    if (!extra) return "";
+    if (!esPorUnidad(extra)) return extra.nombre;
+    const cantidad = unidadesAdicional(extra, it.extrasCantidad?.[id]);
+    return nombreAdicional(extra.nombre, cantidad, extra.unidad);
+  }
+  function etiquetasExtras(it) {
+    return (it.extras || []).map((id) => etiquetaExtra(it, id)).filter(Boolean);
   }
 
   // ---------- Paso 2: servicio ----------
@@ -357,6 +367,7 @@ export async function render(raiz, _params, query) {
           subtipo = null;
           adicionales = new Set();
           extrasPago = new Map();
+          cantidades = new Map();
           slot = null;
           pintarPaso2(); pintarPasoSubtipo(); pintarPaso3(); pintarPaso4(); pintarAgregar(); recargarHorarios(); actualizar();
         };
@@ -392,6 +403,30 @@ export async function render(raiz, _params, query) {
   }
 
   // ---------- Paso 3: adicionales ----------
+  function selectorCantidadAdicional(extra) {
+    const min = Number(extra.cantidad_min || 1);
+    const max = Number(extra.cantidad_max || min);
+    const actual = unidadesAdicional(extra, cantidades.get(extra.id));
+    const opciones = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+    const plural = pluralUnidad(extra.unidad, 2);
+    return `
+      <div class="cantidad-adicional">
+        <div class="cantidad-adicional-titulo">¿Cuántas ${escapeHtml(plural)} adicionales?</div>
+        <div class="chips cantidad-chips" role="group"
+             aria-label="Cantidad de ${escapeHtml(plural)} adicionales">
+          ${opciones.map((n) => `
+            <button type="button" class="chip ${actual === n ? "activo" : ""}"
+                    data-cantidad-extra="${n}" aria-pressed="${actual === n}">${n}</button>`).join("")}
+        </div>
+        <p class="nota cantidad-adicional-ayuda">Las 2 primeras ${escapeHtml(plural)} están incluidas en el servicio.</p>
+        <div class="cantidad-adicional-resumen">
+          ${escapeHtml(unidadesTxt(actual, extra.unidad))} ·
+          +${usd(Number(extra.precio) * actual)} ·
+          +${escapeHtml(duracionTxt(Number(extra.duracion_min) * actual))}
+        </div>
+      </div>`;
+  }
+
   function pintarPaso3() {
     const caja = $("#paso3 .paso-contenido");
     const disponibles = servicio
@@ -401,24 +436,56 @@ export async function render(raiz, _params, query) {
       caja.innerHTML = "";
       return;
     }
-    caja.innerHTML = `
-      ${disponibles.map((a) => `
-        <button type="button" class="sel-card ${adicionales.has(a.id) ? "activo" : ""}" data-id="${a.id}">
-          <div class="sel-titulo">${adicionales.has(a.id) ? "✓ " : ""}${escapeHtml(a.nombre)}</div>
-          <div class="sel-meta">+${usd(a.precio)} · +${duracionTxt(a.duracion_min)}</div>
-        </button>`).join("")}`;
-    $$("#paso3 .sel-card").forEach((card) => {
+    caja.innerHTML = disponibles.map((a) => {
+      const activo = adicionales.has(a.id);
+      const porUnidad = esPorUnidad(a);
+      const meta = porUnidad
+        ? `+${usd(a.precio)} por ${escapeHtml(a.unidad)} · +${duracionTxt(a.duracion_min)} por ${escapeHtml(a.unidad)}`
+        : `+${usd(a.precio)} · +${duracionTxt(a.duracion_min)}`;
+      const nombre = activo && porUnidad
+        ? nombreAdicional(a.nombre, unidadesAdicional(a, cantidades.get(a.id)), a.unidad)
+        : a.nombre;
+      return `
+        <div class="adicional-bloque">
+          <button type="button" class="sel-card ${activo ? "activo" : ""}" data-id="${a.id}"
+                  data-extra-toggle="${a.id}" aria-expanded="${porUnidad && activo}">
+            <div class="sel-titulo">${activo ? "✓ " : ""}${escapeHtml(nombre)}</div>
+            <div class="sel-meta">${meta}</div>
+          </button>
+          ${activo && porUnidad ? selectorCantidadAdicional(a) : ""}
+        </div>`;
+    }).join("");
+
+    $$("[data-extra-toggle]", caja).forEach((card) => {
       card.onclick = () => {
-        const id = Number(card.dataset.id);
+        const id = Number(card.dataset.extraToggle);
+        const extra = servicios.find((x) => x.id === id);
         if (adicionales.has(id)) {
           adicionales.delete(id);
           extrasPago.delete(id);
+          cantidades.delete(id);
         } else {
           adicionales.add(id);
           // Por defecto el adicional sigue la modalidad del principal; luego
           // se puede cambiar en la fila de pago del servicio.
           extrasPago.set(id, normalizarOpcionPago(opcionPago));
+          // La cantidad empieza en 1: solo se cobran las uñas adicionales.
+          if (esPorUnidad(extra)) cantidades.set(id, Number(extra.cantidad_min || 1));
         }
+        slot = null;
+        pintarPaso3(); pintarPaso4(); recargarHorarios(); actualizar();
+      };
+    });
+    $$("[data-cantidad-extra]", caja).forEach((chip) => {
+      chip.onclick = () => {
+        const card = chip.closest(".adicional-bloque")?.querySelector("[data-extra-toggle]");
+        const id = Number(card?.dataset.extraToggle);
+        const extra = servicios.find((x) => x.id === id);
+        if (!extra || !adicionales.has(id)) return;
+        const min = Number(extra.cantidad_min || 1);
+        const max = Number(extra.cantidad_max || min);
+        const cantidad = Math.min(max, Math.max(min, Number(chip.dataset.cantidadExtra)));
+        cantidades.set(id, cantidad);
         slot = null;
         pintarPaso3(); pintarPaso4(); recargarHorarios(); actualizar();
       };
@@ -532,10 +599,15 @@ export async function render(raiz, _params, query) {
       horarios.limpiar("La reserva debe continuar el mismo día en que empieza. Elige ese día para ver las horas.");
       return;
     }
+    const adicionalIds = [...adicionales];
+    const adicionalCantidades = adicionalIds.map((id) => {
+      const extra = servicios.find((x) => x.id === id);
+      return esPorUnidad(extra) ? unidadesAdicional(extra, cantidades.get(id)) : 1;
+    });
     horarios.cargar(
       () => consultaDisponibilidad({
         empleadoId, fecha, servicioId: servicio.id,
-        adicionalIds: [...adicionales],
+        adicionalIds, adicionalCantidades,
         incluirPasados: archivar,
         permitirInactivo: archivar,
         continuaciones: continuaciones(),
@@ -559,6 +631,17 @@ export async function render(raiz, _params, query) {
     $("#btn-agregar").onclick = agregarServicio;
   }
 
+  function extrasCantidadDeBorrador() {
+    const resultado = {};
+    adicionales.forEach((id) => {
+      const extra = servicios.find((x) => x.id === id);
+      if (esPorUnidad(extra)) {
+        resultado[id] = unidadesAdicional(extra, cantidades.get(id));
+      }
+    });
+    return resultado;
+  }
+
   function agregarServicio() {
     if (!servicio || !empleadoId || !slot || items.length >= MAX_SERVICIOS) return;
     const extrasPagoItem = {};
@@ -567,11 +650,13 @@ export async function render(raiz, _params, query) {
     });
     items = [...items, {
       servicio, subtipo, extras: [...adicionales], empleadoId, slot,
+      extrasCantidad: extrasCantidadDeBorrador(),
       opcionPago: normalizarOpcionPago(opcionPago),
       extrasPago: extrasPagoItem,
     }];
     servicio = null; subtipo = null; adicionales = new Set();
     extrasPago = new Map();
+    cantidades = new Map();
     opcionPago = "catalogo";
     empleadoId = null; slot = null;
     pintarReserva(); pintarPasosServicio(); recargarHorarios(); actualizar();
@@ -587,23 +672,32 @@ export async function render(raiz, _params, query) {
     return normalizarOpcionPago(it.extrasPago?.[id] ?? it.opcionPago);
   }
 
+  function unidadesExtraItem(it, id) {
+    const extra = servicios.find((x) => x.id === id);
+    return unidadesAdicional(extra, it.extrasCantidad?.[id]);
+  }
+
   function precioItem(it) {
     const principal = precioCobro(
       it.servicio.precio, it.servicio.pct_trabajadora, it.opcionPago
     );
     const extras = it.extras.reduce((b, id) => {
       const extra = servicios.find((x) => x.id === id);
+      const unidades = unidadesExtraItem(it, id);
       return b + precioCobro(
-        extra?.precio || 0, extra?.pct_trabajadora, opcionExtra(it, id)
+        Number(extra?.precio || 0) * unidades,
+        extra?.pct_trabajadora,
+        opcionExtra(it, id),
       );
     }, 0);
     return principal + extras;
   }
 
   function precioCatalogoItem(it) {
-    return Number(it.servicio.precio || 0) + it.extras.reduce(
-      (b, id) => b + Number(servicios.find((x) => x.id === id)?.precio || 0), 0
-    );
+    return Number(it.servicio.precio || 0) + it.extras.reduce((b, id) => {
+      const extra = servicios.find((x) => x.id === id);
+      return b + Number(extra?.precio || 0) * unidadesExtraItem(it, id);
+    }, 0);
   }
 
   function opcionesDeItem(it) {
@@ -620,11 +714,21 @@ export async function render(raiz, _params, query) {
     }));
   }
 
+  function adicionalesCantidadPayload(it) {
+    return it.extras
+      .map((id) => ({ id, extra: servicios.find((x) => x.id === id) }))
+      .filter(({ extra }) => esPorUnidad(extra))
+      .map(({ id, extra }) => ({
+        servicio_id: id,
+        cantidad: unidadesAdicional(extra, it.extrasCantidad?.[id]),
+      }));
+  }
+
   function serviciosPagoDeItems(todos) {
     return todos.flatMap((it) => [
       { nombre: it.servicio.nombre, opcion_pago: normalizarOpcionPago(it.opcionPago) },
       ...it.extras.map((id) => ({
-        nombre: servicios.find((x) => x.id === id)?.nombre || "",
+        nombre: etiquetaExtra(it, id),
         opcion_pago: opcionExtra(it, id),
       })),
     ]);
@@ -633,7 +737,10 @@ export async function render(raiz, _params, query) {
   function totales() {
     const todos = items.concat(draftComoItem());
     const duracion = todos.reduce((a, it) => {
-      const ex = it.extras.reduce((b, id) => b + (servicios.find((x) => x.id === id)?.duracion_min || 0), 0);
+      const ex = it.extras.reduce((b, id) => {
+        const extra = servicios.find((x) => x.id === id);
+        return b + Number(extra?.duracion_min || 0) * unidadesExtraItem(it, id);
+      }, 0);
       return a + it.servicio.duracion_min + ex;
     }, 0);
     const precioCatalogo = todos.reduce((a, it) => a + precioCatalogoItem(it), 0);
@@ -647,9 +754,21 @@ export async function render(raiz, _params, query) {
   }
 
   // El borrador está completo solo si el servicio no exige subtipo o ya se
-  // eligió (evita llegar al final con un 422 de la API).
+  // eligió (evita llegar al final con un 422 de la API) y cada adicional por
+  // unidad tiene una cantidad válida.
   function draftCompleto() {
-    return Boolean(servicio && empleadoId && slot && (!servicio.subtipos?.length || subtipo));
+    const extrasCompletos = [...adicionales].every((id) => {
+      const extra = servicios.find((x) => x.id === id);
+      if (!esPorUnidad(extra)) return true;
+      const n = Number(cantidades.get(id));
+      const min = Number(extra.cantidad_min || 1);
+      const max = Number(extra.cantidad_max || min);
+      return Number.isInteger(n) && n >= min && n <= max;
+    });
+    return Boolean(
+      servicio && empleadoId && slot && extrasCompletos &&
+      (!servicio.subtipos?.length || subtipo)
+    );
   }
 
   function draftComoItem() {
@@ -660,6 +779,7 @@ export async function render(raiz, _params, query) {
     });
     return [{
       servicio, subtipo, extras: [...adicionales], empleadoId, slot,
+      extrasCantidad: extrasCantidadDeBorrador(),
       opcionPago: normalizarOpcionPago(opcionPago),
       extrasPago: extrasPagoItem,
     }];
@@ -679,23 +799,28 @@ export async function render(raiz, _params, query) {
         tipo: esDraft ? "draft" : "item",
         indice: esDraft ? "" : String(i),
       };
+      const precioPrincipal = Number(it.servicio.precio || 0);
       filas.push({
         ...base,
         extra: "",
         nombre: it.servicio.nombre,
-        rol: "Principal",
-        precio: Number(it.servicio.precio || 0),
+        detalle: `Principal · ${usd(precioPrincipal)} USD`,
         opcion: normalizarOpcionPago(it.opcionPago),
       });
       it.extras.forEach((id) => {
         const extra = servicios.find((x) => x.id === id);
         if (!extra) return;
+        const cantidad = unidadesAdicional(extra, it.extrasCantidad?.[id]);
+        const precio = Number(extra.precio || 0) * cantidad;
         filas.push({
           ...base,
           extra: String(id),
-          nombre: extra.nombre,
-          rol: "Adicional",
-          precio: Number(extra.precio || 0),
+          nombre: esPorUnidad(extra)
+            ? nombreAdicional(extra.nombre, cantidad, extra.unidad)
+            : extra.nombre,
+          detalle: esPorUnidad(extra)
+            ? `Adicional · ${unidadesTxt(cantidad, extra.unidad)} · ${usd(precio)} USD`
+            : `Adicional · ${usd(precio)} USD`,
           opcion: opcionExtra(it, id),
         });
       });
@@ -715,7 +840,7 @@ export async function render(raiz, _params, query) {
                ${fila.extra ? `data-pago-extra="${fila.extra}"` : ""}>
             <div class="pago-linea-info">
               <span class="pago-linea-nombre">${escapeHtml(fila.nombre)}</span>
-              <span class="pago-linea-detalle">${fila.rol} · ${usd(fila.precio)} USD</span>
+              <span class="pago-linea-detalle">${escapeHtml(fila.detalle)}</span>
             </div>
             ${selectorPagoLinea(fila.opcion, { etiqueta: fila.nombre })}
           </div>`).join("")}
@@ -840,7 +965,7 @@ export async function render(raiz, _params, query) {
     }
 
     const partes = todos.map((it) => {
-      const ex = extrasNombre(it.extras);
+      const ex = etiquetasExtras(it);
       return `<div class="linea">${hora(it.slot.inicio)} · ${escapeHtml(it.servicio.nombre)}${textoSubtipo(it.subtipo) ? ` (${escapeHtml(textoSubtipo(it.subtipo))})` : ""}${ex.length ? ` + ${escapeHtml(ex.join(", "))}` : ""} — ${escapeHtml(nombreEmpleado(it.empleadoId))}</div>`;
     });
     if (todos.length) {
@@ -884,6 +1009,7 @@ export async function render(raiz, _params, query) {
             servicio_id: it.servicio.id,
             adicional_ids: it.extras,
             adicionales_pago: adicionalesPagoPayload(it),
+            adicionales_cantidad: adicionalesCantidadPayload(it),
             opcion_pago: normalizarOpcionPago(it.opcionPago),
             subtipo: it.subtipo || null,
             inicio: it.slot.inicio,
@@ -898,6 +1024,7 @@ export async function render(raiz, _params, query) {
           servicio_id: it.servicio.id,
           adicional_ids: it.extras,
           adicionales_pago: adicionalesPagoPayload(it),
+          adicionales_cantidad: adicionalesCantidadPayload(it),
           subtipo: it.subtipo || null,
           inicio: it.slot.inicio,
           moneda,
@@ -914,6 +1041,7 @@ export async function render(raiz, _params, query) {
             servicio_id: it.servicio.id,
             adicional_ids: it.extras,
             adicionales_pago: adicionalesPagoPayload(it),
+            adicionales_cantidad: adicionalesCantidadPayload(it),
             opcion_pago: normalizarOpcionPago(it.opcionPago),
             subtipo: it.subtipo || null,
             inicio: it.slot.inicio,
@@ -930,7 +1058,7 @@ export async function render(raiz, _params, query) {
         cliente: clienteNombre || "Clienta",
         fecha: etiqueta(fecha),
         items: todos.map((it) => {
-          const extras = extrasNombre(it.extras);
+          const extras = etiquetasExtras(it);
           const detalle = [
             nombreCorto(nombreEmpleado(it.empleadoId)),
             textoSubtipo(it.subtipo),

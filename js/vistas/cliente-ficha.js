@@ -4,11 +4,11 @@
 import { get, post, patch, del } from "../api.js?v=49";
 import {
   $, $$, aviso, confirmar, escapeHtml, hora, importe, etiquetaMoneda, badgeCita,
-  textoSubtipo, errorTelefonoCuba, esReprogramada,
-} from "../util.js?v=57";
+  textoSubtipo, errorTelefonoCuba, esReprogramada, etiquetasAdicionales,
+} from "../util.js?v=58";
 import { icono } from "../iconos.js?v=65";
 import { puedeEditar } from "../permisos.js?v=3";
-import { textoPagoCita } from "../opciones-pago.js?v=6";
+import { textoPagoCita } from "../opciones-pago.js?v=7";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -215,7 +215,7 @@ export async function render(raiz, params) {
           const reprogramada = c.estado === "programada" && (c.reprogramada || esReprogramada(c.id));
           const servicioTxt = [c.servicio_nombre, textoSubtipo(c.subtipo)].filter(Boolean).join(" · ");
           const extras = (c.adicionales || []).length
-            ? ` + ${(c.adicionales || []).join(", ")}` : "";
+            ? ` + ${etiquetasAdicionales(c).join(", ")}` : "";
           const pagoTxt = textoPagoCita(c);
           return `
           <a class="hist-item ${c.estado === "cancelada" ? "cancelada" : ""}" href="#/cita/${c.id}">

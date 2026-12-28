@@ -7,17 +7,19 @@ import {
   etiquetaMoneda, normalizarMoneda, convertirMoneda,
   badgeCita, textoSubtipo, marcarReprogramadas, nombreCorto, esReprogramada,
   combinables, compatible, duracionTxt, mostrarCategoria, normalizarClave,
-} from "../util.js?v=57";
+  esPorUnidad, unidadesTxt, pluralUnidad, nombreAdicional,
+  etiquetasAdicionales,
+} from "../util.js?v=58";
 import { puedeEditar } from "../permisos.js?v=3";
 import { icono, icoCategoria } from "../iconos.js?v=65";
-import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=52";
+import { crearSelectorDia, crearHorarios, consultaDisponibilidad } from "./componentes.js?v=53";
 import { mostrarExitoReprogramar } from "../modal-exito.js?v=56";
 import { selectorMoneda, conectarSelectorMoneda } from "../moneda-switch.js?v=2";
 import {
   etiquetaOpcionPago, normalizarOpcionPago, precioCobro, textoPagoCita,
   selectorPagoLinea, conectarSelectorPagoLinea, resumenCobroPago,
   resumenPagoServicios,
-} from "../opciones-pago.js?v=6";
+} from "../opciones-pago.js?v=7";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para
@@ -74,17 +76,72 @@ export async function render(raiz, params, query) {
   let opcionPagoEditada = normalizarOpcionPago(cita.opcion_pago);
   // Modalidad de pago de cada adicional seleccionado en la edición.
   let adicionalesPagoEditados = {};
+  // Cantidad elegida por adicional (solo los vendidos por unidad). Una cita
+  // antigua puede no tener cantidad guardada: se pide al editar.
+  let adicionalesCantidades = {};
 
   function guardarOpcionesAdicionales(deCita) {
     const mapa = {};
+    const cantidades = {};
     (deCita.adicionales_detalle || []).forEach((d) => {
       mapa[d.servicio_id] = normalizarOpcionPago(d.opcion_pago);
+      if (d.cantidad != null) cantidades[d.servicio_id] = Number(d.cantidad);
     });
     (deCita.adicional_ids || []).forEach((id) => {
       if (!(id in mapa)) mapa[id] = normalizarOpcionPago(deCita.opcion_pago);
     });
     adicionalesPagoEditados = mapa;
+    adicionalesCantidades = cantidades;
     opcionPagoEditada = normalizarOpcionPago(deCita.opcion_pago);
+  }
+
+  function cantidadAdicional(id) {
+    const valor = Number(adicionalesCantidades[id]);
+    return Number.isFinite(valor) && valor >= 1 ? valor : null;
+  }
+
+  function unidadesExtra(s) {
+    if (!esPorUnidad(s)) return 1;
+    return cantidadAdicional(s.id) ?? Number(s.cantidad_min || 1);
+  }
+
+  function faltaCantidadAdicional(s) {
+    return esPorUnidad(s) && cantidadAdicional(s.id) === null;
+  }
+
+  function nombreExtraEdicion(s) {
+    if (!esPorUnidad(s)) return s.nombre;
+    const cantidad = cantidadAdicional(s.id);
+    return cantidad == null
+      ? s.nombre
+      : nombreAdicional(s.nombre, cantidad, s.unidad);
+  }
+
+  function selectorCantidadEdicion(s) {
+    const min = Number(s.cantidad_min || 1);
+    const max = Number(s.cantidad_max || min);
+    const actual = cantidadAdicional(s.id);
+    const opciones = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+    const plural = pluralUnidad(s.unidad, 2);
+    return `
+      <div class="cantidad-adicional ${actual == null ? "cantidad-pendiente" : ""}">
+        <div class="cantidad-adicional-titulo">Cantidad de ${escapeHtml(plural)} adicionales</div>
+        <div class="chips cantidad-chips" role="group"
+             aria-label="Cantidad de ${escapeHtml(plural)} adicionales">
+          ${opciones.map((n) => `
+            <button type="button" class="chip ${actual === n ? "activo" : ""}"
+                    data-edit-cantidad="${s.id}" data-valor="${n}"
+                    aria-pressed="${actual === n}">${n}</button>`).join("")}
+        </div>
+        <p class="nota cantidad-adicional-ayuda">Las 2 primeras ${escapeHtml(plural)} están incluidas en el servicio.</p>
+        ${actual == null
+          ? `<p class="error-txt cantidad-adicional-falta">Elige cuántas ${escapeHtml(plural)} adicionales para esta cita.</p>`
+          : `<div class="cantidad-adicional-resumen">
+              ${escapeHtml(unidadesTxt(actual, s.unidad))} ·
+              +${usd(Number(s.precio) * actual)} ·
+              +${escapeHtml(duracionTxt(Number(s.duracion_min) * actual))}
+            </div>`}
+      </div>`;
   }
 
   function opcionAdicionalEditada(id) {
@@ -151,7 +208,7 @@ export async function render(raiz, params, query) {
   }
 
   function pintar() {
-    const extras = (cita.adicionales || []).join(", ");
+    const extras = etiquetasAdicionales(cita).join(", ");
     const subtipoTxt = textoSubtipo(cita.subtipo);
     const pagoTxt = textoPagoCita(cita);
     const reprogCita = cita.estado === "programada" && (cita.reprogramada || esReprogramada(cita.id));
@@ -364,21 +421,25 @@ export async function render(raiz, params, query) {
     }
     const extrasElegidos = extrasDisponibles.filter((s) => adicionalesNuevos.has(s.id));
     const totalDuracion = (servicioNuevo.duracion_min || 0) +
-      extrasElegidos.reduce((n, s) => n + s.duracion_min, 0);
+      extrasElegidos.reduce((n, s) => n + Number(s.duracion_min || 0) * unidadesExtra(s), 0);
     const opcionPago = normalizarOpcionPago(opcionPagoEditada);
     const opcionDeExtra = (s) => opcionAdicionalEditada(s.id);
     const totalCatalogo = Number(servicioNuevo.precio || 0) +
-      extrasElegidos.reduce((n, s) => n + Number(s.precio), 0);
+      extrasElegidos.reduce((n, s) => n + Number(s.precio || 0) * unidadesExtra(s), 0);
     const totalPrecio = Math.round(
       (precioCobro(servicioNuevo.precio, servicioNuevo.pct_trabajadora, opcionPago) +
         extrasElegidos.reduce(
-          (n, s) => n + precioCobro(s.precio, s.pct_trabajadora, opcionDeExtra(s)), 0
+          (n, s) => n + precioCobro(
+            Number(s.precio || 0) * unidadesExtra(s),
+            s.pct_trabajadora,
+            opcionDeExtra(s),
+          ), 0
         )) * 100
     ) / 100;
     const opcionesTodas = [opcionPago, ...extrasElegidos.map((s) => opcionDeExtra(s))];
     const pagoTextoEdicion = resumenPagoServicios([
       { nombre: servicioNuevo.nombre, opcion_pago: opcionPago },
-      ...extrasElegidos.map((s) => ({ nombre: s.nombre, opcion_pago: opcionDeExtra(s) })),
+      ...extrasElegidos.map((s) => ({ nombre: nombreExtraEdicion(s), opcion_pago: opcionDeExtra(s) })),
     ]);
     // Solo se desactiva la moneda cuando el total real es $0.
     const sinCobro = totalPrecio === 0;
@@ -449,14 +510,27 @@ export async function render(raiz, params, query) {
               </div>
             </div>
             <div class="adicionales-lista">
-              ${extrasDisponibles.map((s) => `
-                <label class="adicional-op ${adicionalesNuevos.has(s.id) ? "activo" : ""}">
-                  <input type="checkbox" data-edit-adicional="${s.id}" ${adicionalesNuevos.has(s.id) ? "checked" : ""}>
-                  <span class="adicional-datos">
-                    <span class="adicional-nombre">${escapeHtml(s.nombre)}${s.activo ? "" : " (inactivo)"}</span>
-                    <span class="adicional-meta">+${duracionTxt(s.duracion_min)} · ${usd(s.precio)}</span>
-                  </span>
-                </label>`).join("")}
+              ${extrasDisponibles.map((s) => {
+                const elegido = adicionalesNuevos.has(s.id);
+                const porUnidad = esPorUnidad(s);
+                const meta = porUnidad
+                  ? `+${duracionTxt(s.duracion_min)} por ${escapeHtml(s.unidad)} · ${usd(s.precio)} por ${escapeHtml(s.unidad)}`
+                  : `+${duracionTxt(s.duracion_min)} · ${usd(s.precio)}`;
+                const nombre = elegido && porUnidad && cantidadAdicional(s.id) != null
+                  ? nombreAdicional(s.nombre, cantidadAdicional(s.id), s.unidad)
+                  : s.nombre;
+                return `
+                  <div class="adicional-bloque">
+                    <label class="adicional-op ${elegido ? "activo" : ""}">
+                      <input type="checkbox" data-edit-adicional="${s.id}" ${elegido ? "checked" : ""}>
+                      <span class="adicional-datos">
+                        <span class="adicional-nombre">${escapeHtml(nombre)}${s.activo ? "" : " (inactivo)"}</span>
+                        <span class="adicional-meta">${meta}</span>
+                      </span>
+                    </label>
+                    ${elegido && porUnidad ? selectorCantidadEdicion(s) : ""}
+                  </div>`;
+              }).join("")}
             </div>
           </section>` : ""}
 
@@ -496,14 +570,22 @@ export async function render(raiz, params, query) {
               </div>
               ${selectorPagoLinea(opcionPago, { etiqueta: servicioNuevo.nombre })}
             </div>
-            ${extrasElegidos.map((s) => `
+            ${extrasElegidos.map((s) => {
+              const cantidad = unidadesExtra(s);
+              const precio = Number(s.precio || 0) * cantidad;
+              const nombre = nombreExtraEdicion(s);
+              const detalle = esPorUnidad(s)
+                ? `Adicional · ${unidadesTxt(cantidad, s.unidad)} · ${usd(precio)} USD`
+                : `Adicional · ${usd(precio)} USD`;
+              return `
               <div class="pago-linea pago-linea-extra" data-pago-linea data-pago-tipo="extra" data-pago-extra="${s.id}">
                 <div class="pago-linea-info">
-                  <span class="pago-linea-nombre">${escapeHtml(s.nombre)}</span>
-                  <span class="pago-linea-detalle">Adicional · ${usd(s.precio)} USD</span>
+                  <span class="pago-linea-nombre">${escapeHtml(nombre)}</span>
+                  <span class="pago-linea-detalle">${escapeHtml(detalle)}</span>
                 </div>
-                ${selectorPagoLinea(opcionDeExtra(s), { etiqueta: s.nombre })}
-              </div>`).join("")}
+                ${selectorPagoLinea(opcionDeExtra(s), { etiqueta: nombre })}
+              </div>`;
+            }).join("")}
           </div>
         </section>
 
@@ -564,7 +646,7 @@ export async function render(raiz, params, query) {
             ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
             : ""}
           <div class="linea"><b>Servicio:</b> ${escapeHtml(servicioNuevo.nombre)}${textoSubtipo(subtipoNuevo) ? ` · ${escapeHtml(textoSubtipo(subtipoNuevo))}` : ""}</div>
-          ${extrasElegidos.length ? `<div class="linea"><b>Adicionales:</b> ${escapeHtml(extrasElegidos.map((s) => s.nombre).join(", "))}</div>` : ""}
+          ${extrasElegidos.length ? `<div class="linea"><b>Adicionales:</b> ${escapeHtml(extrasElegidos.map((s) => nombreExtraEdicion(s)).join(", "))}</div>` : ""}
           ${empleadoNuevo ? `<div class="linea"><b>Especialista:</b> ${escapeHtml(nombreEmpleado(empleadoNuevo))}</div>` : ""}
         </div>
 
@@ -595,8 +677,12 @@ export async function render(raiz, params, query) {
       const btn = $("#btn-confirmar");
       if (!btn) return;
       const faltaTipo = Boolean(servicioNuevo?.subtipos?.length && !subtipoNuevo);
+      const faltaCantidad = extrasElegidos.some((s) => faltaCantidadAdicional(s));
       btn.disabled = guardandoEdicion || verificandoHorario || !slot ||
-        !empleadoNuevo || faltaTipo;
+        !empleadoNuevo || faltaTipo || faltaCantidad;
+      btn.title = faltaCantidad
+        ? "Elige la cantidad de cada adicional por unidad"
+        : "";
       btn.textContent = guardandoEdicion
         ? "Guardando…"
         : verificandoHorario ? "Comprobando horario…" : "Guardar cambios";
@@ -639,15 +725,34 @@ export async function render(raiz, params, query) {
     $$("[data-edit-adicional]", caja).forEach((input) => {
       input.onchange = () => {
         const id = Number(input.dataset.editAdicional);
+        const extra = todosServicios.find((s) => s.id === id);
         if (input.checked) {
           adicionalesNuevos.add(id);
           if (!(id in adicionalesPagoEditados)) {
             adicionalesPagoEditados[id] = normalizarOpcionPago(opcionPagoEditada);
           }
+          if (esPorUnidad(extra) && cantidadAdicional(id) === null) {
+            adicionalesCantidades[id] = Number(extra.cantidad_min || 1);
+          }
         } else {
           adicionalesNuevos.delete(id);
           delete adicionalesPagoEditados[id];
+          delete adicionalesCantidades[id];
         }
+        // Cambia la duración total: se vuelve a comprobar la hora elegida.
+        pintar();
+      };
+    });
+
+    $$("[data-edit-cantidad]", caja).forEach((chip) => {
+      chip.onclick = () => {
+        const id = Number(chip.dataset.editCantidad);
+        const extra = todosServicios.find((s) => s.id === id);
+        const valor = Number(chip.dataset.valor);
+        if (!extra || !adicionalesNuevos.has(id) || !Number.isFinite(valor)) return;
+        const min = Number(extra.cantidad_min || 1);
+        const max = Number(extra.cantidad_max || min);
+        adicionalesCantidades[id] = Math.min(max, Math.max(min, valor));
         // Cambia la duración total: se vuelve a comprobar la hora elegida.
         pintar();
       };
@@ -692,6 +797,11 @@ export async function render(raiz, params, query) {
           ...incluir,
           ...(horaElegida ? [horaElegida] : []),
         ])];
+        const adicionalIds = [...adicionalesNuevos];
+        const adicionalCantidades = adicionalIds.map((id) => {
+          const extra = todosServicios.find((s) => s.id === id);
+          return esPorUnidad(extra) ? unidadesExtra(extra) : 1;
+        });
         verificandoHorario = true;
         actualizarConfirmar();
         const resultado = await horarios.cargar(
@@ -699,7 +809,8 @@ export async function render(raiz, params, query) {
             empleadoId: empleadoNuevo,
             fecha,
             servicioId: servicioNuevo.id,
-            adicionalIds: [...adicionalesNuevos],
+            adicionalIds,
+            adicionalCantidades,
             excluirCitaId: cita.id,
             continuaciones,
           }),
@@ -730,9 +841,10 @@ export async function render(raiz, params, query) {
             }
           } else {
             slot = null;
-            notaHora = cita.inicio === horaElegida && cita.empleado_id === empleadoNuevo
-              ? `El servicio nuevo no cabe a las ${hora(horaElegida)} con esta especialista. Te mostramos las horas libres de ese día.`
-              : `Las ${hora(horaElegida)} ya no están disponibles con estos cambios. Elige otra hora de las que aparecen abajo.`;
+            const motivo = cita.inicio === horaElegida && cita.empleado_id === empleadoNuevo
+              ? `La nueva duración no cabe a las ${hora(horaElegida)} con esta especialista.`
+              : `Las ${hora(horaElegida)} ya no están disponibles con estos cambios.`;
+            notaHora = `${motivo} No se movió ninguna otra cita. Elige otra hora u otro día, prueba otra especialista, o reduce la cantidad / quita el adicional.`;
             actualizarNotaHora();
             requestAnimationFrame(() => $("#nota-hora")?.scrollIntoView({
               behavior: "smooth", block: "nearest",
@@ -759,6 +871,7 @@ export async function render(raiz, params, query) {
         empleadoId: cita.empleado_id,
         empleada: cita.empleado_nombre,
         adicionales: new Set(cita.adicional_ids || []),
+        cantidades: { ...adicionalesCantidades },
       };
       const servicioGuardado = servicioNuevo;
       const pagoNuevo = normalizarOpcionPago(opcionPagoEditada);
@@ -769,10 +882,17 @@ export async function render(raiz, params, query) {
       });
       const extrasElegidosGuardar = adicionalesDisponibles(servicioGuardado)
         .filter((s) => adicionalesNuevos.has(s.id));
+      if (extrasElegidosGuardar.some((s) => faltaCantidadAdicional(s))) return;
       const adicionalesPagoNuevos = extrasElegidosGuardar.map((s) => ({
         servicio_id: s.id,
         opcion_pago: opcionAdicionalEditada(s.id),
       }));
+      const adicionalesCantidadNuevas = extrasElegidosGuardar
+        .filter((s) => esPorUnidad(s))
+        .map((s) => ({
+          servicio_id: s.id,
+          cantidad: cantidadAdicional(s.id),
+        }));
       const extrasPagoCambiados = extrasElegidosGuardar.some((s) => {
         const original = opcionesOriginales[s.id]
           ?? normalizarOpcionPago(cita.opcion_pago);
@@ -785,6 +905,7 @@ export async function render(raiz, params, query) {
         cita = await patch(`/citas/${cita.id}`, {
           servicio_id: servicioGuardado.id,
           adicional_ids: [...adicionalesNuevos],
+          adicionales_cantidad: adicionalesCantidadNuevas,
           subtipo: subtipoNuevo || null,
           inicio: slot.inicio,
           empleado_id: empleadoNuevo,
@@ -815,7 +936,10 @@ export async function render(raiz, params, query) {
         const movida = antes.inicio !== cita.inicio;
         const adicionalesCambiados =
           adicionalesNuevos.size !== antes.adicionales.size
-          || [...adicionalesNuevos].some((id) => !antes.adicionales.has(id));
+          || [...adicionalesNuevos].some((id) => !antes.adicionales.has(id))
+          || extrasElegidosGuardar.some((s) =>
+            esPorUnidad(s) && Number(antes.cantidades[s.id] ?? null) !== Number(cantidadAdicional(s.id))
+          );
         servicio = todosServicios.find((s) => s.id === cita.servicio_id) || servicioGuardado;
         servicioNuevo = servicio;
         subtipoNuevo = cita.subtipo;
@@ -832,7 +956,7 @@ export async function render(raiz, params, query) {
         if (movida) {
           await mostrarExitoReprogramar({
             cliente: cita.cliente_nombre,
-            servicio: [cita.servicio_nombre, ...(cita.adicionales || [])].join(" · "),
+            servicio: [cita.servicio_nombre, ...etiquetasAdicionales(cita)].join(" · "),
             antes: {
               fecha: etiqueta(desdeISO(antes.inicio)),
               hora: hora(antes.inicio),
@@ -859,7 +983,10 @@ export async function render(raiz, params, query) {
         guardandoEdicion = false;
         const error = $("#error-editar");
         if (error) {
-          error.textContent = e.message || "No se pudo actualizar la cita.";
+          const mensaje = e.message || "No se pudo actualizar la cita.";
+          error.textContent = e.status === 409
+            ? `${mensaje} No se guardó el cambio ni se movió la otra cita. Elige otro horario o día, prueba otra especialista, reduce la cantidad o quita el adicional.`
+            : mensaje;
           error.classList.remove("oculto");
         }
         actualizarConfirmar();

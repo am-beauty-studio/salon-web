@@ -5,7 +5,7 @@
 // usa A4 vertical, repite la cabecera y el logo en cada página e incluye viñetas
 // vectoriales para distinguir servicios y subtipos.
 
-import { compararCategorias, importe, mostrarCategoria, textoSubtipo } from "./util.js?v=57";
+import { compararCategorias, importe, mostrarCategoria, textoSubtipo } from "./util.js?v=58";
 import { icoCategoria } from "./iconos.js?v=65";
 
 const W = 595.28;

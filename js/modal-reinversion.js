@@ -4,8 +4,8 @@
 import { post } from "./api.js?v=49";
 import { icono } from "./iconos.js?v=65";
 import { conectarSelectorMoneda, selectorMoneda } from "./moneda-switch.js?v=2";
-import { $, aISO, desdeISO, etiqueta, importe, sumarDias } from "./util.js?v=57";
-import { abrirCalendario } from "./vistas/componentes.js?v=52";
+import { $, aISO, desdeISO, etiqueta, importe, sumarDias } from "./util.js?v=58";
+import { abrirCalendario } from "./vistas/componentes.js?v=53";
 
 /** Redondea a la precisión visible de la moneda y evita mostrar "-0". */
 function importeVisible(valor, moneda = "USD") {

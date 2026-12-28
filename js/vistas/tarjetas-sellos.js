@@ -3,7 +3,7 @@
 
 import { del, get, patch, post } from "../api.js?v=49";
 import { apiUrl } from "../config.js?v=50";
-import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=57";
+import { $, aviso, confirmar, escapeHtml, normalizarClave } from "../util.js?v=58";
 import { icono } from "../iconos.js?v=67";
 import {
   CAPAS_SELLO, htmlConfeti, htmlDecoracion, htmlMedallones, iconosServicio,

@@ -4,12 +4,12 @@ import { get, patch } from "../api.js?v=49";
 import {
   $, $$, aviso, confirmar, escapeHtml, aISO, sumarDias, etiqueta,
   esHoy, hora, usd, importe, etiquetaMoneda, normalizarMoneda, textoSubtipo,
-  badgeCita, nombreCorto, esReprogramada,
-} from "../util.js?v=57";
+  badgeCita, nombreCorto, esReprogramada, etiquetasAdicionales,
+} from "../util.js?v=58";
 import { puedeEditar } from "../permisos.js?v=3";
 import { icono } from "../iconos.js?v=65";
-import { textoPagoCita } from "../opciones-pago.js?v=6";
-import { abrirCalendario } from "./componentes.js?v=52";
+import { textoPagoCita } from "../opciones-pago.js?v=7";
+import { abrirCalendario } from "./componentes.js?v=53";
 
 export async function render(raiz, params, query) {
   // Si venimos del detalle de una cita, respetamos el día que se estaba viendo
@@ -178,7 +178,7 @@ export async function render(raiz, params, query) {
 export function tarjetaCita(c) {
   const servicioTxt = c.servicio_nombre || "";
   const subtipoTxt = textoSubtipo(c.subtipo);
-  const adicionales = c.adicionales || [];
+  const adicionales = etiquetasAdicionales(c);
   const pagoTxt = textoPagoCita(c);
   return `
     <div class="cita-card ${c.estado === "cancelada" ? "cancelada" : ""}" data-id="${c.id}">

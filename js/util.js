@@ -269,6 +269,56 @@ export function textoSubtipo(subtipo) {
   return subtipo.length === 1 ? `Tipo ${subtipo}` : subtipo;
 }
 
+/** True si un adicional se cobra y dura por unidad (p. ej. decoración por uña). */
+export function esPorUnidad(servicio) {
+  return Boolean(servicio?.unidad && servicio?.cantidad_max != null);
+}
+
+/** "uña" -> "uñas" (plural sencillo; basta para las unidades del catálogo). */
+export function pluralUnidad(unidad, cantidad = 2) {
+  const base = String(unidad || "").trim();
+  if (!base || Number(cantidad) === 1 || base.endsWith("s")) return base;
+  return `${base}s`;
+}
+
+/** "1 uña" / "4 uñas". */
+export function unidadesTxt(cantidad, unidad) {
+  return `${Number(cantidad || 0)} ${pluralUnidad(unidad, cantidad)}`.trim();
+}
+
+/** Unidades efectivas de un adicional (1 si no se vende por unidad). */
+export function unidadesAdicional(servicio, cantidad) {
+  if (!esPorUnidad(servicio)) return 1;
+  const n = Number(cantidad);
+  return Number.isFinite(n) && n >= 1 ? n : Number(servicio.cantidad_min || 1);
+}
+
+/**
+ * Nombre visible de un adicional. Los que se venden por unidad muestran la
+ * cantidad en lugar del paréntesis descriptivo del catálogo:
+ * "Decoración adicional (más de 2 uñas)" + 4 uñas -> "Decoración adicional (4 uñas)".
+ */
+export function nombreAdicional(nombre, cantidad, unidad) {
+  const original = String(nombre || "").trim();
+  if (!unidad || cantidad == null) return original;
+  const base = original.replace(/\s*\([^)]*\)\s*$/, "").trim() || original;
+  return `${base} (${unidadesTxt(cantidad, unidad)})`;
+}
+
+/** Etiqueta de un adicional de cita desde `adicionales_detalle` (o texto plano). */
+export function etiquetaAdicional(detalle) {
+  if (!detalle) return "";
+  if (typeof detalle === "string") return detalle;
+  return nombreAdicional(detalle.nombre, detalle.cantidad, detalle.unidad);
+}
+
+/** Lista visible de adicionales de una cita, con su cantidad si la tiene. */
+export function etiquetasAdicionales(cita) {
+  const detalle = cita?.adicionales_detalle;
+  if (Array.isArray(detalle) && detalle.length) return detalle.map(etiquetaAdicional);
+  return (cita?.adicionales || []).map((nombre) => String(nombre || "")).filter(Boolean);
+}
+
 // ---------- DOM helpers ----------
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];

@@ -5,7 +5,7 @@ import { get } from "../api.js?v=49";
 import {
   $, $$, escapeHtml, aISO, sumarDias, sumarMeses, etiqueta, esHoy, hora,
   tituloMes,
-} from "../util.js?v=57";
+} from "../util.js?v=58";
 import { icono } from "../iconos.js?v=65";
 
 const SEMANA = ["lu", "ma", "mi", "ju", "vi", "sá", "do"];
@@ -286,11 +286,13 @@ export function crearHorarios(contenedor, textoAyuda) {
 
 /** Consulta de disponibilidad contra la API. */
 export function consultaDisponibilidad({
-  empleadoId, fecha, servicioId, adicionalIds = [], excluirCitaId,
-  incluirPasados = false, permitirInactivo = false, continuaciones = [],
+  empleadoId, fecha, servicioId, adicionalIds = [], adicionalCantidades = [],
+  excluirCitaId, incluirPasados = false, permitirInactivo = false,
+  continuaciones = [],
 }) {
   const q = new URLSearchParams({ fecha: aISO(fecha), servicio_id: String(servicioId) });
   adicionalIds.forEach((a) => q.append("adicional_ids", String(a)));
+  adicionalCantidades.forEach((n) => q.append("adicional_cantidades", String(n)));
   if (excluirCitaId) q.set("excluir_cita_id", String(excluirCitaId));
   if (incluirPasados) q.set("incluir_pasados", "true");
   if (permitirInactivo) q.set("permitir_inactivo", "true");
