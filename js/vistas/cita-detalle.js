@@ -79,6 +79,14 @@ export async function render(raiz, params, query) {
   // Cantidad elegida por adicional (solo los vendidos por unidad). Una cita
   // antigua puede no tener cantidad guardada: se pide al editar.
   let adicionalesCantidades = {};
+  // Clienta seleccionada durante la edición y estado del buscador.
+  let clienteNuevo = cita.cliente_id;
+  let clienteNombreNuevo = cita.cliente_nombre;
+  let buscandoCliente = false;
+  let consultaCliente = "";
+  let resultadosCliente = [];
+  let temporizadorCliente = null;
+  let busquedaClienteSeq = 0;
 
   function guardarOpcionesAdicionales(deCita) {
     const mapa = {};
@@ -358,6 +366,12 @@ export async function render(raiz, params, query) {
           subtipoNuevo = cita.subtipo;
           adicionalesNuevos = new Set(cita.adicional_ids || []);
           empleadoNuevo = cita.empleado_id;
+          clienteNuevo = cita.cliente_id;
+          clienteNombreNuevo = cita.cliente_nombre;
+          buscandoCliente = false;
+          consultaCliente = "";
+          resultadosCliente = [];
+          clearTimeout(temporizadorCliente);
           fecha = desdeISO(cita.inicio);
           // Mantener la hora actual permite corregir solo el servicio sin
           // tener que volver a elegir día y hora, aunque la cita ya haya
@@ -456,10 +470,39 @@ export async function render(raiz, params, query) {
           <div class="form-seccion-textos">
             <p class="form-seccion-titulo">Editar cita</p>
             <p class="form-seccion-sub">${yaEmpezo
-              ? "Cita ya iniciada: puedes corregir los servicios; la hora se mantiene."
-              : "Cambia el servicio, los adicionales, la especialista o el horario."}</p>
+              ? "Cita ya iniciada: puedes corregir la clienta y los servicios; la hora se mantiene."
+              : "Cambia la clienta, el servicio, los adicionales, la especialista o el horario."}</p>
           </div>
         </div>
+
+        <section class="form-seccion">
+          <div class="form-seccion-cab">
+            <span class="form-seccion-ico">${icono.personas(17)}</span>
+            <div class="form-seccion-textos">
+              <p class="form-seccion-titulo">Clienta</p>
+              <p class="form-seccion-sub">${grupo && grupo.length > 1
+                ? "Si la cambias, se aplica a las citas programadas de esta reserva."
+                : "Puedes cambiarla si la cita se agendó a nombre de otra persona."}</p>
+            </div>
+            <button class="btn btn-contorno btn-mini" id="btn-cambiar-cliente" type="button">
+              ${buscandoCliente ? "Cerrar" : "Cambiar"}
+            </button>
+          </div>
+          <div class="tarjeta" style="border-color:var(--gold);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-top:8px">
+            <div style="font-weight:600">${escapeHtml(clienteNombreNuevo || "Clienta")}</div>
+            ${clienteNuevo !== cita.cliente_id
+              ? `<span class="badge badge-dorado">Cambiada</span>`
+              : ""}
+          </div>
+          ${buscandoCliente ? `
+            <div class="campo-ico" style="margin-top:10px">
+              ${icono.lupa()}
+              <input class="input" id="editar-buscar-cliente" autocomplete="off"
+                     placeholder="Buscar por nombre o teléfono"
+                     value="${escapeHtml(consultaCliente)}" />
+            </div>
+            <div id="editar-resultados-cliente" style="margin-top:6px"></div>` : ""}
+        </section>
 
         <section class="form-seccion">
           <div class="form-seccion-cab">
@@ -767,6 +810,92 @@ export async function render(raiz, params, query) {
       };
     });
 
+    // ---------- Cambiar de clienta ----------
+    function pintarResultadosClientes() {
+      const cajaResultados = $("#editar-resultados-cliente");
+      if (!cajaResultados) return;
+      const texto = consultaCliente.trim();
+      if (!texto) { cajaResultados.innerHTML = ""; return; }
+      if (texto.length < 2) {
+        cajaResultados.innerHTML = `<p class="nota">Escribe al menos 2 letras.</p>`;
+        return;
+      }
+      cajaResultados.innerHTML = resultadosCliente.length
+        ? resultadosCliente.map((c) => `
+            <button type="button" class="lista-fila" data-cliente="${c.id}">
+              <span class="lista-principal">${escapeHtml(c.nombre)}</span>
+              <span class="lista-secundario">${escapeHtml(c.telefono || "Sin teléfono")}</span>
+            </button>`).join("")
+        : `<p class="nota">Sin resultados.</p>`;
+      $$("[data-cliente]", cajaResultados).forEach((fila) => {
+        fila.onclick = () => {
+          const c = resultadosCliente.find((x) => x.id === Number(fila.dataset.cliente));
+          if (!c) return;
+          clienteNuevo = c.id;
+          clienteNombreNuevo = c.nombre;
+          buscandoCliente = false;
+          consultaCliente = "";
+          resultadosCliente = [];
+          clearTimeout(temporizadorCliente);
+          pintarReprogramar();
+        };
+      });
+    }
+
+    async function buscarClientesEdicion(texto) {
+      if (!buscandoCliente) return;
+      if (texto.length < 2) {
+        resultadosCliente = [];
+        pintarResultadosClientes();
+        return;
+      }
+      const secuencia = ++busquedaClienteSeq;
+      try {
+        const lista = await get(`/clientes?q=${encodeURIComponent(texto)}`);
+        if (secuencia !== busquedaClienteSeq || !buscandoCliente
+            || consultaCliente.trim() !== texto) return;
+        resultadosCliente = lista;
+        pintarResultadosClientes();
+      } catch (e) {
+        if (secuencia !== busquedaClienteSeq || !buscandoCliente) return;
+        const cajaResultados = $("#editar-resultados-cliente");
+        if (cajaResultados) {
+          cajaResultados.innerHTML = `<p class="nota">${escapeHtml(
+            e.message || "No se pudo buscar la clienta."
+          )}</p>`;
+        }
+      }
+    }
+
+    $("#btn-cambiar-cliente").onclick = () => {
+      buscandoCliente = !buscandoCliente;
+      if (buscandoCliente) {
+        consultaCliente = "";
+        resultadosCliente = [];
+      }
+      clearTimeout(temporizadorCliente);
+      pintarReprogramar();
+      if (buscandoCliente) {
+        requestAnimationFrame(() => $("#editar-buscar-cliente")?.focus());
+      }
+    };
+    const inputCliente = $("#editar-buscar-cliente");
+    if (inputCliente) {
+      inputCliente.oninput = (e) => {
+        consultaCliente = e.target.value;
+        clearTimeout(temporizadorCliente);
+        temporizadorCliente = setTimeout(
+          () => buscarClientesEdicion(consultaCliente.trim()), 300
+        );
+      };
+      if (consultaCliente.trim()) {
+        pintarResultadosClientes();
+        if (consultaCliente.trim().length >= 2) {
+          buscarClientesEdicion(consultaCliente.trim());
+        }
+      }
+    }
+
     // ---------- Horarios ----------
     let recargarHorarios = async () => {};
     if (empleadoNuevo && servicioNuevo) {
@@ -859,6 +988,10 @@ export async function render(raiz, params, query) {
     $("#btn-deshacer").onclick = () => {
       reprogramando = false;
       guardandoEdicion = false;
+      buscandoCliente = false;
+      consultaCliente = "";
+      resultadosCliente = [];
+      clearTimeout(temporizadorCliente);
       slot = null;
       notaHora = "";
       pintar();
@@ -873,6 +1006,7 @@ export async function render(raiz, params, query) {
         adicionales: new Set(cita.adicional_ids || []),
         cantidades: { ...adicionalesCantidades },
       };
+      const clienteCambiada = clienteNuevo !== cita.cliente_id;
       const servicioGuardado = servicioNuevo;
       const pagoNuevo = normalizarOpcionPago(opcionPagoEditada);
       const pagoPrincipalCambiado = pagoNuevo !== normalizarOpcionPago(cita.opcion_pago);
@@ -903,6 +1037,7 @@ export async function render(raiz, params, query) {
       actualizarConfirmar();
       try {
         cita = await patch(`/citas/${cita.id}`, {
+          cliente_id: clienteNuevo,
           servicio_id: servicioGuardado.id,
           adicional_ids: [...adicionalesNuevos],
           adicionales_cantidad: adicionalesCantidadNuevas,
@@ -926,13 +1061,19 @@ export async function render(raiz, params, query) {
           if (extrasPagoCambiados) cuerpoPago.adicionales_pago = adicionalesPagoNuevos;
           cita = await patch(`/citas/${cita.id}/opcion-pago`, cuerpoPago);
         }
-        if ((actualizarMoneda || pagoCambiado) && cita.grupo_id) {
+        if ((actualizarMoneda || pagoCambiado || clienteCambiada) && cita.grupo_id) {
           try {
             grupo = await get(`/citas?grupo_id=${encodeURIComponent(cita.grupo_id)}`);
           } catch { /* se mantiene la reserva ya cargada */ }
         }
         guardarOpcionesAdicionales(cita);
         monedaTocada = false;
+        clienteNuevo = cita.cliente_id;
+        clienteNombreNuevo = cita.cliente_nombre;
+        buscandoCliente = false;
+        consultaCliente = "";
+        resultadosCliente = [];
+        clearTimeout(temporizadorCliente);
         const movida = antes.inicio !== cita.inicio;
         const adicionalesCambiados =
           adicionalesNuevos.size !== antes.adicionales.size
@@ -969,9 +1110,12 @@ export async function render(raiz, params, query) {
             },
           });
         } else if (adicionalesCambiados) {
-          aviso("Servicios adicionales actualizados", "ok");
+          aviso(clienteCambiada
+            ? "Cita actualizada: clienta y servicios adicionales"
+            : "Servicios adicionales actualizados", "ok");
         } else {
           const cambios = [];
+          if (clienteCambiada) cambios.push("clienta");
           if (pagoCambiado) cambios.push("opción de pago");
           if (monedaCambiada) cambios.push(`moneda (${monedaEditada})`);
           else if (actualizarMoneda) {
@@ -984,8 +1128,11 @@ export async function render(raiz, params, query) {
         const error = $("#error-editar");
         if (error) {
           const mensaje = e.message || "No se pudo actualizar la cita.";
+          const choqueNuevaClienta = e.status === 409 && clienteCambiada;
           error.textContent = e.status === 409
-            ? `${mensaje} No se guardó el cambio ni se movió la otra cita. Elige otro horario o día, prueba otra especialista, reduce la cantidad o quita el adicional.`
+            ? choqueNuevaClienta
+              ? `${mensaje} No se guardó el cambio; elige otra clienta u horario.`
+              : `${mensaje} No se guardó el cambio ni se movió la otra cita. Elige otro horario o día, prueba otra especialista, reduce la cantidad o quita el adicional.`
             : mensaje;
           error.classList.remove("oculto");
         }
