@@ -521,7 +521,7 @@ export async function render(raiz) {
           <span class="dash-kpi-ico">${icono.lupa(19)}</span>
           <div>
             <h2>Buscar citas</h2>
-            <p>Filtra por categoría y busca la cita que quieras reabrir o eliminar.</p>
+            <p>Filtra por categoría y busca por clienta, servicio, especialista o número de cita.</p>
           </div>
         </div>
         <span class="contador" id="panel-contador" aria-live="polite"></span>
@@ -536,8 +536,8 @@ export async function render(raiz) {
           <div class="campo-ico panel-filtro-campo">
             ${icono.lupa()}
             <input class="input" id="panel-buscar" autocomplete="off"
-              aria-label="Buscar citas por clienta, servicio o especialista"
-              placeholder="Clienta, servicio o especialista" />
+              aria-label="Buscar citas por clienta, servicio, especialista o número de cita"
+              placeholder="Clienta, servicio, especialista o n.º de cita" />
           </div>
           <div class="panel-filtro-botones">
             <button class="btn btn-dorado" id="panel-buscar-btn" type="submit">
@@ -551,7 +551,7 @@ export async function render(raiz) {
         ${estadoVacio(
           icono[CATEGORIAS[0].ico](24),
           "Citas completadas",
-          "Escribe una clienta, servicio o especialista y pulsa Buscar. También puedes buscar sin escribir nada."
+          "Escribe una clienta, servicio, especialista o número de cita y pulsa Buscar. También puedes buscar sin escribir nada."
         )}
       </div>
     </div>
@@ -936,7 +936,7 @@ export async function render(raiz) {
       $citas.innerHTML = estadoVacio(
         icono[cat.ico](24),
         `Citas ${cat.vacio}`,
-        "Escribe una clienta, servicio o especialista y pulsa Buscar. También puedes buscar sin escribir nada."
+        "Escribe una clienta, servicio, especialista o número de cita y pulsa Buscar. También puedes buscar sin escribir nada."
       );
       return;
     }
@@ -973,6 +973,7 @@ export async function render(raiz) {
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="ico-lista" style="display:inline-flex">${icono.usuario()}</span>
             ${escapeHtml(c.cliente_nombre)}
+            <span class="badge badge-subtipo">Cita #${escapeHtml(String(c.id))}</span>
             ${c.estado === "cancelada"
               ? `<span class="badge badge-cancelada">Cancelada</span>`
               : `<span class="badge badge-completada">Completada</span>
@@ -1058,6 +1059,7 @@ export async function render(raiz) {
 
   function datosCita(c) {
     return [
+      { icono: icono.etiqueta(15), texto: `Cita #${c.id}` },
       { icono: icono.usuario(15), texto: c.cliente_nombre },
       { icono: icono.calendario(15), texto: `${fechaCorta(c.inicio)} · ${hora(c.inicio)}–${hora(c.fin)}` },
       { icono: icono.etiqueta(15), texto: c.servicio_nombre },
