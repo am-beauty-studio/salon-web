@@ -200,7 +200,7 @@ export function tarjetaCita(c) {
       <div class="cita-info">
         <span class="cita-linea">${icono.etiqueta(14)}<span>${escapeHtml(servicioTxt)}</span></span>
         ${subtipoTxt ? `<span class="cita-linea cita-subtipo">${icono.capas(14)}<span>${escapeHtml(subtipoTxt)}</span></span>` : ""}
-        ${mappingTxt ? `<span class="cita-linea cita-mapping">${icono.capas(14)}<span>${escapeHtml(mappingTxt)}</span></span>` : ""}
+        ${mappingTxt ? `<span class="cita-linea cita-mapping">${icono.ojo(14)}<span>${escapeHtml(mappingTxt)}</span></span>` : ""}
         ${adicionales.length ? `<span class="cita-linea cita-adicional">${icono.mas(14)}<span>${escapeHtml(adicionales.join(", "))}</span></span>` : ""}
         <span class="cita-linea">${icono.usuario(14)}<span>Con ${escapeHtml(c.empleado_nombre)}</span></span>
         ${pagoTxt ? `<span class="cita-linea cita-opcion">${icono.dolar(14)}<span>${escapeHtml(pagoTxt)}</span></span>` : ""}

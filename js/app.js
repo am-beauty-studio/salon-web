@@ -13,9 +13,9 @@ import { iniciarDespertar, terminarDespertar } from "./espera.js?v=1";
 import { apiUrl } from "./config.js?v=50";
 
 import { render as vistaLogin } from "./vistas/login.js?v=64";
-import { render as vistaAgenda } from "./vistas/agenda.js?v=74";
+import { render as vistaAgenda } from "./vistas/agenda.js?v=75";
 import { render as vistaCitaNueva } from "./vistas/cita-nueva.js?v=74";
-import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=97";
+import { render as vistaCitaDetalle } from "./vistas/cita-detalle.js?v=98";
 import { render as vistaClientes } from "./vistas/clientes.js?v=54";
 import { render as vistaClienteFicha } from "./vistas/cliente-ficha.js?v=75";
 import { render as vistaServicios } from "./vistas/servicios.js?v=66";
