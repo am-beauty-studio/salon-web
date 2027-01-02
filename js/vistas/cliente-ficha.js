@@ -9,6 +9,7 @@ import {
 import { icono } from "../iconos.js?v=65";
 import { puedeEditar } from "../permisos.js?v=3";
 import { textoPagoCita } from "../opciones-pago.js?v=7";
+import { textoMapping } from "../mapping.js?v=1";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -216,6 +217,7 @@ export async function render(raiz, params) {
           const servicioTxt = [c.servicio_nombre, textoSubtipo(c.subtipo)].filter(Boolean).join(" · ");
           const extras = (c.adicionales || []).length
             ? ` + ${etiquetasAdicionales(c).join(", ")}` : "";
+          const mappingTxt = textoMapping(c.mapping);
           const pagoTxt = textoPagoCita(c);
           return `
           <a class="hist-item ${c.estado === "cancelada" ? "cancelada" : ""}" href="#/cita/${c.id}">
@@ -228,6 +230,7 @@ export async function render(raiz, params) {
               <span class="hist-meta">
                 <span>${icono.reloj(12)}${hora(c.inicio)}</span>
                 <span>${icono.usuario(12)}${escapeHtml(c.empleado_nombre)}</span>
+                ${mappingTxt ? `<span class="hist-mapping">${icono.capas(12)}${escapeHtml(mappingTxt)}</span>` : ""}
                 ${pagoTxt ? `<span class="hist-pago">${icono.dolar(12)}${escapeHtml(pagoTxt)}</span>` : ""}
               </span>
             </span>

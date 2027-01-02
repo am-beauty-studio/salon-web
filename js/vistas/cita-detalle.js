@@ -20,6 +20,9 @@ import {
   selectorPagoLinea, conectarSelectorPagoLinea, resumenCobroPago,
   resumenPagoServicios,
 } from "../opciones-pago.js?v=7";
+import {
+  MAPPINGS, MAPPING_DEFECTO, usaMapping, normalizarMapping, textoMapping,
+} from "../mapping.js?v=1";
 
 export async function render(raiz, params, query) {
   // Día desde el que se abrió la cita. Se propaga en los enlaces internos para
@@ -67,6 +70,7 @@ export async function render(raiz, params, query) {
   let guardandoEdicion = false;
   let servicioNuevo = servicio;
   let subtipoNuevo = cita.subtipo;
+  let mappingNuevo = normalizarMapping(servicio, cita.mapping);
   let adicionalesNuevos = new Set(cita.adicional_ids || []);
   let empleadoNuevo = cita.empleado_id;
   let monedaEditada = normalizarMoneda(cita.moneda);
@@ -218,6 +222,7 @@ export async function render(raiz, params, query) {
   function pintar() {
     const extras = etiquetasAdicionales(cita).join(", ");
     const subtipoTxt = textoSubtipo(cita.subtipo);
+    const mappingTxt = textoMapping(cita.mapping);
     const pagoTxt = textoPagoCita(cita);
     const reprogCita = cita.estado === "programada" && (cita.reprogramada || esReprogramada(cita.id));
     // Una reserva enlazada solo lo es con dos o más citas. Si se eliminó una
@@ -250,6 +255,7 @@ export async function render(raiz, params, query) {
           <span class="cita-linea">${icono.calendario(14)}<span>${escapeHtml(etiqueta(desdeISO(cita.inicio)))}</span></span>
           <span class="cita-linea">${icono.etiqueta(14)}<span>${escapeHtml(cita.servicio_nombre)}</span></span>
           ${subtipoTxt ? `<span class="cita-linea cita-subtipo">${icono.capas(14)}<span>${escapeHtml(subtipoTxt)}</span></span>` : ""}
+          ${mappingTxt ? `<span class="cita-linea cita-mapping">${icono.capas(14)}<span>${escapeHtml(mappingTxt)}</span></span>` : ""}
           ${extras ? `<span class="cita-linea cita-adicional">${icono.mas(14)}<span>${escapeHtml(extras)}</span></span>` : ""}
           <span class="cita-linea">${icono.usuario(14)}<span>Con ${escapeHtml(cita.empleado_nombre)}</span></span>
           ${pagoTxt ? `<span class="cita-linea cita-opcion">${icono.dolar(14)}<span>${escapeHtml(pagoTxt)}</span></span>` : ""}
@@ -276,7 +282,7 @@ export async function render(raiz, params, query) {
               <a class="reserva-item ${g.id === cita.id ? "propia" : ""}" href="#/cita/${g.id}${sufijoFecha}">
                 <span class="reserva-hora">${icono.reloj(14)}${hora(g.inicio)}</span>
                 <span class="reserva-datos">
-                  <span class="reserva-servicio">${escapeHtml(g.servicio_nombre)}${textoSubtipo(g.subtipo) ? ` · ${escapeHtml(textoSubtipo(g.subtipo))}` : ""}</span>
+                  <span class="reserva-servicio">${escapeHtml(g.servicio_nombre)}${textoSubtipo(g.subtipo) ? ` · ${escapeHtml(textoSubtipo(g.subtipo))}` : ""}${textoMapping(g.mapping) ? ` · ${escapeHtml(textoMapping(g.mapping))}` : ""}</span>
                   <span class="reserva-sub">${escapeHtml(g.empleado_nombre)}${normalizarOpcionPago(g.opcion_pago) !== "catalogo" ? ` · ${escapeHtml(etiquetaOpcionPago(g.opcion_pago))}` : ""}</span>
                 </span>
                 ${g.id === cita.id ? `<span class="reserva-aqui">Esta</span>` : badgeCita(g)}
@@ -364,6 +370,7 @@ export async function render(raiz, params, query) {
           guardarOpcionesAdicionales(cita);
           servicioNuevo = todosServicios.find((s) => s.id === cita.servicio_id) || servicio;
           subtipoNuevo = cita.subtipo;
+          mappingNuevo = normalizarMapping(servicioNuevo, cita.mapping);
           adicionalesNuevos = new Set(cita.adicional_ids || []);
           empleadoNuevo = cita.empleado_id;
           clienteNuevo = cita.cliente_id;
@@ -461,6 +468,8 @@ export async function render(raiz, params, query) {
     const etiquetaSubtipo = categoria === "Pestañas"
       ? "Tipo de pestaña"
       : categoria === "Cejas" ? "Color de tinte" : "Tipo";
+    const conMapping = usaMapping(servicioNuevo);
+    if (conMapping && !MAPPINGS.includes(mappingNuevo)) mappingNuevo = MAPPING_DEFECTO;
     const iconoCat = icoCategoria(categoria);
 
     caja.innerHTML = `
@@ -539,6 +548,14 @@ export async function render(raiz, params, query) {
               ${subtipos.map((t) => `
                 <button type="button" class="radio-op ${subtipoNuevo === t ? "activo" : ""}" data-edit-subtipo="${escapeHtml(t)}">
                   ${escapeHtml(t.length === 1 ? `Tipo ${t}` : t)}
+                </button>`).join("")}
+            </div>` : ""}
+          ${conMapping ? `
+            <div class="paso-titulo">Mapping</div>
+            <div class="radio-fila">
+              ${MAPPINGS.map((m) => `
+                <button type="button" class="radio-op ${mappingNuevo === m ? "activo" : ""}" data-edit-mapping="${m}">
+                  ${m}
                 </button>`).join("")}
             </div>` : ""}
         </section>
@@ -688,7 +705,7 @@ export async function render(raiz, params, query) {
           ${!sinCobro && monedaEditada === "CUP"
             ? `<div class="linea"><b>Equivalente:</b> ${usd(totalPrecio)} USD · tasa 1 USD = ${tasaCobroVista().toLocaleString("en-US", { maximumFractionDigits: 4 })} CUP</div>`
             : ""}
-          <div class="linea"><b>Servicio:</b> ${escapeHtml(servicioNuevo.nombre)}${textoSubtipo(subtipoNuevo) ? ` · ${escapeHtml(textoSubtipo(subtipoNuevo))}` : ""}</div>
+          <div class="linea"><b>Servicio:</b> ${escapeHtml(servicioNuevo.nombre)}${textoSubtipo(subtipoNuevo) ? ` · ${escapeHtml(textoSubtipo(subtipoNuevo))}` : ""}${conMapping && textoMapping(mappingNuevo) ? ` · ${escapeHtml(textoMapping(mappingNuevo))}` : ""}</div>
           ${extrasElegidos.length ? `<div class="linea"><b>Adicionales:</b> ${escapeHtml(extrasElegidos.map((s) => nombreExtraEdicion(s)).join(", "))}</div>` : ""}
           ${empleadoNuevo ? `<div class="linea"><b>Especialista:</b> ${escapeHtml(nombreEmpleado(empleadoNuevo))}</div>` : ""}
         </div>
@@ -741,6 +758,7 @@ export async function render(raiz, params, query) {
         subtipoNuevo = permitidos.length === 1
           ? permitidos[0]
           : permitidos.includes(subtipoNuevo) ? subtipoNuevo : null;
+        mappingNuevo = normalizarMapping(servicioNuevo, mappingNuevo);
         // No conservar adicionales que la API rechazaría con el nuevo servicio.
         adicionalesNuevos = new Set(
           [...adicionalesNuevos].filter((adicionalId) => {
@@ -759,6 +777,16 @@ export async function render(raiz, params, query) {
       boton.onclick = () => {
         subtipoNuevo = boton.dataset.editSubtipo;
         $$("[data-edit-subtipo]", caja).forEach((b) =>
+          b.classList.toggle("activo", b === boton)
+        );
+        actualizarConfirmar();
+      };
+    });
+
+    $$("[data-edit-mapping]", caja).forEach((boton) => {
+      boton.onclick = () => {
+        mappingNuevo = boton.dataset.editMapping;
+        $$("[data-edit-mapping]", caja).forEach((b) =>
           b.classList.toggle("activo", b === boton)
         );
         actualizarConfirmar();
@@ -1042,6 +1070,9 @@ export async function render(raiz, params, query) {
           adicional_ids: [...adicionalesNuevos],
           adicionales_cantidad: adicionalesCantidadNuevas,
           subtipo: subtipoNuevo || null,
+          mapping: usaMapping(servicioGuardado)
+            ? (mappingNuevo || MAPPING_DEFECTO)
+            : null,
           inicio: slot.inicio,
           empleado_id: empleadoNuevo,
         });
@@ -1084,6 +1115,7 @@ export async function render(raiz, params, query) {
         servicio = todosServicios.find((s) => s.id === cita.servicio_id) || servicioGuardado;
         servicioNuevo = servicio;
         subtipoNuevo = cita.subtipo;
+        mappingNuevo = normalizarMapping(servicio, cita.mapping);
         adicionalesNuevos = new Set(cita.adicional_ids || []);
         empleadoNuevo = cita.empleado_id;
         fecha = desdeISO(cita.inicio);

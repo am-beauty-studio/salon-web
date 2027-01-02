@@ -25,6 +25,9 @@ import {
   resumenCobroPago, resumenPagoServicios,
 } from "../opciones-pago.js?v=7";
 import { puedeEditar } from "../permisos.js?v=3";
+import {
+  MAPPINGS, MAPPING_DEFECTO, usaMapping, textoMapping,
+} from "../mapping.js?v=1";
 
 const MAX_SERVICIOS = 3;
 
@@ -54,11 +57,12 @@ export async function render(raiz, _params, query) {
   let clienteNombre = query.get("nombre") || (clienteId ? clientes.find((c) => c.id === clienteId)?.nombre : null);
 
   // Servicios ya sumados a la reserva (máximo 3, mismo día)
-  let items = []; // {servicio, subtipo, extras:number[], extrasCantidad, empleadoId, slot}
+  let items = []; // {servicio, subtipo, mapping, extras:number[], extrasCantidad, empleadoId, slot}
 
   // Servicio en curso (el que se está configurando para sumarlo)
   let servicio = null;
   let subtipo = null;
+  let mapping = null;
   let adicionales = new Set();
   // Unidades por adicional (solo los que se venden por unidad, p. ej. uñas).
   let cantidades = new Map();
@@ -101,6 +105,13 @@ export async function render(raiz, _params, query) {
         <span class="stepper-circulo" aria-hidden="true">3</span>
         <div class="stepper-cuerpo">
           <div class="stepper-etiqueta">Tipo</div>
+          <div class="paso-contenido"></div>
+        </div>
+      </section>
+      <section class="stepper-item oculto" id="paso-mapping" role="listitem">
+        <span class="stepper-circulo" aria-hidden="true">4</span>
+        <div class="stepper-cuerpo">
+          <div class="stepper-etiqueta">Mapping</div>
           <div class="paso-contenido"></div>
         </div>
       </section>
@@ -252,7 +263,7 @@ export async function render(raiz, _params, query) {
       ${items.map((it, i) => `
         <div class="tarjeta item-reserva" style="border-color:var(--gold)">
           <div>
-            <div style="font-weight:600">${hora(it.slot.inicio)} · ${escapeHtml(it.servicio.nombre)}${textoSubtipo(it.subtipo) ? ` · ${escapeHtml(textoSubtipo(it.subtipo))}` : ""}</div>
+            <div style="font-weight:600">${hora(it.slot.inicio)} · ${escapeHtml(it.servicio.nombre)}${textoSubtipo(it.subtipo) ? ` · ${escapeHtml(textoSubtipo(it.subtipo))}` : ""}${textoMapping(it.mapping) ? ` · ${escapeHtml(textoMapping(it.mapping))}` : ""}</div>
             <div class="nota">${escapeHtml(nombreEmpleado(it.empleadoId))}${etiquetasExtras(it).length ? ` + ${escapeHtml(etiquetasExtras(it).join(", "))}` : ""}</div>
           </div>
           <button class="btn btn-rojo-contorno btn-mini" data-quitar="${i}" type="button">✕</button>
@@ -292,6 +303,7 @@ export async function render(raiz, _params, query) {
     const lleno = items.length >= MAX_SERVICIOS;
     $("#paso2 .paso-contenido").innerHTML = "";
     $("#paso-subtipo .paso-contenido").innerHTML = "";
+    $("#paso-mapping .paso-contenido").innerHTML = "";
     $("#paso3 .paso-contenido").innerHTML = "";
     $("#paso4 .paso-contenido").innerHTML = "";
     $("#paso-agregar").innerHTML = "";
@@ -299,7 +311,7 @@ export async function render(raiz, _params, query) {
     // reserva ya tiene el máximo de servicios.
     cajaDia.classList.toggle("oculto", lleno);
     if (lleno) return;
-    pintarPaso2(); pintarPasoSubtipo(); pintarPaso3(); pintarPaso4(); pintarAgregar();
+    pintarPaso2(); pintarPasoSubtipo(); pintarPasoMapping(); pintarPaso3(); pintarPaso4(); pintarAgregar();
   }
 
   // Orden fijo de los servicios principales de la categoría Manicura al
@@ -350,7 +362,19 @@ export async function render(raiz, _params, query) {
         : `<div id="servicios-lista"></div>`}`;
 
     $$("#paso2 .chip").forEach((chip) => {
-      chip.onclick = () => { categoriaActiva = chip.dataset.cat; pintarPaso2(); pintarPasoSubtipo(); actualizar(); };
+      chip.onclick = () => {
+        const nuevaCategoria = chip.dataset.cat;
+        // Al cambiar de categoría se descarta el servicio anterior para no
+        // arrastrar subtipo/mapping de otra categoría (p. ej. Pestañas → Manicura).
+        if (nuevaCategoria !== categoriaActiva) {
+          servicio = null; subtipo = null; mapping = null;
+          adicionales = new Set(); extrasPago = new Map(); cantidades = new Map();
+          empleadoId = null; slot = null;
+        }
+        categoriaActiva = nuevaCategoria;
+        pintarPaso2(); pintarPasoSubtipo(); pintarPasoMapping();
+        pintarPaso3(); pintarPaso4(); pintarAgregar(); recargarHorarios(); actualizar();
+      };
     });
 
     const lista = $("#servicios-lista");
@@ -365,11 +389,12 @@ export async function render(raiz, _params, query) {
         card.onclick = () => {
           servicio = deCategoria.find((s) => s.id === Number(card.dataset.id));
           subtipo = null;
+          mapping = usaMapping(servicio) ? MAPPING_DEFECTO : null;
           adicionales = new Set();
           extrasPago = new Map();
           cantidades = new Map();
           slot = null;
-          pintarPaso2(); pintarPasoSubtipo(); pintarPaso3(); pintarPaso4(); pintarAgregar(); recargarHorarios(); actualizar();
+          pintarPaso2(); pintarPasoSubtipo(); pintarPasoMapping(); pintarPaso3(); pintarPaso4(); pintarAgregar(); recargarHorarios(); actualizar();
         };
       });
     }
@@ -397,6 +422,28 @@ export async function render(raiz, _params, query) {
       boton.onclick = () => {
         subtipo = boton.dataset.subtipo;
         $$("#paso-subtipo .radio-op").forEach((b) => b.classList.toggle("activo", b === boton));
+        actualizar();
+      };
+    });
+  }
+
+  // ---------- Paso: mapping (solo extensiones de pestañas) ----------
+  function pintarPasoMapping() {
+    const caja = $("#paso-mapping .paso-contenido");
+    if (!caja) return;
+    if (!usaMapping(servicio)) { caja.innerHTML = ""; return; }
+    if (!MAPPINGS.includes(mapping)) mapping = MAPPING_DEFECTO;
+    caja.innerHTML = `
+      <div class="radio-fila">
+        ${MAPPINGS.map((m) => `
+          <button type="button" class="radio-op ${mapping === m ? "activo" : ""}" data-mapping="${m}">
+            ${m}
+          </button>`).join("")}
+      </div>`;
+    $$("#paso-mapping .radio-op").forEach((boton) => {
+      boton.onclick = () => {
+        mapping = boton.dataset.mapping;
+        $$("#paso-mapping .radio-op").forEach((b) => b.classList.toggle("activo", b === boton));
         actualizar();
       };
     });
@@ -649,12 +696,14 @@ export async function render(raiz, _params, query) {
       extrasPagoItem[id] = normalizarOpcionPago(extrasPago.get(id) ?? opcionPago);
     });
     items = [...items, {
-      servicio, subtipo, extras: [...adicionales], empleadoId, slot,
+      servicio, subtipo,
+      mapping: usaMapping(servicio) ? (mapping || MAPPING_DEFECTO) : null,
+      extras: [...adicionales], empleadoId, slot,
       extrasCantidad: extrasCantidadDeBorrador(),
       opcionPago: normalizarOpcionPago(opcionPago),
       extrasPago: extrasPagoItem,
     }];
-    servicio = null; subtipo = null; adicionales = new Set();
+    servicio = null; subtipo = null; mapping = null; adicionales = new Set();
     extrasPago = new Map();
     cantidades = new Map();
     opcionPago = "catalogo";
@@ -778,7 +827,9 @@ export async function render(raiz, _params, query) {
       extrasPagoItem[id] = normalizarOpcionPago(extrasPago.get(id) ?? opcionPago);
     });
     return [{
-      servicio, subtipo, extras: [...adicionales], empleadoId, slot,
+      servicio, subtipo,
+      mapping: usaMapping(servicio) ? (mapping || MAPPING_DEFECTO) : null,
+      extras: [...adicionales], empleadoId, slot,
       extrasCantidad: extrasCantidadDeBorrador(),
       opcionPago: normalizarOpcionPago(opcionPago),
       extrasPago: extrasPagoItem,
@@ -918,6 +969,14 @@ export async function render(raiz, _params, query) {
       seccionSubtipo.classList.remove("hecho", "activo");
       seccionSubtipo.removeAttribute("aria-current");
     }
+    // El paso de mapping solo existe en extensiones de pestañas.
+    const conMapping = usaMapping(servicio);
+    const seccionMapping = $("#paso-mapping");
+    seccionMapping.classList.toggle("oculto", !conMapping);
+    if (!conMapping) {
+      seccionMapping.classList.remove("hecho", "activo");
+      seccionMapping.removeAttribute("aria-current");
+    }
 
     const pasos = [
       { el: $("#paso1"), hecho: Boolean(clienteId) },
@@ -925,6 +984,9 @@ export async function render(raiz, _params, query) {
     ];
     if (conSubtipos) {
       pasos.push({ el: seccionSubtipo, hecho: Boolean(subtipo) });
+    }
+    if (conMapping) {
+      pasos.push({ el: seccionMapping, hecho: Boolean(mapping) });
     }
     pasos.push(
       // Los adicionales son opcionales: listos al elegir especialista (o de
@@ -966,7 +1028,8 @@ export async function render(raiz, _params, query) {
 
     const partes = todos.map((it) => {
       const ex = etiquetasExtras(it);
-      return `<div class="linea">${hora(it.slot.inicio)} · ${escapeHtml(it.servicio.nombre)}${textoSubtipo(it.subtipo) ? ` (${escapeHtml(textoSubtipo(it.subtipo))})` : ""}${ex.length ? ` + ${escapeHtml(ex.join(", "))}` : ""} — ${escapeHtml(nombreEmpleado(it.empleadoId))}</div>`;
+      const mappingTxt = textoMapping(it.mapping);
+      return `<div class="linea">${hora(it.slot.inicio)} · ${escapeHtml(it.servicio.nombre)}${textoSubtipo(it.subtipo) ? ` (${escapeHtml(textoSubtipo(it.subtipo))})` : ""}${mappingTxt ? ` · ${escapeHtml(mappingTxt)}` : ""}${ex.length ? ` + ${escapeHtml(ex.join(", "))}` : ""} — ${escapeHtml(nombreEmpleado(it.empleadoId))}</div>`;
     });
     if (todos.length) {
       const totalCobro = convertirMoneda(precio, moneda, tasaCup);
@@ -1012,6 +1075,7 @@ export async function render(raiz, _params, query) {
             adicionales_cantidad: adicionalesCantidadPayload(it),
             opcion_pago: normalizarOpcionPago(it.opcionPago),
             subtipo: it.subtipo || null,
+            mapping: it.mapping || null,
             inicio: it.slot.inicio,
             moneda,
           })),
@@ -1026,6 +1090,7 @@ export async function render(raiz, _params, query) {
           adicionales_pago: adicionalesPagoPayload(it),
           adicionales_cantidad: adicionalesCantidadPayload(it),
           subtipo: it.subtipo || null,
+          mapping: it.mapping || null,
           inicio: it.slot.inicio,
           moneda,
           opcion_pago: normalizarOpcionPago(it.opcionPago),
@@ -1044,6 +1109,7 @@ export async function render(raiz, _params, query) {
             adicionales_cantidad: adicionalesCantidadPayload(it),
             opcion_pago: normalizarOpcionPago(it.opcionPago),
             subtipo: it.subtipo || null,
+            mapping: it.mapping || null,
             inicio: it.slot.inicio,
             moneda,
           })),
@@ -1062,6 +1128,7 @@ export async function render(raiz, _params, query) {
           const detalle = [
             nombreCorto(nombreEmpleado(it.empleadoId)),
             textoSubtipo(it.subtipo),
+            textoMapping(it.mapping),
             extras.length ? `+ ${extras.join(", ")}` : "",
           ].filter(Boolean).join(" · ");
           return {

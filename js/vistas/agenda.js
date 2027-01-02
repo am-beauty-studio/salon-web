@@ -10,6 +10,7 @@ import { puedeEditar } from "../permisos.js?v=3";
 import { icono } from "../iconos.js?v=65";
 import { textoPagoCita } from "../opciones-pago.js?v=7";
 import { abrirCalendario } from "./componentes.js?v=53";
+import { textoMapping } from "../mapping.js?v=1";
 
 export async function render(raiz, params, query) {
   // Si venimos del detalle de una cita, respetamos el día que se estaba viendo
@@ -178,6 +179,7 @@ export async function render(raiz, params, query) {
 export function tarjetaCita(c) {
   const servicioTxt = c.servicio_nombre || "";
   const subtipoTxt = textoSubtipo(c.subtipo);
+  const mappingTxt = textoMapping(c.mapping);
   const adicionales = etiquetasAdicionales(c);
   const pagoTxt = textoPagoCita(c);
   return `
@@ -198,6 +200,7 @@ export function tarjetaCita(c) {
       <div class="cita-info">
         <span class="cita-linea">${icono.etiqueta(14)}<span>${escapeHtml(servicioTxt)}</span></span>
         ${subtipoTxt ? `<span class="cita-linea cita-subtipo">${icono.capas(14)}<span>${escapeHtml(subtipoTxt)}</span></span>` : ""}
+        ${mappingTxt ? `<span class="cita-linea cita-mapping">${icono.capas(14)}<span>${escapeHtml(mappingTxt)}</span></span>` : ""}
         ${adicionales.length ? `<span class="cita-linea cita-adicional">${icono.mas(14)}<span>${escapeHtml(adicionales.join(", "))}</span></span>` : ""}
         <span class="cita-linea">${icono.usuario(14)}<span>Con ${escapeHtml(c.empleado_nombre)}</span></span>
         ${pagoTxt ? `<span class="cita-linea cita-opcion">${icono.dolar(14)}<span>${escapeHtml(pagoTxt)}</span></span>` : ""}
